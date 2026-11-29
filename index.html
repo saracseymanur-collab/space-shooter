@@ -4956,30 +4956,34 @@ function updateTitanBombs() {
   });
   bombShots = bombShots.filter(q => {
     if (!boss || boss.dying) return false;
-    q.y -= 24;
+    q.y -= BOMB_SHOT_SPD; q.t = (q.t || 0) + 1;
     if (q.y < HUD_H) { addFloat(q.x, HUD_H + 70, 'MISSED', '#ffb347', false); return false; }
     if (boss.zone === 3) { // Ana Çekirdek
       if (q.y > boss.y + CORE_R + 30) return true;
-      if (!q.open) { spawnExplosion(q.x, q.y, false); addFloat(q.x, q.y + 40, 'BLOCKED', '#ffb347', false); return false; }
+      if (!q.open) { spawnExplosion(q.x, q.y, false); bombBurst(q.x, q.y, false); addFloat(q.x, q.y + 40, 'BLOCKED', '#ffb347', false); return false; }
       const st = boss.phase === 1 ? boss.maxHp * 0.67 : boss.phase === 2 ? boss.maxHp * 0.34 : 0;
-      boss.hp = Math.max(st > 0 ? st - 0.01 : 0, boss.hp - TITAN_BOMB); boss.flash = 16; hurtFx = Math.max(hurtFx, 10); Sound.sfx.blast();
+      boss.hp = Math.max(st > 0 ? st - 0.01 : 0, boss.hp - TITAN_BOMB); boss.flash = 16; hurtFx = Math.max(hurtFx, 10); Sound.sfx.blast(); bombBurst(q.x, q.y, true);
       for (let i = 0; i < 4; i++) spawnExplosion(boss.x + (Math.random() - 0.5) * 80, boss.y + (Math.random() - 0.5) * 60, true);
       if (boss.hp <= 0) { boss.dying = 120; eBullets = []; Sound.sfx.bigBoom(); }
       return false;
     }
     if (q.y > boss.y + 40 || Math.abs(q.x - boss.x) >= TITAN_BOMB_HIT_X) return true;
     if (boss.shielded && !q.open) { // kapalıyken atıldı: bomba zırhta söner
-      spawnExplosion(q.x, q.y, false); addFloat(q.x, q.y + 40, 'CORE CLOSED', '#ffb347', false);
+      spawnExplosion(q.x, q.y, false); bombBurst(q.x, q.y, false); addFloat(q.x, q.y + 40, 'CORE CLOSED', '#ffb347', false);
       return false;
     }
     const stop = boss.phase === 1 ? boss.maxHp * 0.7 : boss.phase === 2 ? boss.maxHp * 0.35 : 0;
     boss.hp = Math.max(stop > 0 ? stop - 0.01 : 0, boss.hp - TITAN_BOMB); // faz sınırında durur
-    boss.flash = 16; hurtFx = Math.max(hurtFx, 10); Sound.sfx.blast();
+    boss.flash = 16; hurtFx = Math.max(hurtFx, 10); Sound.sfx.blast(); bombBurst(q.x, q.y, true);
     for (let i = 0; i < 4; i++) spawnExplosion(boss.x + (Math.random() - 0.5) * 80, boss.y + (Math.random() - 0.5) * 60, true);
     if (boss.hp <= 0) { boss.dying = 110; boss.shielded = true; lasers = []; eBullets = []; asteroids = []; Sound.sfx.bigBoom(); }
     return false;
   });
 }
+// 2026-11-29 (kullanıcı: bombaları göremiyorum): bomba yavaşladı (24 → 15), büyüdü, parlak iz bırakır; isabette genişleyen halka
+const BOMB_SHOT_SPD = 15;
+let bombBursts = [];
+function bombBurst(x, y, ok) { bombBursts.push({ x, y, t: 0, ok }); }
 const titanBombImg = new Image(); titanBombImg.src = 'ASSETS/powerups/titan-bomb-v2.png'; // 2026-11-23: kullanıcının derme çatma enerji hücresi (L10 / L15 bombası; genel bomba rozeti aynı)
 const titanBombReady = () => titanBombImg.complete && titanBombImg.naturalWidth > 0;
 function drawTitanBombs() {
@@ -4988,9 +4992,22 @@ function drawTitanBombs() {
     if (titanBombReady()) ctx.drawImage(titanBombImg, d.x - 22, d.y - 22, 44, 44); else if (powerupImgReady('bomb')) ctx.drawImage(powerupImgs.bomb, d.x - 20, d.y - 20, 40, 40);
   });
   bombShots.forEach(q => {
-    ctx.fillStyle = 'rgba(255,179,71,0.35)'; ctx.beginPath(); ctx.arc(q.x, q.y + 14, 10, 0, Math.PI * 2); ctx.fill(); // turuncu iz
-    if (titanBombReady()) ctx.drawImage(titanBombImg, q.x - 15, q.y - 15, 30, 30);
-    else { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(q.x, q.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; // parlak kuyruk + hale
+    const tg = ctx.createLinearGradient(0, q.y, 0, q.y + 110); tg.addColorStop(0, 'rgba(255,200,100,0.75)'); tg.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(q.x - 13, q.y + 6); ctx.lineTo(q.x + 13, q.y + 6); ctx.lineTo(q.x + 3, q.y + 110); ctx.lineTo(q.x - 3, q.y + 110); ctx.closePath(); ctx.fill();
+    const hg = ctx.createRadialGradient(q.x, q.y, 2, q.x, q.y, 34); hg.addColorStop(0, 'rgba(255,230,160,0.8)'); hg.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(q.x, q.y, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (titanBombReady()) { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(Math.sin((q.t || 0) * 0.5) * 0.15); ctx.drawImage(titanBombImg, -21, -21, 42, 42); ctx.restore(); }
+    else { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(q.x, q.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, Math.PI * 2); ctx.fill(); }
+  });
+  bombBursts = bombBursts.filter(B => { // isabet: genişleyen halka (ıskalamada / kapalıda gri)
+    B.t++; const k = B.t / 26; if (k >= 1) return false;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const col = B.ok ? '255,200,110' : '200,200,210';
+    ctx.strokeStyle = `rgba(${col},${1 - k})`; ctx.lineWidth = 6 * (1 - k) + 1; ctx.beginPath(); ctx.arc(B.x, B.y, 12 + 70 * k, 0, Math.PI * 2); ctx.stroke();
+    if (B.ok && B.t < 8) { const g = ctx.createRadialGradient(B.x, B.y, 2, B.x, B.y, 60); g.addColorStop(0, `rgba(255,250,220,${1 - B.t / 8})`); g.addColorStop(1, 'rgba(255,160,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(B.x, B.y, 60, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore(); return true;
   });
   if ((currentLevel === 10 || currentLevel === 15) && state === 'play' && !briefing) { // bomba sayısı (üstte, düğme değil)
     const y = boss ? HUD_H + 42 : HUD_H + 18;
@@ -9924,7 +9941,7 @@ if (BOSS_MODE) {
   startLevel(lv);
   if (lv === 20) playFrames += bossPreWaves() * WAVE_SEC * 60 + 2; // final: ön dalgalar atlanır, geçiş sahnesi oynar
   else spawnBoss(25);
-  if (lv === 10) titanBombs = TITAN_BOMB_NEED;
+  if (lv === 10 || lv === 15) titanBombs = TITAN_BOMB_NEED; // 2026-11-29: ?boss=15 de 9 bombayla başlar
 }
 
 requestAnimationFrame(loop);
