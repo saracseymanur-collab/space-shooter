@@ -5625,12 +5625,12 @@ function drawIon() {
 // ── L12 TERS KUTUPLAR (2026-11-29, ChatGPT'nin 5 fikrinden seçildi, kullanıcı onayladı): şimşekler mavi (+) ya da turuncu (−).
 // Dokununca (Space) geminin kutbu değişir (kısa bekleme). Kendi rengindeki şimşek zararsız, öbürü can götürür. İyon kıvılcımı / paratoner kapalı.
 const POL_CD = 16, ION_SPARKS = false;
-const POL_WAVES = [ // mix: çoklu şimşekte renkler karışık olasılığı · tri: üç şerit birden (renkler karışık; renk tutturarak kurtulursun)
-  { mix: 0,   tri: 0 },
-  { mix: 0.3, tri: 0 },
-  { mix: 0.75, tri: 0.12 },
-  { mix: 0.85, tri: 0.25 },
-  { mix: 0.85, tri: 0.35 },
+const POL_WAVES = [ // mix: çoklu şimşekte renkler karışık · tri: üç şerit birden (full: üçü de senin renginin tersi, kaçış yok, rengini değiştirmek zorundasın) · opp: şimşeğin geminin o anki renginin TERSİ olma olasılığı (2026-11-29, kullanıcı: mavide sabit kalınca çok kolaydı) · aim: tek şimşeğin senin şeridine düşme olasılığı · rate: şimşek aralığı çarpanı
+  { mix: 0,    tri: 0.18, full: 1,   opp: 0.7,  aim: 0.45, rate: 0.9 },
+  { mix: 0.35, tri: 0.25, full: 0.7, opp: 0.75, aim: 0.5,  rate: 0.82 },
+  { mix: 0.75, tri: 0.32, full: 0.6, opp: 0.8,  aim: 0.55, rate: 0.8 },
+  { mix: 0.85, tri: 0.38, full: 0.6, opp: 0.8,  aim: 0.55, rate: 0.8 },
+  { mix: 0.85, tri: 0.45, full: 0.55, opp: 0.85, aim: 0.6,  rate: 0.78 },
 ];
 let shipPol = 0, polCd = 0, polFlash = 0, polSeen = null;
 const polOn = () => currentLevel === 12 && !boss;
@@ -5714,28 +5714,33 @@ function updateStorm(S, ending) {
   if (Math.random() < 1 / 420) { Sound.sfx.rumble(); stormFlash = Math.max(stormFlash, 4); } // uzaktan gök gürültüsü
   if (ION_CLOUDS) updateStormClouds(S, ending);
   updateIon();
-  if (!ending && !bolts.length && ++stormT >= S.every) {
+  if (!ending && !bolts.length && ++stormT >= S.every * (currentLevel === 12 ? POL_WAVES[Math.min(4, Math.max(0, getWave() - 56))].rate : 1)) {
     stormT = 0;
     const r = Math.random(), P = currentLevel === 12 ? POL_WAVES[Math.min(4, Math.max(0, getWave() - 56))] : null;
-    const col = () => Math.random() < 0.5 ? 0 : 1, base = col(), mixed = P && Math.random() < P.mix;
-    if (P && Math.random() < P.tri) { // üç şerit birden: renkler karışık, kendi rengini tut ya da o renge kay
-      const cs = [0, 1, 2].map(col); if (cs.every(c => c === cs[0])) cs[Math.floor(Math.random() * 3)] = 1 - cs[0];
+    const myLane = playerLaneNow();
+    const col = () => P ? (Math.random() < P.opp ? 1 - shipPol : shipPol) : 0; // çoğunlukla senin renginin tersi: değiştirmeden kalamazsın
+    const base = col(), mixed = P && Math.random() < P.mix;
+    const polFor = (lane, k) => !P ? 0 : lane === myLane ? (mixed || Math.random() < P.opp ? 1 - shipPol : base) : (mixed ? col() : base);
+    if (P && Math.random() < P.tri) { // üç şerit birden: senin şeridindeki hep ters renk, diğerleri karışık
+      const full = Math.random() < P.full;
+      const cs = [0, 1, 2].map(l => l === myLane || full ? 1 - shipPol : col()); if (!full && cs.every(c => c === cs[0])) cs[(myLane + 1 + Math.floor(Math.random() * 2)) % 3] = shipPol;
       [0, 1, 2].forEach(lane => bolts.push({ lane, t: 0, warn: S.warn + 8, fire: S.fire, seed: Math.random() * 99, pol: cs[lane] }));
       tickBolts(); return;
     }
     if (r < S.chain) {
       const order = Math.random() < 0.5 ? [0, 1, 2] : [2, 1, 0];
-      order.forEach((lane, k) => bolts.push({ lane, t: -k * STORM_CHAIN, warn: S.warn, fire: S.fire, seed: Math.random() * 99, pol: P ? (mixed ? (base + k) % 2 : base) : 0 }));
+      order.forEach((lane, k) => bolts.push({ lane, t: -k * STORM_CHAIN, warn: S.warn, fire: S.fire, seed: Math.random() * 99, pol: polFor(lane, k) }));
     } else {
       const two = r < S.chain + S.dblB;
       const hz = hazardWindows();
       const freeDuring = l => !hz.some(h => h.lane === l && h.t0 < S.warn + S.fire + WALL_MARGIN && h.t1 > S.warn - WALL_MARGIN);
       let combos = two ? [[0, 1], [0, 2], [1, 2]] : [[0], [1], [2]];
       if (!two && stormLast >= 0) combos = combos.filter(c => c[0] !== stormLast || Math.random() < 0.35); // aynı şerit üst üste az
+      if (P && !two && Math.random() < P.aim && combos.some(c => c[0] === myLane)) combos = [[myLane]]; // L12: tek şimşek sık sık senin şeridine
       const ok = combos.filter(c => [0, 1, 2].some(l => !c.includes(l) && freeDuring(l)));
       const pool = ok.length ? ok : combos;
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      pick.forEach((lane, k) => bolts.push({ lane, t: 0, warn: S.warn, fire: S.fire, seed: Math.random() * 99, pol: P ? (mixed ? (base + k) % 2 : base) : 0 }));
+      pick.forEach((lane, k) => bolts.push({ lane, t: 0, warn: S.warn, fire: S.fire, seed: Math.random() * 99, pol: polFor(lane, k) }));
       if (!two) stormLast = pick[0];
     }
   }
