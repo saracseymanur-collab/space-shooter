@@ -5036,19 +5036,14 @@ function drawTitanBody(sc, armor, open, spin) {
 }
 // Dalış uyarısı (2026-11-29, kullanıcı: dalış anlaşılmıyor, çok can gidiyor): uyarı 22 → 42 kare. Titan geri çekilip titrer,
 // şerit boydan boya kırmızı yanar, aşağı akan oklar ve geminin hizasında hedef işareti: matkap şeridin sonuna kadar yarar.
-function drawTitanDiveWarn(b, lx) {
-  const m = 1 - b.tT / TITAN_MARK, blink = Math.floor(frameCount / 5) % 2, x0 = lx - LANE_W / 2 + 6, w = LANE_W - 12;
+function drawTitanDiveWarn(b, lx) { // 2026-11-29 (kullanıcı): pençenin süpürme uyarısıyla aynı stil: yanıp sönen turuncu alan + kesikli ok
+  const x0 = lx - LANE_W / 2 + 6, w = LANE_W - 12, top = b.y + 40;
   ctx.save();
-  ctx.fillStyle = `rgba(255,34,68,${(blink ? 0.16 : 0.08) + 0.14 * m})`; ctx.fillRect(x0, b.y, w, H - b.y);
-  ctx.strokeStyle = `rgba(255,60,80,${0.6 + 0.4 * blink})`; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -frameCount * 3;
-  ctx.beginPath(); ctx.moveTo(x0, b.y + 40); ctx.lineTo(x0, H); ctx.moveTo(x0 + w, b.y + 40); ctx.lineTo(x0 + w, H); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = `rgba(255,80,90,${0.55 + 0.4 * m})`; // aşağı akan oklar
-  for (let i = 0; i < 5; i++) { const y = b.y + 90 + ((i * 120 + frameCount * 7) % (H - b.y - 90)); ctx.beginPath(); ctx.moveTo(lx - 22, y - 12); ctx.lineTo(lx, y + 8); ctx.lineTo(lx + 22, y - 12); ctx.lineTo(lx + 22, y - 4); ctx.lineTo(lx, y + 16); ctx.lineTo(lx - 22, y - 4); ctx.closePath(); ctx.fill(); }
-  const py = player.y, r = 30 - 8 * m; // geminin hizasında hedef
-  ctx.strokeStyle = `rgba(255,60,80,${0.7 + 0.3 * blink})`; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(lx, py, r, 0, Math.PI * 2); ctx.stroke();
-  [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(lx + dx * (r - 8), py + dy * (r - 8)); ctx.lineTo(lx + dx * (r + 10), py + dy * (r + 10)); ctx.stroke(); });
-  ctx.font = `700 15px ${UI_FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,90,100,${0.75 + 0.25 * blink})`; ctx.fillText('MOVE!', lx, py - r - 16);
+  ctx.fillStyle = `rgba(255,120,40,${Math.floor((TITAN_MARK - b.tT) / 4) % 2 ? 0.24 : 0.1})`; ctx.fillRect(x0, top, w, H - top);
+  ctx.strokeStyle = 'rgba(255,170,80,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -frameCount * 2;
+  const y0 = top + 20, y1 = H - 40;
+  ctx.beginPath(); ctx.moveTo(lx, y0); ctx.lineTo(lx, y1); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,170,80,0.95)'; ctx.beginPath(); ctx.moveTo(lx, y1 + 12); ctx.lineTo(lx - 10, y1 - 7); ctx.lineTo(lx + 10, y1 - 7); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 function drawTitan(b) {
@@ -5057,7 +5052,7 @@ function drawTitan(b) {
   const open = !b.shielded && !b.dying, spin = frameCount * 2;
   const lx = LANE_CENTERS[b.lane == null ? 1 : b.lane];
   if (b.tState === 'mark') drawTitanDiveWarn(b, lx);
-  if (b.tState === 'dive') { ctx.fillStyle = 'rgba(255,34,68,0.22)'; ctx.fillRect(lx - LANE_W / 2 + 6, b.y, LANE_W - 12, H - b.y); }
+  if (b.tState === 'dive') { ctx.fillStyle = 'rgba(255,120,40,0.24)'; ctx.fillRect(lx - LANE_W / 2 + 6, b.y, LANE_W - 12, H - b.y); }
   if (b.tState === 'strike' || (b.tState === 'stuck' && b.tT > 70)) { // matkap şeridi yarar: şerit boyunca çatlak + ışık
     const a = b.tState === 'strike' ? 1 : (b.tT - 70) / 10;
     const g = ctx.createLinearGradient(lx - 46, 0, lx + 46, 0); g.addColorStop(0, 'rgba(255,120,40,0)'); g.addColorStop(0.5, `rgba(255,200,110,${0.85 * a})`); g.addColorStop(1, 'rgba(255,120,40,0)');
