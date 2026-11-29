@@ -10064,6 +10064,15 @@ if (BOSS_MODE) {
   if (lv === 10 || lv === 15) titanBombs = TITAN_BOMB_NEED; // 2026-11-29: ?boss=15 de 9 bombayla başlar
 }
 
+// Test linki (2026-11-29): ?level=15&wave=4 → o bölümü o dalgadan başlatır (ilerleme kaydedilmez; L10 / L15'te 9 bomba)
+(() => {
+  const q = new URLSearchParams(window.location.search), lv = +q.get('level'), wv = +q.get('wave');
+  if (BOSS_MODE || !lv || lv < 1 || lv > 20) return;
+  levelStates = levelStates.map(() => 'unlocked'); devMode = true;
+  currentZone = Math.ceil(lv / 5); startLevel(lv);
+  if (wv > 1) { playFrames = (lv - 1) * LEVEL_SEC * 60 + (wv - 1) * WAVE_SEC * 60 + 2; lastWaveSeen = wv - 1; }
+  if ((lv === 10 || lv === 15) && wv > 1) titanBombs = TITAN_BOMB_NEED;
+})();
 requestAnimationFrame(loop);
 
 // Canvas yazı tiplerini önceden yükle (yüklenene kadar Courier ile çizilir)
