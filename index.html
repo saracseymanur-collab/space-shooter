@@ -774,6 +774,12 @@ function baseLevelConfig() {
     }
     case 14: { // DATA STREAM: şeritten şeride kayan veri akışı, içinde kalınca arşiv dolar
       const lw = Math.min(5, Math.max(1, getWave() - (currentLevel - 1) * 5)), D = DATA_WAVES[lw - 1];
+      if (L14_TRY === 'handshake') { const S = HS_WAVES[lw - 1]; return { // DATA HANDSHAKE
+        interval: S.interval, doubleChance: S.dblE,
+        speed: () => S.espd + Math.random() * 0.4,
+        hp: () => { const r = Math.random(); return r < S.hp3 ? 3 : r < S.hp3 + S.hp2 ? 2 : 1; },
+        canShoot: false, zigzag: false, fog: 0.2, hs: S, // düğümü beklerken o şeride inen mermiden kaçılamıyordu: gemiler ateş etmez
+      }; }
       if (L14_TRY === 'bounce') { const S = SIG_WAVES[lw - 1]; return { // SIGNAL BOUNCE
         interval: S.interval, doubleChance: S.dblE,
         speed: () => S.espd + Math.random() * 0.4,
@@ -1187,7 +1193,7 @@ function startLevel(level) {
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
   galOps = []; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -1222,7 +1228,8 @@ function spawnEnemy(yOffset = 0) {
   if (free.length === 0) return;
 
   let lane = free[Math.floor(Math.random() * free.length)];
-  if (currentLevel === 14 && free.includes(streamLane) && Math.random() < (getLevelConfig().stream || {}).bias) lane = streamLane; // düşman da akışı sever
+  if (currentLevel === 14 && L14_TRY === 'stream' && free.includes(streamLane) && Math.random() < (getLevelConfig().stream || {}).bias) lane = streamLane; // düşman da akışı sever
+  if (hsOn()) { const nl = hsNextLane(), hc = getLevelConfig().hs; if (nl >= 0 && free.includes(nl) && hc && Math.random() < hc.bias) lane = nl; } // L14 handshake: düşman sıradaki düğümün şeridinde (vurmak ile bağlanmak çatışmasın)
   const cfg  = getLevelConfig();
   if (cfg && cfg.mirror && lane === 1 && Math.random() < cfg.mirror.side) { const sides = [0, 2].filter(l => free.includes(l)); if (sides.length) lane = sides[Math.floor(Math.random() * sides.length)]; } // L17: yansıması olsun
   const hp    = cfg ? cfg.hp()    : getEnemyHp();
@@ -6104,7 +6111,7 @@ function closeArchiveCard() { if (!archiveCard || !n0done(archiveCard)) return; 
 // ===== L14 SIGNAL BOUNCE (2026-11-29, ChatGPT fikri + Claude eklemeleri; kullanıcı: önce bunu, sonra Data Handshake dene) =====
 // Sinyal ekranın kenarlarından seke seke çapraz iner; geminin hizasına geldiği an hangi şeritteyse orada karşılarsın.
 // Kaçan sinyal can götürmez. Kırmızı (jam) sinyal bir karıştırıcı gemiye bağlıdır: gemiyi vurmadan yakalarsan bir şey kazanmazsın.
-const L14_TRY = 'bounce'; // 'stream' yazınca eski veri akışı (bozuk veri blokları) geri gelir
+const L14_TRY = 'handshake'; // 'bounce' = Signal Bounce, 'handshake' = Data Handshake, 'stream' = eski veri akışı (bozuk veri blokları)
 const SIG_WAVES = [ // every: sinyal aralığı · spd: dikey hız · d: kenarlar arası toplam yatay yol (px) · mark: iniş işareti kaç kare önce · dbl: arkadan ikinci sinyal · jam: karıştırıcı oranı · burst: dalga sonunda art arda sinyal
   { every: 150, spd: 3.0, d: [120, 300], mark: 72, dbl: 0,    jam: 0,    interval: 84, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 },
   { every: 118, spd: 3.3, d: [220, 480], mark: 58, dbl: 0.15, jam: 0.3,  interval: 74, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
@@ -6181,6 +6188,114 @@ function updateBounce(S, ending) {
   });
   sigFx = sigFx.filter(f => ++f.t < 30);
   inStream = false;
+}
+// ===== L14 DATA HANDSHAKE (2026-11-29, ChatGPT'nin seçtiği; kullanıcı: Signal Bounce ile sırayla deneyip karşılaştıracak) =====
+// Numaralı sinyal düğümleri sırayla iner; her düğüm geminin hizasına geldiğinde onun şeridinde olmalısın. Dizi tamamlanınca LINK, bir düğüm kaçarsa dizi bozulur (can gitmez).
+const HS_WAVES = [ // n: düğüm sayısı · sp: düğümler arası kare · jump: iki şerit atlama olasılığı · gap: diziler arası kare · bias: düşmanın sıradaki düğümün şeridinde doğma olasılığı
+  { n: [2, 2], sp: 70, jump: 0,    gap: 90, spd: 3.2, bias: 0.35,  interval: 72, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 },
+  { n: [3, 3], sp: 60, jump: 0.15, gap: 80, spd: 3.4, bias: 0.4, interval: 62, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
+  { n: [3, 4], sp: 52, jump: 0.3,  gap: 70, spd: 3.5, bias: 0.4,  interval: 56, dblE: 0.15, hp2: 0.4,  hp3: 0.1,  espd: 3.1 },
+  { n: [2, 3], sp: 64, jump: 0.1,  gap: 110, spd: 3.3, bias: 0.4, interval: 88, dblE: 0.05, hp2: 0.3, hp3: 0.05, espd: 2.8, priority: true }, // nefes + sonda altın öncelikli uzun dizi
+  { n: [4, 4], sp: 44, jump: 0.4,  gap: 64, spd: 3.8, bias: 0.45, interval: 52, dblE: 0.18, hp2: 0.4,  hp3: 0.15, espd: 3.2 },
+];
+const HS_NEED = 10; // %100 için gereken dizi (öncelikli dizi 2 sayılır)
+let hsSeqs = [], hsT = 0, hsDone = 0, hsFx = [], hsPri = 0;
+const hsOn = () => currentLevel === 14 && L14_TRY === 'handshake';
+function hsNextLane() { // sıradaki karşılanacak düğümün şeridi (düşman da oraya doğsun)
+  let best = null;
+  hsSeqs.forEach(q => { if (q.broken) return; const nd = q.nodes.find(d => !d.hit); if (nd && (!best || nd.y > best.y)) best = nd; });
+  return best ? best.lane : -1;
+}
+function spawnHsSeq(S, pri) {
+  const n = pri ? 5 : S.n[0] + Math.floor(Math.random() * (S.n[1] - S.n[0] + 1));
+  const sp = pri ? Math.round(S.sp * 0.75) : S.sp;
+  let lane = Math.floor(Math.random() * 3);
+  const nodes = [];
+  for (let i = 0; i < n; i++) {
+    if (i > 0) {
+      const jump = Math.random() < S.jump && lane !== 1;
+      const opts = jump ? [2 - lane] : [0, 1, 2].filter(l => Math.abs(l - lane) === 1);
+      lane = opts[Math.floor(Math.random() * opts.length)];
+    }
+    nodes.push({ lane, x: LANE_CENTERS[lane], y: HUD_H + 4 - i * sp * S.spd, hit: false, k: i + 1 });
+  }
+  hsSeqs.push({ nodes, spd: S.spd, broken: false, done: false, pri: !!pri, fade: 0 });
+  return n * sp;
+}
+function updateHandshake(S, ending) {
+  if (!ending && hsT-- <= 0) {
+    const wt = gameSec() % WAVE_SEC;
+    const pri = S.priority && wt > 5.5 && !hsPri;
+    if (pri) { hsPri = 1; showToast('PRIORITY LINK', '#ffd27a', 80); }
+    hsT = spawnHsSeq(S, pri) + S.gap;
+  }
+  if (!S.priority) hsPri = 0;
+  hsSeqs.forEach(q => {
+    q.nodes.forEach(d => { d.y += q.spd; });
+    if (q.broken || q.done) { q.fade++; return; }
+    const nd = q.nodes.find(d => !d.hit);
+    if (nd && nd.y >= player.y) {
+      if (!player.dead && Math.abs(player.x - LANE_CENTERS[nd.lane]) < LANE_W * 0.42) {
+        nd.hit = true; Sound.sfx.crystal();
+        hsFx.push({ x: nd.x, y: player.y, t: 0, k: 'node', pri: q.pri });
+        if (q.nodes.every(d => d.hit)) {
+          q.done = true; hsDone += q.pri ? 2 : 1; archive = Math.min(1, hsDone / HS_NEED);
+          Sound.sfx.ping(); hsFx.push({ x: player.x, y: player.y, t: 0, k: 'link', pri: q.pri });
+          addFloat(player.x, player.y - 60, q.pri ? 'PRIORITY LINK ×2' : 'LINK ESTABLISHED', q.pri ? '#ffd27a' : '#5dffb0', false);
+        }
+      } else {
+        q.broken = true; Sound.sfx.clank && Sound.sfx.clank();
+        hsFx.push({ x: nd.x, y: player.y, t: 0, k: 'fail' });
+        addFloat(nd.x, player.y - 50, 'HANDSHAKE FAILED', '#ff6a7a', false);
+      }
+    }
+  });
+  hsSeqs = hsSeqs.filter(q => q.fade < 40 && q.nodes.some(d => d.y < H + 40));
+  hsFx = hsFx.filter(f => ++f.t < 30);
+  inStream = false;
+}
+function drawHandshake() {
+  ctx.save();
+  hsSeqs.forEach(q => {
+    const fadeA = q.broken || q.done ? Math.max(0, 1 - q.fade / 40) : 1;
+    const base = q.broken ? '150,150,160' : q.pri ? '255,210,122' : '93,255,176';
+    const next = q.broken || q.done ? null : q.nodes.find(d => !d.hit);
+    // bağlantı çizgileri (sıra)
+    ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -frameCount * 0.8;
+    for (let i = 1; i < q.nodes.length; i++) {
+      const a = q.nodes[i - 1], b = q.nodes[i];
+      if (a.hit && b.hit) continue;
+      ctx.strokeStyle = `rgba(${base},${0.45 * fadeA})`;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    q.nodes.forEach(d => {
+      if (d.hit || d.y < HUD_H - 30 || d.y > H + 30) return;
+      const isNext = d === next, pul = isNext ? 1 + Math.sin(frameCount * 0.25) * 0.12 : 1, r = (q.pri ? 17 : 15) * pul;
+      ctx.save(); ctx.translate(d.x, d.y);
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2); gr.addColorStop(0, `rgba(${base},${(isNext ? 0.5 : 0.25) * fadeA})`); gr.addColorStop(1, `rgba(${base},0)`);
+      ctx.fillStyle = gr; ctx.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.beginPath(); for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } ctx.closePath();
+      ctx.fillStyle = `rgba(6,24,20,${0.85 * fadeA})`; ctx.fill();
+      ctx.strokeStyle = `rgba(${base},${fadeA})`; ctx.lineWidth = isNext ? 3 : 2; ctx.stroke();
+      ctx.fillStyle = `rgba(${q.broken ? '190,190,200' : '255,255,255'},${fadeA})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 ${q.pri ? 15 : 14}px ${UI_FONT}`; ctx.fillText(String(d.k), 0, 1);
+      ctx.restore();
+    });
+    if (next && next.y > player.y - 150) { // sıradaki düğüm yaklaşınca geminin hizasında işaret
+      const k = Math.min(1, (next.y - (player.y - 150)) / 150), x = LANE_CENTERS[next.lane], r = 30 - 10 * k;
+      ctx.strokeStyle = `rgba(${base},${0.3 + 0.5 * k})`; ctx.lineWidth = 2.5;
+      for (let qd = 0; qd < 4; qd++) { const an = qd * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.arc(x, player.y, r, an - 0.38, an + 0.38); ctx.stroke(); }
+    }
+  });
+  hsFx.forEach(f => {
+    const k = f.t / 30, a = 1 - k, col = f.k === 'fail' ? '255,106,122' : f.pri ? '255,210,122' : '93,255,176';
+    ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = f.k === 'link' ? 3.5 : 2;
+    ctx.beginPath(); ctx.arc(f.x, f.y, (f.k === 'link' ? 20 : 10) + k * (f.k === 'link' ? 60 : 24), 0, Math.PI * 2); ctx.stroke();
+  });
+  ctx.restore();
 }
 function drawBounce() {
   ctx.save();
@@ -7591,7 +7706,8 @@ const LEVEL_BRIEFS = [
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula blinds your sensors. Ships and mines stay hidden.', tips: ['Each radar ping shows them for a moment.'] },
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Tap to switch between blue (+) and orange (−). Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
-  L14_TRY === 'bounce' ? { title: 'SIGNAL BOUNCE', vis: 'stream', line: 'Their orders travel through the nebula. Catch their signals to find their command center.', tips: ['Signals bounce off the edges. Be in the lane where they land.', 'Red signals are jammed. Shoot the ship holding them first.'] }
+  L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'stream', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Meet the numbered nodes in order to complete a link.', 'A gold chain counts twice.'] }
+  : L14_TRY === 'bounce' ? { title: 'SIGNAL BOUNCE', vis: 'stream', line: 'Their orders travel through the nebula. Catch their signals to find their command center.', tips: ['Signals bounce off the edges. Be in the lane where they land.', 'Red signals are jammed. Shoot the ship holding them first.'] }
   : { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap anywhere to dash through a gate while the beam is off.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
   // 2026-11-29 (kullanıcı): sektör 4 kartları merkeze yaklaşmayı anlatır (lider merkezde, 3→4 geçişinde öğrenildi)
@@ -8303,6 +8419,7 @@ const FIRST_SEEN = {
   press:     { title: 'CRUSHER',        text: 'Presses slam in from the walls. Only the green lane stays open. Get there before they close!' },
   titanClaw: { title: 'TITAN CLAW',     text: 'The claw sweeps across two lanes. Get to the lane it cannot reach!' },
   corePulse: { title: 'CORE PULSE',     text: 'When the ring stops and a lane turns red, the core fires through its gap. Get out, then come back to throw!' },
+  handshake: { title: 'DATA HANDSHAKE', text: 'Numbered nodes fall in order. Be in each node\'s lane when it reaches you, 1 then 2 then 3. Complete the chain to link with their network. Missing a node only breaks the chain.' },
   bounce:    { title: 'SIGNAL BOUNCE',  text: 'Their signals bounce off the edges. Read where it will land and be in that lane to catch it. A ring marks the spot just before it arrives.' },
   sigJam:    { title: 'JAMMED SIGNAL',  text: 'A red signal is held by a jammer ship in its landing lane. Shoot the ship to free the signal, then catch it.' },
   corrupt:   { title: 'CORRUPTED DATA', text: "Red blocks ride the stream. They can't be shot and cost a life and some archive. Slip out, then back in!" },
@@ -8347,6 +8464,7 @@ function checkFirstSeen() {
   if (crane && crane.st === 'warn' && crane.t > 4) want('crane', LANE_CENTERS[crane.lane], H * 0.45);
   if (press && press.t > 4 && press.t < PRESS_WARN - 20) want('press', LANE_CENTERS[press.open], player.y);
   for (const c of corrupt) if (c.y > HUD_H + 80 && c.y < H * 0.5) want('corrupt', c.x, c.y);
+  if (hsOn()) for (const q of hsSeqs) { const d = q.nodes[0]; if (d && d.y > HUD_H + 90 && d.y < H * 0.45) { want('handshake', d.x, d.y); break; } }
   for (const g of sigs) if (g.y > HUD_H + 90 && g.y < H * 0.5) { want(g.jam ? 'sigJam' : 'bounce', g.x, g.y); break; }
   for (const o of orbs) if (o.y > HUD_H + 60 && o.y < H * 0.55) want('orb', o.x, o.y);
   if (overdriveTimer > OVERDRIVE_TIME - 3) want('overdrive', player.x, player.y);
@@ -8837,7 +8955,7 @@ function update() {
   checkFirstSeen();
   if (introCard) return;
   levelPlayT++;
-  if (currentLevel === 14 && !boss && !bounceOn()) playFrames = (currentLevel - 1) * LEVEL_SEC * 60 + Math.round(archive * LEVEL_SEC * 60); // L14: dalgalar arşivle ilerler, %100'de biter
+  if (currentLevel === 14 && !boss && !bounceOn() && !hsOn()) playFrames = (currentLevel - 1) * LEVEL_SEC * 60 + Math.round(archive * LEVEL_SEC * 60); // L14: dalgalar arşivle ilerler, %100'de biter
   else playFrames++;
   tipPlan.forEach(tp => { if (levelPlayT === tp.at) showToast(tp.text); });
   if (currentLevel === 10 && !boss && levelPlayT === 30) showToast(L10_PRE === 'gallery' ? 'THE ORE TUNNELS' : 'APPROACHING THE MINE', '#ffb347', 110);
@@ -9114,6 +9232,7 @@ function update() {
   if (currentLevel === 16 && !boss && state === 'play' && !player.dead && _zcfg && _zcfg.rift) updateRift(_zcfg.rift, getWave() > currentLevel * 5);
   if (currentLevel === 18 && state === 'play' && !player.dead && (ringRows.length || (_zcfg && _zcfg.ring))) updateRing(_zcfg.ring || RING_WAVES[4], getWave() > currentLevel * 5 || !(_zcfg && _zcfg.ring));
   if (currentLevel === 14 && !boss && state === 'play' && _zcfg && _zcfg.stream) updateStream(_zcfg.stream, getWave() > currentLevel * 5);
+  if (hsOn() && !boss && state === 'play') updateHandshake((_zcfg && _zcfg.hs) || HS_WAVES[4], getWave() > currentLevel * 5 || !(_zcfg && _zcfg.hs));
   if (bounceOn() && !boss && state === 'play') updateBounce((_zcfg && _zcfg.bounce) || SIG_WAVES[4], getWave() > currentLevel * 5 || !(_zcfg && _zcfg.bounce));
   if (currentLevel === 13 && !boss && state === 'play' && !player.dead && _zcfg && _zcfg.warp) updateWarp(_zcfg.warp);
   else if (warpWarn) { warpWarn = 0; enemies.forEach(e => { e.warpTo = null; }); } // ışınlanma yarıda kaldıysa gemiler donmasın
@@ -10245,7 +10364,7 @@ function render() {
   if (currentLevel === 13) drawWarp();
   if (currentLevel === 15 && gates.length) drawGates();
   if (currentLevel === 15 && gridBeams.length) drawGridBeams();
-  if (currentLevel === 14 && state === 'play' && !bounceOn()) drawStream();
+  if (currentLevel === 14 && state === 'play' && L14_TRY === 'stream') drawStream();
   if (arenaOn()) drawArenaBack();
   else if (currentLevel === 20 && boss && boss.tide) drawTideTunnel(); // L20: kara deliğe düşüş tüneli
   if (currentLevel === 10 && state !== 'levelcomplete' && L10_EXTRA === 'heat') drawMineHeat();
@@ -10265,6 +10384,7 @@ function render() {
   if (currentLevel === 12 && state !== 'levelcomplete') { drawStorm(); if (orbs.length) drawOrbs(); drawIon(); drawShipPolarity(); }
   if (currentLevel === 14 && state === 'play' && corrupt.length) drawCorrupt();
   if (bounceOn() && state === 'play') drawBounce();
+  if (hsOn() && state === 'play') drawHandshake();
   if (currentLevel === 10 && press) drawPress();
   if (currentLevel === 10 && crane && state !== 'levelcomplete') drawCrane(); // sisin üstünde: net kırmızı
   powerups.forEach(drawPowerup); // güçlendirmeler her zaman net: sisin üstünde
