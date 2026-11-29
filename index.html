@@ -4609,7 +4609,9 @@ function getTitanArm(side) {
   c.width = A.cut[2]; c.height = A.cut[3];
   const g = c.getContext('2d'); g.beginPath(); g.moveTo(A.poly[0][0] - A.cut[0], A.poly[0][1] - A.cut[1]); A.poly.slice(1).forEach(([x, y]) => g.lineTo(x - A.cut[0], y - A.cut[1])); g.closePath(); g.clip();
   g.drawImage(img, A.cut[0] * k, A.cut[1] * k, A.cut[2] * k, A.cut[3] * k, 0, 0, A.cut[2], A.cut[3]);
-  return titanArmCache[key] = c;
+  // kapanma animasyonu için: kol (üst) + kıskacın sol / sağ yarısı (halka merkezinden ayrılır)
+  const px = A.claw[0] - A.cut[0], py = A.claw[1] - A.cut[1] - 12, part = (x, y, w, h) => { const q = document.createElement('canvas'); q.width = c.width; q.height = c.height; const qg = q.getContext('2d'); qg.beginPath(); qg.rect(x, y, w, h); qg.clip(); qg.drawImage(c, 0, 0); return q; };
+  return titanArmCache[key] = { upper: part(0, 0, c.width, py), left: part(0, py, px, c.height), right: part(px, py, c.width, c.height) };
 }
 const titanImgScale = () => TITAN_IMG_W / 600;
 function titanLocal(b, ix, iy) { // görsel pikselinden ekran konumuna
@@ -4657,7 +4659,15 @@ function drawTitanClaw(b) {
     ctx.fillStyle = '#1a1410'; for (let x = 2; x < Math.min(18, rodLen); x += 7) { ctx.beginPath(); ctx.moveTo(x, -9); ctx.lineTo(x + 4, -9); ctx.lineTo(x, 9); ctx.lineTo(x - 4, 9); ctx.closePath(); ctx.fill(); }
     ctx.restore();
   }
-  if (spr) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.drawImage(spr, (A.cut[0] - A.claw[0]) * sc, (A.cut[1] - A.claw[1]) * sc, A.cut[2] * sc, A.cut[3] * sc); ctx.restore(); }
+  if (spr) { // kıskaç: uyarıda hafif açılıp kapanır, süpürme başlarken hızla kapanır, çekilirken açılır
+    const ts = C.t - CLAW_WARN, close = C.t < CLAW_WARN ? 0.15 + 0.15 * Math.sin(C.t * 0.5) : ts < 5 ? 0.3 + 0.7 * ts / 5 : ts < CLAW_SWEEP + 6 ? 1 : Math.max(0, 1 - (ts - CLAW_SWEEP - 6) / 8);
+    if (C.t === CLAW_WARN) Sound.sfx.clank();
+    const dx = (A.cut[0] - A.claw[0]) * sc, dy = (A.cut[1] - A.claw[1]) * sc, w = A.cut[2] * sc, h = A.cut[3] * sc, th = 0.34 * close;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    ctx.drawImage(spr.upper, dx, dy, w, h);
+    [[spr.left, -th], [spr.right, th]].forEach(([img, a]) => { ctx.save(); ctx.translate(0, -12 * sc); ctx.rotate(a); ctx.drawImage(img, dx, dy + 12 * sc, w, h); ctx.restore(); });
+    ctx.restore();
+  }
   // eklemler parlar (uyarı)
   ctx.globalCompositeOperation = 'lighter';
   [[ax, ay], [cx, cy]].forEach(([x, y]) => { const r = ctx.createRadialGradient(x, y, 1, x, y, 22); r.addColorStop(0, `rgba(255,170,60,${0.7 * glow})`); r.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = r; ctx.fillRect(x - 22, y - 22, 44, 44); });
