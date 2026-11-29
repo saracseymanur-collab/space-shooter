@@ -331,15 +331,15 @@ Düşmanların kimliği hakkında henüz hiçbir kesin bilgi yoktur.
 
 ## TRANSITION 1 → 2
 
-The Vanguard is destroyed.
+The vanguard is destroyed. Home is safe, for now.
 
-But the enemy fleet is larger than expected.
+But their ships were built somewhere.
 
-Its signal leads into the asteroid belt.
+Their trail leads into the asteroid belt, to the source.
 
 **Hikâye işlevi:**
 
-Oyuncu ilk büyük zaferini kazanır, ancak karşısındaki tehdidin beklediğinden büyük olduğunu anlar.
+Oyuncu ilk büyük zaferini kazanır: Dünya'ya giden öncü filo yok edilmiştir. Artık bir filo kovalanmaz; oyuncu tehdidin kaynağına, gemilerin üretildiği gizli maden üssüne gider. (2026-11-29, kullanıcı kararı; eski metin "the main fleet retreated... you have no choice but to follow" prologue'daki "düşman evine gidiyor" ile çelişiyordu.)
 
 ---
 
