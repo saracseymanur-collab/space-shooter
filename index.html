@@ -5024,12 +5024,13 @@ function drawStorm() {
   if (stormFlash > 0) { ctx.fillStyle = `rgba(225,235,255,${Math.min(0.6, 0.5 * stormFlash / 14)})`; ctx.fillRect(0, 0, W, H); } // çakınca ekran bembeyaz
 }
 // --- L13 GHOST FLEET: tüm gemiler titrer (uyarı, inecekleri yerde soluk kopya), sonra aynı anda ileri ışınlanır ---
+// 2026-11-29 (kullanıcı: zor olmuş, jump uzunluğu azalsın): dist ~%30 kısa (260/290/300/320/320 → 180/200/210/220/225)
 const WARP_WAVES = [ // hp3: üç canlı oranı · warn kısa (kullanıcı: titreme çok kısa, hemen ışınlansın, baskı artsın)
-  { every: 88,  warn: 16, dist: 260, spd: 2.6, interval: 52, dbl: 0.25, hp2: 0.4,  hp3: 0.05 },
-  { every: 78,  warn: 15, dist: 290, spd: 2.8, interval: 48, dbl: 0.3,  hp2: 0.45, hp3: 0.1 },
-  { every: 74,  warn: 14, dist: 300, spd: 2.8, interval: 48, dbl: 0.3,  hp2: 0.45, hp3: 0.12 },
-  { every: 100, warn: 11, dist: 320, spd: 2.6, interval: 58, dbl: 0.25, hp2: 0.45, hp3: 0.1 }, // nefes + çok kısa uyarılı sürpriz
-  { every: 64,  warn: 13, dist: 320, spd: 3.0, interval: 44, dbl: 0.35, hp2: 0.5,  hp3: 0.15 },
+  { every: 88,  warn: 16, dist: 180, spd: 2.6, interval: 52, dbl: 0.25, hp2: 0.4,  hp3: 0.05 },
+  { every: 78,  warn: 15, dist: 200, spd: 2.8, interval: 48, dbl: 0.3,  hp2: 0.45, hp3: 0.1 },
+  { every: 74,  warn: 14, dist: 210, spd: 2.8, interval: 48, dbl: 0.3,  hp2: 0.45, hp3: 0.12 },
+  { every: 100, warn: 11, dist: 220, spd: 2.6, interval: 58, dbl: 0.25, hp2: 0.45, hp3: 0.1 }, // nefes + çok kısa uyarılı sürpriz
+  { every: 64,  warn: 13, dist: 225, spd: 3.0, interval: 44, dbl: 0.35, hp2: 0.5,  hp3: 0.15 },
 ];
 const WARP_LIMIT = 160; // oyuncunun bu kadar üstüne kadar ışınlanır (önüne düşmez)
 let warpT = 0, warpWarn = 0, warpTrails = [], warpSeen = null;
