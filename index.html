@@ -1170,7 +1170,7 @@ function startLevel(level) {
   playFrames     = (level - 1) * LEVEL_SEC * 60;
   lastWaveForBoss = (level - 1) * 5;
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -3424,7 +3424,7 @@ function drawFinalChoice() {
 // girer (alttan çıkan bir kez tepeden döner). Faz geçişlerinde bozuk sinyal anı: "...see you among the..."
 const DUEL_Y = H * 0.17, DUEL_HIT_X = 36;
 const DUEL_SIGNAL = 80; // bozuk sinyal süresi (L20 faz geçişi)
-let duelSignal = 0, duelSprite = null;
+let duelSignal = 0, duelSprite = null, l19Sig = 0; // l19Sig: L19 sonunda bozuk sinyal (0 bekliyor, >0 oynuyor, -1 bitti)
 function getDuelSprite() { // oyuncunun gemisinin karanlık, kızıl tonlu kopyası (aşağı bakar)
   if (duelSprite || !spaceshipImg.complete || !spaceshipImg.naturalWidth) return duelSprite;
   const c = document.createElement('canvas'); c.width = spaceshipImg.naturalWidth; c.height = spaceshipImg.naturalHeight;
@@ -6608,11 +6608,12 @@ const LEVEL_BRIEFS = [
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
   { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap anywhere to dash through a gate while the beam is off.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
-  { title: 'TIME RIFT',       vis: 'rift',      line: 'Near the black hole, time bends. You cannot avoid the rifts.', tips: ['Blue slows time, orange speeds it up, purple flips space.'] },
-  { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'The black hole bends light. Ships on the sides cast a reflection across.', tips: ['Reflections cannot be hit, but their shots are real. Shoot the real ship!'] },
-  { title: 'DEBRIS RING',     vis: 'ring',      line: 'Wreckage circles the black hole. Each row has one gap, and it slides as the ring turns.', tips: ['Debris cannot be shot. Be in the gap when it reaches you!'] },
-  { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The spinning black hole drags space itself. The current pulls you sideways.', tips: ['Swipe against the current to hold your lane.'] },
-  { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'Light orbits the black hole here. So do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
+  // 2026-11-29 (kullanıcı): sektör 4 kartları merkeze yaklaşmayı anlatır (lider merkezde, 3→4 geçişinde öğrenildi)
+  { title: 'TIME RIFT',       vis: 'rift',      line: 'You enter the black hole. Their leader waits at its center.', tips: ['Time bends here. You cannot avoid the rifts.', 'Blue slows time, orange speeds it up, purple flips space.'] },
+  { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'Deeper in, the black hole bends light. Ships on the sides cast a reflection across.', tips: ['Reflections cannot be hit, but their shots are real. Shoot the real ship!'] },
+  { title: 'DEBRIS RING',     vis: 'ring',      line: 'Halfway to the center. Wreckage circles the black hole here.', tips: ['Each row has one gap, and it slides as the ring turns.', 'Debris cannot be shot. Be in the gap when it reaches you!'] },
+  { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The center is close. The spinning black hole drags space itself.', tips: ['The current pulls you sideways.', 'Swipe against the current to hold your lane.'] },
+  { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
 ];
 let briefing = false;
 let briefBtn = null, briefCard = null; // çizimde hesaplanır, dokunma için kullanılır
@@ -7934,6 +7935,12 @@ function update() {
     if (currentLevel === 9) hurtFx = Math.max(hurtFx, 10); // yer sarsılır: Rock Titan uyanıyor
   } else if (currentLevel === 14 && !archiveDone && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0) {
     if (!archiveCard) { archiveCard = { t: 0 }; Sound.sfx.wave(); } // önce çözülen mesaj, sonra LEVEL CLEAR
+  } else if (currentLevel === 19 && l19Sig >= 0 && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0) {
+    // 2026-11-29 (kullanıcı): sektör 4'te hikâye anı: finalden önce son ipucu, bozuk sinyal "...see you among the..." (~2.7 sn)
+    if (l19Sig === 0) duelSignal = DUEL_SIGNAL;
+    l19Sig++;
+    if (l19Sig % 2 === 0 && duelSignal > 0) duelSignal--;
+    if (duelSignal <= 0) l19Sig = -1;
   } else if (currentLevel !== _zoneLastLevel && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0 && !asteroids.some(a => a.sl) && !stealthScans.length && !drills.length && !drifters.length) {
     levelStates[currentLevel - 1] = 'completed';
     levelStates[currentLevel] = 'unlocked';
@@ -9287,7 +9294,7 @@ function render() {
   if (state === 'paused') { drawHUD(); drawPause(); return; }
 
   drawHUD();
-  if (currentLevel === 20 && boss && state === 'play') drawDuelSignal();
+  if ((currentLevel === 20 && boss || currentLevel === 19) && state === 'play') drawDuelSignal();
   if (currentLevel === 20 && state === 'play') drawUnmakeOverlay();
   if (state === 'finalchoice') drawFinalChoice();
   if (state === 'play') drawFeedbackOverlays();
