@@ -547,6 +547,43 @@ Oyuncu ilk kez hikâyenin gidişatını doğrudan değiştiren bir karar verir.
 
 ---
 
+# GÜNCEL FİNAL AKIŞI (2026-11-29, kullanıcıyla konuşuldu; aşağıdaki 11-14 bölümlerinin final kısmının yerine geçer)
+
+**Tanınma sözsüz olur, önce ağabey tanır.**
+
+1. Final boss savaşı: ağabeyin gemisi kızıl, derme çatma zırhla kaplı. Boss savaş boyunca hiçbir şey söylemez (eski "see you among the stars" mesajı ve "I didn't come this far to lose you too" yazısı kaldırıldı; 3. faz yazısı: HE WON'T GO DOWN QUIETLY).
+2. Zırh tamamen dökülür (boss'un canı bittiğinde): altından ana karakterin gemisiyle aynı model, Astra amblemli eski bir koloni gemisi çıkar (AN ASTRA COLONY SHIP). Ağabey yıllar önce kolonistlerle bu gemiyle gitmişti. Silahları hâlâ çalışır.
+3. Şok: ana karakter sıradan bir Astralıyı vurmak istemez, ateşi keser (YOU HOLD YOUR FIRE). Savaş modundan çıkınca kokpiti aydınlanır.
+4. Ağabey (hâlâ silahlı, kokpiti karanlık: sen onun yüzünü göremezsin) son darbe için yaklaşır. Aydınlanan kokpitte kardeşinin yüzünü görür ve durur. Tanıyan ilk o olduğu için arayan da o.
+5. Seçim kartı: INCOMING TRANSMISSION · Signal origin: Enemy flagship. · His guns are still aimed at you. · Enemy transmissions have been used as traps before. · Do you answer? → **ANSWER / WEAPONS ON**. İkisi de makul: ignore korku/tuzak şüphesiyle anlaşılır. Tema: Dünya Astra'nın çağrısına cevap vermedi; şimdi oyuncu aynı ikilemde.
+6. ANSWER → Son A (tanınma ağabeyin kendi sesinden). WEAPONS ON → kokpit kararır, sen önce ateş edersin, o karşılık vermez, gemisi parçalanıp kara deliğe düşer → Son B (cevap vermediğin için onu duymazsın; gerçek anlatıcıdan gelir).
+
+**Son A (ANSWER):**
+1. You answer. Static. Then a voice you haven't heard in years.
+2. "Your cockpit lit up. I saw your face. I almost fired."
+3. "...I told you I'd see you among the stars."
+4. Your brother. Lost on Astra. Presumed dead. The leader of the rebellion. Alive all these years.
+5. "We waited for them. For years. No one came." "I came."
+6. He lowers his weapons. One final order: "Stand down."
+7. The rebellion ends. Together, you send a message home. Astra's survivors are finally found.
+8. "Come home."
+9. You came to save one planet. Maybe you saved two.
+10. THE END
+
+**Son B (WEAPONS ON):**
+1. You don't answer. Your lights go dark. Your weapons come back online.
+2. You fire first. He never fires back.
+3. His ship breaks apart and falls toward the black hole.
+4. What you never knew: when your cockpit lit up, he saw your face.
+5. Your brother. Lost on Astra. Presumed dead. Alive all these years. He lowered his weapons the moment he recognized you.
+6. The call was his. He only wanted to say: "...see you among the stars."
+7. Without their leader, the rebels surrender. You send the truth back home. Astra's survivors are finally found.
+8. "Come home." But one person never will.
+9. You came to save one planet. Maybe you saved two.
+10. THE END
+
+---
+
 # 12. THE FINAL CHOICE — İNTERAKTİF KARAR
 
 Bu karar, oyun boyunca kullanılan kaydırma mekaniğinden farklıdır.

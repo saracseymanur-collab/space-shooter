@@ -1170,7 +1170,7 @@ function startLevel(level) {
   playFrames     = (level - 1) * LEVEL_SEC * 60;
   lastWaveForBoss = (level - 1) * 5;
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -3330,34 +3330,36 @@ function drawReturnShot(b) { // dönen mermi: turuncu-kırmızı, yukarı akan i
   ctx.fillStyle = 'rgba(255,110,50,0.5)'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
-// --- FİNAL SEÇİMİ (2026-11-11, STORY.md 12-14): Void Leader'ın canı bitince patlamaz; oyun donar, INCOMING TRANSMISSION.
-// ANSWER → Reunion (ENDING_A_PANELS), IGNORE → son atış + Silence (ENDING_B_PANELS). Boss henüz eski Void Leader (değişecek).
+// --- FİNAL SEÇİMİ (STORY.md 12-14; akış 2026-11-29): zırh düşer, kokpitin aydınlanır, ağabey yaklaşır, çağrı gelir.
+// ANSWER → Reunion (ENDING_A_PANELS), WEAPONS ON ('ignore') → sen ateş edersin, o karşılık vermez + Silence (ENDING_B_PANELS).
+// 2026-11-29 (kullanıcıyla konuşuldu): Son A'da tanınma ağabeyin kendi sesinden, Son B'de anlatıcıdan (cevap vermediğin için onu duymazsın)
 const ENDING_A_PANELS = [
-  "You accept the transmission. A familiar voice breaks through the static.",
-  "\"You... I know that voice.\" \"Is it really you?\"",
-  "Your brother. Lost on Astra. Presumed dead. Alive all these years.",
-  "\"We waited for them.\" \"For years. No one came.\"",
-  "\"I thought you were gone.\" \"But I'm here now.\"",
-  "For the first time, the Void Leader lowers his weapons. He gives one final order. \"Stand down.\"",
+  "You answer. Static. Then a voice you haven't heard in years.",
+  "\"Your cockpit lit up. I saw your face. I almost fired.\"",
+  "\"...I told you I'd see you among the stars.\"",
+  "Your brother. Lost on Astra. Presumed dead. The leader of the rebellion. Alive all these years.",
+  "\"We waited for them. For years. No one came.\" \"I came.\"",
+  "He lowers his weapons. One final order: \"Stand down.\"",
   "The rebellion ends. Together, you send a message home. Astra's survivors are finally found.",
   "\"Come home.\"",
   "You came to save one planet. Maybe you saved two.",
   "THE END",
 ];
 const ENDING_B_PANELS = [
-  "You ignore the transmission. One final shot. The Void Leader is gone.",
-  "The enemy fleet falls silent. Without their leader, the remaining rebels surrender.",
-  "In the wreckage, you find a recording. A final message, never delivered.",
-  "\"See you among the stars.\" A familiar childhood promise. Then one last line: \"Little brother.\"",
-  "The truth hits harder than any weapon. Your brother was alive. Until now.",
-  "You send the truth back home. Astra's survivors are finally found.",
+  "You don't answer. Your lights go dark. Your weapons come back online.",
+  "You fire first. He never fires back.",
+  "His ship breaks apart and falls toward the black hole.",
+  "What you never knew: when your cockpit lit up, he saw your face.",
+  "Your brother. Lost on Astra. Presumed dead. Alive all these years. He lowered his weapons the moment he recognized you.",
+  "The call was his. He only wanted to say: \"...see you among the stars.\"",
+  "Without their leader, the rebels surrender. You send the truth back home. Astra's survivors are finally found.",
   "\"Come home.\" But one person never will.",
   "You came to save one planet. Maybe you saved two.",
   "THE END",
 ];
 const isEndingPanels = p => p === ENDING_A_PANELS || p === ENDING_B_PANELS;
 let finalChoice = null; // { t, pick: null | 'answer' | 'ignore', ft }
-const FINAL_BTNS = { answer: { x: W / 2 - 138, y: H * 0.62, w: 128, h: 52 }, ignore: { x: W / 2 + 10, y: H * 0.62, w: 128, h: 52 } };
+const FINAL_BTNS = { answer: { x: W / 2 - 148, y: H * 0.62, w: 140, h: 52 }, ignore: { x: W / 2 + 8, y: H * 0.62, w: 140, h: 52 } }; // ignore = WEAPONS ON
 function startFinalChoice() {
   finalChoice = { t: 0, pick: null, ft: 0 };
   state = 'finalchoice';
@@ -3368,15 +3370,22 @@ function startFinalChoice() {
 function pickFinal(pick) {
   if (!finalChoice || finalChoice.pick) return;
   finalChoice.pick = pick; finalChoice.ft = 0; Sound.sfx.click();
-  if (pick === 'ignore') Sound.sfx.blast();
 }
 function updateFinalChoice() {
   const F = finalChoice; F.t++;
   if (boss && frameCount % 18 === 0 && !F.pick) spawnExplosion(boss.x + (Math.random() - 0.5) * 120, boss.y + (Math.random() - 0.5) * 60, false); // hasarlı gemi kıvılcımları
   if (F.pick) {
     F.ft++;
-    if (F.pick === 'ignore' && boss && F.ft < 80 && F.ft % 6 === 0) { spawnExplosion(boss.x + (Math.random() - 0.5) * 160, boss.y + (Math.random() - 0.5) * 90, true); if (F.ft % 18 === 0) Sound.sfx.shipBoom(3); }
-    if (F.ft >= (F.pick === 'ignore' ? 100 : 50)) {
+    if (F.pick === 'ignore' && boss) { // WEAPONS ON: kokpit kararır, önce sen ateş edersin; o karşılık vermez, gemisi parçalanıp kara deliğe düşer
+      const b = boss;
+      cockpitLight = Math.max(0, cockpitLight - 0.08);
+      if (F.ft >= 30 && F.ft < 90 && F.ft % 6 === 0) { Sound.sfx.shoot(); const dx = b.x - player.x, dy = b.y - player.y, d = Math.hypot(dx, dy) || 1; arenaShots.push({ x: player.x, y: player.y, vx: dx / d * 10, vy: dy / d * 10 }); }
+      arenaShots = arenaShots.filter(q => { q.x += q.vx; q.y += q.vy; if (Math.hypot(q.x - b.x, q.y - b.y) < 30) { spawnExplosion(q.x, q.y, false); Sound.sfx.hit(); return false; } return q.x > -40 && q.x < W + 40 && q.y > -40 && q.y < H + 40; });
+      if (F.ft >= 90 && F.ft < 150 && F.ft % 7 === 0) { spawnExplosion(b.x + (Math.random() - 0.5) * 80, b.y + (Math.random() - 0.5) * 50, true); wreckBit(b.x, b.y); if (F.ft % 21 === 0) Sound.sfx.shipBoom(3); }
+      if (F.ft === 92) stormShake = 14;
+      if (F.ft >= 110) { b.fall = Math.min(1, (F.ft - 110) / 70); b.x += (W / 2 - b.x) * 0.04; b.y += (ARENA_CY - b.y) * 0.04; }
+    }
+    if (F.ft >= (F.pick === 'ignore' ? 200 : 50)) {
       const panels = F.pick === 'answer' ? ENDING_A_PANELS : ENDING_B_PANELS;
       F.done = true; bossDefeated(); finalChoice = null; // ilerlemeyi kaydet
       startCinematic(panels);
@@ -3390,8 +3399,8 @@ function drawFinalChoice() {
   const F = finalChoice; if (!F) return;
   const a = Math.min(1, F.t / 30) * (F.pick ? Math.max(0, 1 - F.ft / 25) : 1);
   ctx.save();
-  ctx.fillStyle = `rgba(0,0,8,${0.62 * Math.min(1, F.t / 30)})`; ctx.fillRect(0, 0, W, H);
-  if (F.pick === 'ignore' && F.ft > 20) { ctx.fillStyle = `rgba(255,240,220,${Math.max(0, 0.5 - (F.ft - 20) / 120)})`; ctx.fillRect(0, 0, W, H); }
+  ctx.fillStyle = `rgba(0,0,8,${0.62 * Math.min(1, F.t / 30) * (F.pick ? Math.max(0, 1 - F.ft / 25) : 1)})`; ctx.fillRect(0, 0, W, H); // seçimden sonra sahne görünsün
+  if (F.pick === 'ignore' && F.ft > 92) { ctx.fillStyle = `rgba(255,240,220,${Math.max(0, 0.4 - (F.ft - 92) / 100)})`; ctx.fillRect(0, 0, W, H); }
   ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const bx = 24, by = H * 0.3, bw = W - 48, bh = H * 0.42;
   ctx.fillStyle = 'rgba(8,14,30,0.92)'; chamferPath(bx, by, bw, bh, 14); ctx.fill();
@@ -3406,14 +3415,15 @@ function drawFinalChoice() {
   ctx.font = STORY_FONT; ctx.fillStyle = '#d8e4f4';
   ctx.fillText('Signal origin: Enemy flagship.', W / 2, by + 108);
   ctx.fillStyle = '#ff8c8c';
-  drawWrapped('Warning: Enemy transmissions have been used as traps before.', W / 2, by + 152, bw - 50, STORY_LINE_H);
+  ctx.fillText('His guns are still aimed at you.', W / 2, by + 140);
+  drawWrapped('Enemy transmissions have been used as traps before.', W / 2, by + 184, bw - 50, STORY_LINE_H);
   ctx.fillStyle = '#fff'; ctx.font = `700 18px ${UI_FONT}`;
-  ctx.fillText('Do you answer?', W / 2, by + 206);
-  [['answer', 'ANSWER', '#3fd3ff'], ['ignore', 'IGNORE', '#ff4d66']].forEach(([k, label, c]) => {
+  ctx.fillText('Do you answer?', W / 2, by + 236);
+  [['answer', 'ANSWER', '#3fd3ff'], ['ignore', 'WEAPONS ON', '#ff4d66']].forEach(([k, label, c]) => {
     const R = FINAL_BTNS[k], sel = F.pick === k;
     ctx.fillStyle = sel ? c : 'rgba(10,20,40,0.9)'; chamferPath(R.x, R.y, R.w, R.h, 10); ctx.fill();
     ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = sel ? '#06101e' : c; drawSpaced(label, R.x + R.w / 2, R.y + R.h / 2, 15, 700, UI_FONT, 3);
+    ctx.fillStyle = sel ? '#06101e' : c; drawSpaced(label, R.x + R.w / 2, R.y + R.h / 2, 14, 700, UI_FONT, 2);
   });
   ctx.restore();
 }
@@ -3708,7 +3718,7 @@ function updateBreak() {
   if (ph !== b.lastPh) { // faz geçişi: gemi parçalanır
     b.lastPh = ph; b.pause = 70; stormShake = 14; b.crack = 30; Sound.sfx.blast();
     for (let i = 0; i < 7; i++) { spawnExplosion(b.x + (Math.random() - 0.5) * 90, b.y + (Math.random() - 0.5) * 60, true); wreckBit(b.x, b.y); }
-    showToast(ph === 2 ? 'HIS SHIP IS FALLING APART' : '"I DIDN\'T COME THIS FAR TO LOSE YOU TOO."', ph === 2 ? '#ff9a6a' : '#9fe8ff', 140);
+    showToast(ph === 2 ? 'HIS SHIP IS FALLING APART' : 'HE WON\'T GO DOWN QUIETLY', '#ff9a6a', 140); // 2026-11-29: eski 3. faz yazısı ağabey sürprizini erken veriyordu
   }
   if (b.crack > 0) b.crack--;
   if (Math.random() < 0.04 * ph) wreckSparks(b.x + (Math.random() - 0.5) * 60, b.y + (Math.random() - 0.5) * 30, 2);
@@ -3747,11 +3757,23 @@ function startBreakEnding() { // canı bitti: patlamaz
   const b = boss; b.hp = 0.01; b.shielded = true; b.ending = { t: 0 }; bbombs = []; bres = []; arenaShots = []; eBullets = []; lasers = []; enemies = [];
   Sound.sfx.bigBoom(); stormShake = 16;
 }
-const BREAK_MSG = 'I told you I\'d see you among the stars.';
+// 2026-11-29 FİNAL AKIŞI (kullanıcıyla konuşuldu, STORY.md 12-14): zırh tamamen dökülür, altından seninkiyle aynı model Astra koloni gemisi
+// çıkar → şok: ateşini kesersin, savaş modundan çıkınca kokpitin aydınlanır → hâlâ silahlı ağabey son darbe için yaklaşır (kokpiti karanlık:
+// sen onun yüzünü göremezsin, o seninkini görür) → çağrı gelir: ANSWER / WEAPONS ON. Boss savaş boyunca hiçbir şey söylemez.
+const BREAK_REVEAL = 40, BREAK_HOLD = 95, BREAK_NEAR0 = 150, BREAK_NEAR1 = 290, BREAK_CALL = 340;
+let cockpitLight = 0; // final: savaş modundan çıkınca kokpit aydınlanır (0-1)
 function updateBreakEnding() {
-  const E = boss.ending; E.t++;
-  if (E.t < 120 && E.t % 24 === 0) { spawnExplosion(boss.x + (Math.random() - 0.5) * 70, boss.y + (Math.random() - 0.5) * 40, false); Sound.sfx.hit(); } // motorlar / silahlar teker teker söner
-  if (E.t === 330) { bullets = []; startFinalChoice(); }
+  const E = boss.ending, b = boss; E.t++;
+  if (E.t < BREAK_REVEAL && E.t % 6 === 0) { // kızıl zırh kabuğu parçalanıp dağılır
+    spawnExplosion(b.x + (Math.random() - 0.5) * 120, b.y + (Math.random() - 0.5) * 70, true); wreckBit(b.x, b.y);
+    if (E.t % 12 === 0) Sound.sfx.shipBoom(2);
+  }
+  if (E.t === BREAK_REVEAL) { stormShake = 10; showToast('AN ASTRA COLONY SHIP', '#9fe8ff', 130); }
+  if (E.t === BREAK_HOLD) showToast('YOU HOLD YOUR FIRE', '#ffe9a8', 120);
+  if (E.t > BREAK_HOLD - 10) cockpitLight = Math.min(1, cockpitLight + 0.04);
+  const k = Math.max(0, Math.min(1, (E.t - BREAK_NEAR0) / (BREAK_NEAR1 - BREAK_NEAR0))), e = k * k * (3 - 2 * k);
+  b.x = W / 2 + (player.x - W / 2) * 0.55 * e; b.y = ARENA_CY + (player.y - ARENA_CY) * 0.55 * e; // hâlâ silahlı: son darbe için yaklaşır
+  if (E.t === BREAK_CALL) { bullets = []; startFinalChoice(); }
 }
 function drawArenaBack() { // 2026-11-25 (kullanıcı): arkada girdap gibi dönen kara delik — dönen arka plan, toplanma diski kolları, içe çekilen parçacıklar, foton halkası
   const A = arena; if (!A) return;
@@ -3831,36 +3853,27 @@ function drawBreakFx() { // bombalar, kalıntı yayları, mermiler
   arenaShots.forEach(q => { ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 1.4, q.y - q.vy * 1.4); ctx.stroke(); });
   ctx.restore();
 }
-function drawBreakMsg() { // dönmeyen katmanda: final mesajı
-  const E = boss && boss.ending; if (!E) return;
-  ctx.save();
-  if (E.t > 130) { // sessizlik: temiz mesaj (ilk kez parazitsiz)
-    const n = Math.min(BREAK_MSG.length, Math.floor((E.t - 130) / 3)), a = Math.min(1, (E.t - 130) / 20), my = H * 0.78;
-    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,8,0.55)'; ctx.fillRect(0, my, W, 70); ctx.globalAlpha = 1;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(160,220,255,0.7)';
-    drawSpaced('INCOMING SIGNAL · CLEAR', W / 2, my + 16, 10, 700, MONO_FONT, 3);
-    ctx.fillStyle = '#e8f6ff'; ctx.font = STORY_FONT; ctx.fillText(BREAK_MSG.slice(0, n), W / 2, my + 46);
-  }
-  ctx.restore();
-}
 function drawBreakBoss(b) { // merkezde, burnu sana döner; parçalandıkça altından mavi-beyaz koloni gemisi görünür
-  const ph = b.phase || 1, sz = ECHO_SZ * 1.25, E = b.ending, fade = E ? Math.min(1, E.t / 120) : 0;
+  const ph = b.phase || 1, sz = ECHO_SZ * 1.25, E = b.ending, armorGone = E ? Math.min(1, E.t / BREAK_REVEAL) : 0;
   const face = arena ? arena.th - Math.PI / 2 : 0; // görsellerin burnu aşağıda: sana bakacak şekilde döner
   ctx.save(); ctx.translate(b.x + (b.crack > 0 ? (Math.random() - 0.5) * 6 : 0), b.y); ctx.rotate(face);
-  const engine = E ? Math.max(0, 1 - fade) : 1;
+  if (b.fall) { ctx.scale(1 - 0.75 * b.fall, 1 - 0.75 * b.fall); ctx.globalAlpha = 1 - b.fall; } // WEAPONS ON: parçalanıp kara deliğe düşer
+  const engine = 1; // final: silahları hâlâ çalışıyor
   const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, sz * 0.8); glow.addColorStop(0, `rgba(255,60,90,${0.25 * engine})`); glow.addColorStop(1, 'rgba(255,60,90,0)');
   ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, sz * 0.8, 0, Math.PI * 2); ctx.fill();
-  if (spaceshipImg.complete && spaceshipImg.naturalWidth && ph >= 2) {
+  const baseA = ctx.globalAlpha;
+  if (spaceshipImg.complete && spaceshipImg.naturalWidth && (ph >= 2 || E)) { // zırhın altındaki eski koloni gemisi (seninkiyle aynı model)
     const s2 = sz * 0.82, h2 = s2 * spaceshipImg.naturalHeight / spaceshipImg.naturalWidth;
-    ctx.save(); ctx.rotate(Math.PI); ctx.globalAlpha = ph === 2 ? 0.55 : 0.95; ctx.drawImage(spaceshipImg, -s2 / 2, -h2 / 2, s2, h2); ctx.restore();
+    ctx.save(); ctx.rotate(Math.PI); ctx.globalAlpha = baseA * (E ? 1 : ph === 2 ? 0.55 : 0.95); ctx.drawImage(spaceshipImg, -s2 / 2, -h2 / 2, s2, h2); ctx.restore();
+    if (E) drawAstraEmblem(0, -h2 * 0.12, 9, baseA * armorGone, '#a8dcff'); // zırh düşünce Astra amblemi görünür
   }
-  if (brotherImg.complete && brotherImg.naturalWidth) {
+  if (brotherImg.complete && brotherImg.naturalWidth && armorGone < 1) {
     const bh = sz * brotherImg.naturalHeight / brotherImg.naturalWidth;
-    ctx.globalAlpha = (ph === 1 ? 1 : ph === 2 ? 0.7 : 0.38) * (b.flash > 0 && b.flash % 4 < 2 ? 0.6 : 1);
-    ctx.drawImage(brotherImg, -sz / 2, -bh / 2, sz, bh); ctx.globalAlpha = 1;
+    ctx.globalAlpha = baseA * (ph === 1 ? 1 : ph === 2 ? 0.7 : 0.38) * (1 - armorGone) * (b.flash > 0 && b.flash % 4 < 2 ? 0.6 : 1);
+    ctx.drawImage(brotherImg, -sz / 2, -bh / 2, sz, bh); ctx.globalAlpha = baseA;
   }
+  if (E && E.t > BREAK_NEAR0 && !b.fall) { ctx.globalCompositeOperation = 'lighter'; const p = 0.5 + 0.5 * Math.sin(frameCount * 0.25); ctx.fillStyle = `rgba(255,70,90,${0.35 + 0.35 * p})`; ctx.beginPath(); ctx.arc(0, sz * 0.36, 5 + 3 * p, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; } // silahları hâlâ sana dönük
   if (b.nose > 0 && !E) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,120,130,${0.1 * b.nose})`; ctx.beginPath(); ctx.arc(0, sz * 0.4, 6 + b.nose, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
-  if (E) { ctx.fillStyle = `rgba(0,0,10,${0.45 * fade})`; ctx.beginPath(); ctx.arc(0, 0, sz * 0.55, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 // --- Boss: Ana Çekirdek ---
@@ -5847,6 +5860,12 @@ function drawShip(x, y) {
   // Spaceship görseli (altta)
   if (spaceshipImg.complete && spaceshipImg.naturalWidth > 0) {
     ctx.drawImage(spaceshipImg, -SHIP_W / 2, -SHIP_H / 2, SHIP_W, SHIP_H);
+  }
+  if (cockpitLight > 0) { // final: savaş modundan çıkınca kokpit aydınlanır
+    const ca = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter';
+    const cg = ctx.createRadialGradient(0, -6, 2, 0, -6, 26); cg.addColorStop(0, `rgba(255,240,210,${0.85 * cockpitLight})`); cg.addColorStop(0.45, `rgba(255,200,140,${0.35 * cockpitLight})`); cg.addColorStop(1, 'rgba(255,180,120,0)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, -6, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = ca;
   }
 
   // Kalkan efekti (geminin üstünde, stroke yok)
@@ -9277,7 +9296,6 @@ function render() {
   drawAlarmFx();
   drawHunterAim(); // geminin üstünde: nişangâh gemiyi çevreler
   if (riftWorld) ctx.restore();
-  if (currentLevel === 20 && boss && boss.ending) drawBreakMsg();
   if (currentLevel === 16 && state !== 'levelcomplete') { drawRifts(); drawRiftFx(); }
   if (twistOn() && (state === 'play' || state === 'paused') && twistAmp > 0.3) twistPost(); // L19: dalgalanma + bulanıklık (HUD'dan önce)
   if (currentLevel === 20 && (state === 'play' || state === 'paused') && unmakeAmp > 0.3) { twistAmp = unmakeAmp; twistGhost = unmakeGhost; twistPost(); } // L20 final: her şey dalgalanır
