@@ -782,7 +782,9 @@ function baseLevelConfig() {
       };
     }
     case 15: { // CORE BREACH koridoru: lazer kapıları + az gemi (bomba taşırlar)
-      const lw = Math.min(3, Math.max(1, getWave() - (currentLevel - 1) * 5)), G = GATE_WAVES[lw - 1];
+      const w5 = Math.min(5, Math.max(1, getWave() - (currentLevel - 1) * 5));
+      if (w5 >= 4) { const R = GRID_WAVES[w5 - 4]; return { interval: 99999, doubleChance: 0, speed: () => 3, hp: () => 1, canShoot: false, zigzag: false, fog: 0, gates: { every: 1e9, spd: R.spd, on: 50, off: 30 }, grid: R }; } // 4-5: sadece lazer
+      const lw = Math.min(3, w5), G = GATE_WAVES[lw - 1];
       return { interval: G.interval, doubleChance: G.dblE, speed: () => 2.9 + Math.random() * 0.3, hp: () => Math.random() < G.hp2 ? 2 : 1, canShoot: true, zigzag: false, fog: 0, gates: G };
     }
     // ── Zone 4: Black Hole — çekim şerit değiştirtir, mermiler kıvrılır, enkaz ──
@@ -1174,6 +1176,7 @@ function startLevel(level) {
   playFrames     = (level - 1) * LEVEL_SEC * 60;
   lastWaveForBoss = (level - 1) * 5;
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
+  gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   galOps = []; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
   asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
@@ -1606,7 +1609,7 @@ function playerLaneNow() {
 
 // Boss zorluk ayarı: ateş/lazer/drone aralığı çarpanı (>1 = daha seyrek). Bot ölçümüyle ayarlanır.
 // Boss öncesi dalga sayısı (L5: 5 dalga = sektörün özeti; diğerleri 4)
-const BOSS_PRE_WAVES = { 5: 5, 10: 5, 15: 3 }; // 2026-11-24: L10 3 → 5 (kullanıcı)
+const BOSS_PRE_WAVES = { 5: 5, 10: 5, 15: 5 }; // 2026-11-29: L15 3 → 5 (son iki dalga sadece lazer) // 2026-11-24: L10 3 → 5 (kullanıcı)
 const bossPreWaves = () => BOSS_PRE_WAVES[currentLevel] ?? 4;
 const BOSS_FIRE_MUL = { 5: 0.8, 10: 0.8, 15: 1.8, 20: 1.9 };
 // Void Vanguard — "Geri Tepen": şeride oturur; burnu parlar (şarj) → şeridine 5'li seri → sıçrayacağı şerit
@@ -2789,9 +2792,11 @@ function updateGates(G, ending) {
     if (g.passed) g.y += 9;
     else if (dash && near) g.y += dash;
     else g.y += G.spd; // kapılar hiç durmaz: açıkken sana ulaşırsa yanarsın
+    if (g.kind === 'gap' && g.gap2 != null && !g.shifted && g.y >= g.shiftAt) { g.shifted = true; g.gap = g.gap2; Sound.sfx.laserWarn(); } // açıklık kayar
     if (!g.passed && prev < player.y && g.y >= player.y) { // gemi kapıdan geçti
       g.passed = true;
-      if (gateOn(g) && !(player.invuln > 0)) { spawnExplosion(player.x, player.y, true); damagePlayer('Burned by a laser gate!'); }
+      if (g.kind === 'gap') { if (playerLaneNow() !== g.gap && !(player.invuln > 0)) { spawnExplosion(player.x, player.y, true); damagePlayer('Burned by the laser grid!'); } else addFloat(player.x, player.y - 50, 'CLEAR', '#9fe8ff', false); }
+      else if (gateOn(g) && !(player.invuln > 0)) { spawnExplosion(player.x, player.y, true); damagePlayer('Burned by a laser gate!'); }
       else addFloat(player.x, player.y - 50, 'CLEAR', '#9fe8ff', false);
     }
     if (!seenIntro.gate && !gateSeen && g.y >= hold - 2 && !g.passed) gateSeen = { x: W / 2, y: g.y };
@@ -2818,6 +2823,7 @@ function drawCorridor() { // üssün metal koridoru: iki yanda akan duvar paneli
 }
 function drawGates() {
   gates.forEach(g => {
+    if (g.kind === 'gap') { drawGapGate(g); return; }
     const on = gateOn(g), warn = !on && gateWarn(g);
     ctx.save();
     [[0, 1], [W, -1]].forEach(([x, d]) => { // yayıcılar
@@ -2836,6 +2842,114 @@ function drawGates() {
       ctx.strokeStyle = warn ? 'rgba(255,120,140,0.6)' : 'rgba(160,190,230,0.25)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 10]);
       ctx.beginPath(); ctx.moveTo(26, g.y); ctx.lineTo(W - 26, g.y); ctx.stroke(); ctx.setLineDash([]);
     }
+    ctx.restore();
+  });
+}
+// ── L15 SECURITY GRID (2026-11-29, kullanıcı: dalga 3 → 5, son ikisi gemisiz, sadece lazer; arasından kaç, bazılarında hızlı geç) ──
+// gap: iki şeridi kapatan, hep yanan lazer; tek açıklıktan geç (kaydırarak). Bazılarında açıklık yolda yan şeride kayar (hızlı ol).
+// beam: bir şerit yanıp söner, sonra tepeden aşağı lazerle dolar; yan şeride kaç. 2: iki şerit birden.
+// fast: kapalı anı kısa, hızlı inen tam kapı (atılmayla geç). combo: hızlı kapı + o sırada bir şeritte dikey lazer.
+const GRID_WAVES = [
+  { spd: 3.1, space: 250, beamWarn: 46, beamFire: 40, mix: { gap: 3, move: 1, beam: 2, fast: 2, combo: 1 } },
+  { spd: 3.6, space: 215, beamWarn: 40, beamFire: 40, mix: { gap: 1, move: 3, beam: 2, beam2: 1, fast: 2, combo: 2 } },
+];
+let gridBeams = [], gridT = 0, gridSeen = null, gridLast = '';
+function gridPick(mix) {
+  const keys = Object.keys(mix).filter(k => k !== gridLast || Object.keys(mix).length === 1); let tot = 0; keys.forEach(k => tot += mix[k]);
+  let r = Math.random() * tot; for (const k of keys) { r -= mix[k]; if (r <= 0) return k; } return keys[0];
+}
+function gridGapLanesDuring(t0, t1, spd) { // [t0,t1] karede oyuncuya varacak açıklıklı lazerlerin açıklık şeritleri
+  return gates.filter(g => g.kind === 'gap' && !g.passed).filter(g => { const t = (player.y - g.y) / spd; return t > t0 - 14 && t < t1 + 14; }).map(g => g.gap2 != null ? g.gap2 : g.gap);
+}
+function addGridBeam(lanes, R) { gridBeams.push({ lanes, t: 0, warn: R.beamWarn, fire: R.beamFire, hit: false }); Sound.sfx.laserWarn(); }
+function updateGrid(R, ending) {
+  gridBeams = gridBeams.filter(B => {
+    B.t++;
+    if (B.t === B.warn) Sound.sfx.laserFire();
+    if (B.t >= B.warn && !B.hit && !player.dead && !(player.invuln > 0) && B.lanes.includes(playerLaneNow())) { B.hit = true; damagePlayer('Burned by a security laser!'); }
+    if (!seenIntro.gridBeam && !gridSeen && B.t > 6) gridSeen = { key: 'gridBeam', x: LANE_CENTERS[B.lanes[0]], y: H * 0.45 };
+    return B.t < B.warn + B.fire;
+  });
+  for (const g of gates) if (g.kind === 'gap' && !seenIntro.gridGap && !gridSeen && g.y > H * 0.3) gridSeen = { key: 'gridGap', x: LANE_CENTERS[g.gap], y: g.y };
+  if (!R || ending) return;
+  const top = gates.reduce((m, g) => Math.min(m, g.y), Infinity);
+  if (top < HUD_H + R.space || gridBeams.some(B => B.t < 12)) return; // aralık: bir önceki tehlike yerleşsin
+  const kind = gridPick(R.mix);
+  if ((kind === 'beam' || kind === 'beam2' || kind === 'combo') && gridBeams.length) return; // aynı anda tek dikey lazer: hep kaçış şeridi kalsın
+  gridLast = kind;
+  const y0 = HUD_H - 10, cur = playerLaneNow(), others = l => [0, 1, 2].filter(x => x !== l);
+  const pickR = a => a[Math.floor(Math.random() * a.length)];
+  if (kind === 'gap' || kind === 'move') {
+    const T = (player.y - y0) / R.spd;
+    const busyBeam = gridBeams.filter(B => { const a = B.warn - B.t, b = a + B.fire; return T > a - 14 && T < b + 14; }).flatMap(B => B.lanes);
+    let gap = pickR([0, 1, 2].filter(l => !busyBeam.includes(l))); if (gap == null) return;
+    const gt = { y: y0, t: 0, on: 1, off: 0, kind: 'gap', gap };
+    if (kind === 'move') { // yolda bir yana kayar: hep komşu şeride (kaçılabilir)
+      const g2 = gap === 1 ? pickR([0, 2]) : 1;
+      if (!busyBeam.includes(g2)) { gt.gap2 = g2; gt.shiftAt = player.y - (95 + Math.random() * 40) * R.spd / 3; }
+    }
+    gates.push(gt);
+  } else if (kind === 'fast' || kind === 'combo') {
+    const on = 66, off = 22, cyc = on + off, T = Math.round((player.y - GATE_NEAR - y0) / R.spd);
+    const t0 = ((on + Math.round(off / 2) - T) % cyc + cyc) % cyc;
+    gates.push({ y: y0, t: t0, on, off, fast: true });
+    if (kind === 'combo') { // kapı sana varırken bir şeritte dikey lazer yanar: doğru şeride geç, sonra atıl
+      const Tc = (player.y - y0) / R.spd, warn = Math.max(R.beamWarn, Math.round(Tc - 30));
+      const gapsNow = gridGapLanesDuring(warn, warn + 70, R.spd);
+      const lane = pickR([0, 1, 2].filter(l => !gapsNow.includes(l))); if (lane != null) gridBeams.push({ lanes: [lane], t: 0, warn, fire: 70, hit: false });
+    }
+  } else { // beam / beam2
+    const a = R.beamWarn, b = a + R.beamFire, gapsNow = gridGapLanesDuring(a, b, R.spd);
+    let lanes;
+    if (kind === 'beam2' && !gapsNow.length) { const free = pickR([0, 1, 2]); lanes = others(free); }
+    else lanes = [pickR(Math.random() < 0.6 ? [cur] : [0, 1, 2])].filter(l => !gapsNow.includes(l));
+    if (!lanes.length) return;
+    addGridBeam(lanes, R);
+  }
+}
+function drawGapGate(g) {
+  ctx.save();
+  const fl = 0.8 + 0.2 * Math.sin(frameCount * 0.9), shiftSoon = g.gap2 != null && !g.shifted;
+  ctx.globalCompositeOperation = 'lighter';
+  [0, 1, 2].forEach(l => {
+    if (l === g.gap) return;
+    const x0 = Math.max(20, LANE_CENTERS[l] - LANE_W / 2), x1 = Math.min(W - 20, LANE_CENTERS[l] + LANE_W / 2);
+    const lg = ctx.createLinearGradient(0, g.y - 14, 0, g.y + 14);
+    lg.addColorStop(0, 'rgba(255,40,70,0)'); lg.addColorStop(0.5, `rgba(255,60,90,${0.7 * fl})`); lg.addColorStop(1, 'rgba(255,40,70,0)');
+    ctx.fillStyle = lg; ctx.fillRect(x0, g.y - 14, x1 - x0, 28);
+    ctx.fillStyle = `rgba(255,225,230,${fl})`; ctx.fillRect(x0, g.y - 2, x1 - x0, 4);
+  });
+  ctx.globalCompositeOperation = 'source-over';
+  const gx0 = LANE_CENTERS[g.gap] - LANE_W / 2, gx1 = LANE_CENTERS[g.gap] + LANE_W / 2; // açıklığın iki ucunda yayıcı
+  [gx0, gx1].forEach(x => { if (x < 25 || x > W - 25) return; ctx.fillStyle = '#3a4560'; ctx.fillRect(x - 6, g.y - 9, 12, 18); ctx.fillStyle = '#ff3355'; ctx.beginPath(); ctx.arc(x, g.y, 4, 0, Math.PI * 2); ctx.fill(); });
+  ctx.strokeStyle = 'rgba(120,255,190,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 7]); ctx.beginPath(); ctx.moveTo(gx0 + 8, g.y); ctx.lineTo(gx1 - 8, g.y); ctx.stroke(); ctx.setLineDash([]);
+  if (shiftSoon) { // açıklık kayacak: gideceği yöne yanıp sönen ok
+    const blink = Math.floor(frameCount / 5) % 2, d = g.gap2 > g.gap ? 1 : -1, ax = LANE_CENTERS[g.gap] + d * 26;
+    ctx.fillStyle = `rgba(255,200,90,${blink ? 1 : 0.4})`;
+    for (let k = 0; k < 2; k++) { const x = ax + d * k * 16; ctx.beginPath(); ctx.moveTo(x + d * 10, g.y - 24); ctx.lineTo(x - d * 4, g.y - 33); ctx.lineTo(x - d * 4, g.y - 15); ctx.closePath(); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function drawGridBeams() {
+  gridBeams.forEach(B => {
+    ctx.save();
+    B.lanes.forEach(l => {
+      const x = LANE_CENTERS[l], top = HUD_H;
+      if (B.t < B.warn) {
+        const blink = Math.floor(B.t / 5) % 2, k = B.t / B.warn;
+        ctx.fillStyle = `rgba(255,40,70,${(blink ? 0.14 : 0.06) + 0.1 * k})`; ctx.fillRect(x - LANE_W / 2 + 6, top, LANE_W - 12, H - top);
+        ctx.strokeStyle = `rgba(255,90,110,${0.5 + 0.4 * blink})`; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -frameCount * 3;
+        ctx.beginPath(); ctx.moveTo(x - LANE_W / 2 + 6, top); ctx.lineTo(x - LANE_W / 2 + 6, H); ctx.moveTo(x + LANE_W / 2 - 6, top); ctx.lineTo(x + LANE_W / 2 - 6, H); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#3a4560'; ctx.fillRect(x - 16, top, 32, 12); ctx.fillStyle = blink ? '#ff8899' : '#ff3355'; ctx.beginPath(); ctx.arc(x, top + 12, 6, 0, Math.PI * 2); ctx.fill(); // tepedeki yayıcı
+      } else {
+        const k = 1 - (B.t - B.warn) / B.fire, w = LANE_W * 0.38 * (0.55 + 0.45 * k), fl = 0.85 + 0.15 * Math.sin(frameCount * 0.9);
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, 'rgba(255,40,70,0)'); g.addColorStop(0.5, `rgba(255,70,100,${0.75 * fl})`); g.addColorStop(1, 'rgba(255,40,70,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - w, top, 2 * w, H - top);
+        ctx.fillStyle = `rgba(255,230,235,${fl})`; ctx.fillRect(x - 3, top, 6, H - top);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    });
     ctx.restore();
   });
 }
@@ -7890,6 +8004,8 @@ const FIRST_SEEN = {
   rift_fast: { title: 'TIME SPEEDS UP', text: 'When this rift reaches you, everything speeds up. Your ship too.' },
   rift_flip: { title: 'SPACE FLIPS',    text: 'When this rift reaches you, the whole field turns upside down. Swipe the way you see it.' },
   rift_flipfast: { title: 'FLIP + SPEED', text: 'Upside down and faster at the same time. Hold on!' },
+  gridGap:   { title: 'LASER GRID',     text: 'The laser has one gap. Be in that lane when it reaches you. Some gaps slide sideways, so be quick!' },
+  gridBeam:  { title: 'SECURITY LASER', text: 'A lane flashes, then a laser fills it from top to bottom. Get out of that lane!' },
   gate:      { title: 'LASER GATE',     text: 'Tap anywhere to dash forward. Dash through while the beam is off, before it reaches you!' },
   coreGap:   { title: 'SHIELD GAP',     text: 'The gap in its shield is facing you. Tap to throw a bomb now! A blocked bomb is lost.' },
   stream:    { title: 'DATA STREAM',    text: 'Stay inside the green stream to copy their data. When the archive bar at the top is full, you will know where their command center is.' },
@@ -7930,6 +8046,7 @@ function checkFirstSeen() {
   if (mineReveal) want('nebMine', mineReveal.x, mineReveal.y);
   if (ccSeen) { want(ccSeen.key, ccSeen.x, ccSeen.y); ccSeen = null; }
   if (gateSeen) { want('gate', gateSeen.x, gateSeen.y); gateSeen = null; }
+  if (gridSeen) { want(gridSeen.key, gridSeen.x, gridSeen.y); gridSeen = null; }
   warpSeen = null; // WARP JUMP durdurma kartı kaldırıldı (2026-11-09): bilgi bölüm kartında
   for (const B of bolts) if (B.t > 6 && B.t < B.warn - 20) want('bolt', LANE_CENTERS[B.lane], H * 0.3);
   if (currentLevel === 10 && mineHeat[playerLaneNow()] > 0.3) want('heat', player.x, player.y);
@@ -8443,6 +8560,7 @@ function update() {
       if (lvWaveNow === (currentLevel % 5 === 0 ? bossPreWaves() : 5)) showToast('FINAL WAVE', '#ff4d66', 110);
       else showToast(`WAVE ${lastWaveSeen} CLEAR`, null, 90);
       Sound.sfx.wave(); lastWaveSeen = lvWaveNow;
+      if (currentLevel === 15 && lvWaveNow >= 4) showToast(lvWaveNow === 4 ? 'SECURITY GRID · NO SHIPS, ONLY LASERS' : 'FINAL DEFENSES', '#ff6680', 120);
       if (currentLevel === 10) showToast((L10_PRE === 'gallery' ? ['', '', 'DEEPER INTO THE MINE', 'THE TUNNELS NARROW', 'NO WAY BACK', 'SOMETHING STIRS BELOW'] : ['', '', 'ENTERING THE MINE', 'DEEPER INTO THE MINE', 'HEAVY MACHINERY', 'SOMETHING STIRS BELOW'])[lvWaveNow], '#ffb347', 110); // L10: madene iniş
     }
   }
@@ -8699,6 +8817,7 @@ function update() {
   }
 
   if (currentLevel === 15 && state === 'play' && (gates.length || (_zcfg && _zcfg.gates && !boss))) updateGates(_zcfg.gates || GATE_WAVES[2], !!boss || getWave() - (currentLevel - 1) * 5 > bossPreWaves());
+  if (currentLevel === 15 && state === 'play' && !player.dead) updateGrid(boss ? null : _zcfg && _zcfg.grid, !!boss || getWave() - (currentLevel - 1) * 5 > bossPreWaves());
   if (currentLevel === 15) updateTitanBombs();
   if (currentLevel === 16 && !boss && state === 'play' && !player.dead && _zcfg && _zcfg.rift) updateRift(_zcfg.rift, getWave() > currentLevel * 5);
   if (currentLevel === 18 && state === 'play' && !player.dead && (ringRows.length || (_zcfg && _zcfg.ring))) updateRing(_zcfg.ring || RING_WAVES[4], getWave() > currentLevel * 5 || !(_zcfg && _zcfg.ring));
@@ -9832,6 +9951,7 @@ function render() {
   drawLinks();
   if (currentLevel === 13) drawWarp();
   if (currentLevel === 15 && gates.length) drawGates();
+  if (currentLevel === 15 && gridBeams.length) drawGridBeams();
   if (currentLevel === 14 && state === 'play') drawStream();
   if (arenaOn()) drawArenaBack();
   else if (currentLevel === 20 && boss && boss.tide) drawTideTunnel(); // L20: kara deliğe düşüş tüneli
