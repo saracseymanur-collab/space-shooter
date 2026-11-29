@@ -4745,14 +4745,16 @@ const TITAN_DRILL_SPD = 18;
 const TITAN_THROW_DRILL = false; // 2026-11-29 (kullanıcı: kaya ile matkap başının farkı anlaşılmıyor): sadece kaya; true yazınca geri gelir
 function titanThrow(lanes) {
   const drill = TITAN_THROW_DRILL && boss && (boss.throwN = (boss.throwN || 0) + 1) % 2 === 0;
-  lanes.forEach(l => lasers.push(drill ? { lane: l, t: 0, warn: 30, fire: 60, hit: false, drill: true, y0: boss.y + 60 }
-    : { lane: l, t: 0, warn: 32, fire: 30, hit: true, meteor: true, y0: boss.y + 50 }));
+  // 2026-11-29 (kullanıcı: kaya havadan geliyor gibi): Titan kayayı attığı şeride gider; iki şeride atınca ikincisi Titan oraya kayınca (+36 kare)
+  lanes.forEach((l, i) => lasers.push(drill ? { lane: l, t: 0, warn: 30, fire: 60, hit: false, drill: true, y0: boss.y + 60 }
+    : { lane: l, t: 0, warn: 32 + i * 36, fire: 30, hit: true, meteor: true, y0: boss.y + 50, titan: true }));
 }
 // Bomba taşıyan küçük Titan; 2026-11-24 (kullanıcı): kaçarsa can gider (oyunun kuralı), ama seyrek gelir.
 // 2026-11-29 (kullanıcı: bazen vuramıyorum): Titan'ın şeridinden ve dalış şeridinden gelmez (gövde mermiyi yutuyordu).
 function titanMini(b) {
   if (enemies.length || Math.random() >= 0.6) return;
-  const lanes = [0, 1, 2].filter(l => l !== b.lane && !(b.tState === 'mark' && l === playerLaneNow()));
+  const lanes = [0, 1, 2].filter(l => l !== b.lane && !(b.tState === 'mark' && l === playerLaneNow()) && !lasers.some(L => L.titan && L.lane === l)); // Titan'ın kaya atmak için gideceği şeritler de dışarıda
+  if (!lanes.length) return;
   spawnSlalomScout(lanes[Math.floor(Math.random() * lanes.length)], -40);
   const e = enemies[enemies.length - 1];
   e.mini = true; e.hp = e.maxHp = 2; e.sl = false; e.speed = 3.8;
@@ -4789,6 +4791,10 @@ function updateTitan() {
   }
   // 2026-11-23 (kullanıcı: Titan hantal): daha çevik; kısa beklemeler, hızlı dalış, son fazda daha çok baskı
   // 2026-11-24 (kullanıcı: boss biraz yavaş): her şey ~%20 hızlı
+  if (b.tState === 'aim' || b.tState === 'open' || b.tState === 'idle') { // kaya atarken atacağı şeride gider
+    const next = lasers.filter(L => L.titan && L.t <= L.warn + 20).sort((p, q) => (p.warn - p.t) - (q.warn - q.t))[0];
+    if (next) b.lane = next.lane;
+  }
   b.x += (LANE_CENTERS[b.lane] - b.x) * 0.26;
   const home = () => { b.y += (TITAN_Y - b.y) * 0.18; };
   b.shielded = !(b.tState === 'open' || b.tState === 'stuck' || (b.tState === 'strike' && !(b.chain > 1)) || b.tState === 'final'); // zincirin ilk dalışında çekirdek kapalı
@@ -4849,12 +4855,12 @@ function updateTitan() {
     }
     case 'idle':
       home();
+      if (lasers.some(L => L.titan)) break; // önce elindeki kayaları atsın (yeni saldırıya geçerken kaya havadan gelmesin)
       if (--b.tT > 0) break;
       if (b.collapse) { b.tState = 'final'; b.tT = 150; break; }
       if (ph >= 2 && (b.cyc = (b.cyc || 0) + 1) % 4 === 0) { startClaw(b); break; } // F2-F3: her dört saldırıdan biri pençe (2026-11-29: dalış arttı, 3 → 4)
       if (ph === 1) {
-        b.lane = pick([0, 1, 2]); b.tState = 'aim'; b.tT = 26;
-        const l = playerLaneNow();
+        const l = playerLaneNow(); b.lane = l; b.tState = 'aim'; b.tT = 26;
         titanThrow(Math.random() < 0.7 ? [l] : [l, pick([0, 1, 2].filter(n => n !== l))]);
       } else if (ph === 2) {
         if (b.dives >= 3) { b.dives = 0; b.tState = 'aim'; b.tT = 26; const l = playerLaneNow(); titanThrow([l, pick([0, 1, 2].filter(n => n !== l))]); }
@@ -4866,7 +4872,7 @@ function updateTitan() {
     case 'aim': home(); if (--b.tT <= 0) { b.tState = 'open'; b.tT = ph === 1 ? 100 : 88; } break;
     case 'open': // çekirdek açıkken de kaya atar: dur vur, sonra kaç
       home();
-      if ((ph === 1 && b.tT === 40 || ph === 3 && (b.tT === 80 || b.tT === 35)) && !lasers.length) titanThrow([playerLaneNow()]); // F3: açıkken iki kez kaya
+      if ((ph === 1 && b.tT === 40 || ph === 3 && (b.tT === 80 || b.tT === 35)) && !lasers.length && playerLaneNow() === b.lane) titanThrow([b.lane]); // F3: açıkken iki kez kaya; 2026-11-29: sadece altındaysan (kaya gövdesinden çıksın, Titan yer değiştirmesin)
       if (--b.tT <= 0) { b.tState = 'idle'; b.tT = 7; }
       break;
     case 'mark': b.y += (TITAN_Y - 34 - b.y) * 0.12; if (--b.tT <= 0) { b.tState = 'dive'; Sound.sfx.whoosh(); } break; // geri çekilip güç toplar, sonra dalar
@@ -8620,7 +8626,7 @@ function update() {
         spawnAsteroid('normal', LANE_CENTERS[L.lane], -30, 15 + Math.random() * 5);
         const m = asteroids[asteroids.length - 1];
         m.speed = 10; m.rotSpeed = 0.2; m.meteor = true;
-        if (L.y0 != null) { m.y = L.y0; m.speed = 12; } // Titan'ın fırlattığı kaya (2026-11-24: 10 → 12)
+        if (L.y0 != null) { m.y = L.titan && boss ? boss.y + 50 : L.y0; m.speed = 12; } // Titan'ın fırlattığı kaya (2026-11-24: 10 → 12): Titan'ın gövdesinden çıkar
         if (L.t - L.warn === 1) Sound.sfx.whoosh();
       }
       return L.t <= L.warn + L.fire;
