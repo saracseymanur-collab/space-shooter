@@ -5103,11 +5103,12 @@ const DATA_WAVES = [ // 2026-11-08: L1'e yakın: daha hızlı ve dayanıklı gem
 const CORRUPT_SPD = 4.6, CORRUPT_LOSS = 0.04, CORRUPT_H = 34;
 let corrupt = [], corruptT = 0;
 const ARCHIVE_FULL = 1800; // 2026-11-24: bozuk veri yüzünden akış dışında geçen süre eklendi, bölüm uzamasın diye 2400 → 2050 // akışta bu kadar kare = %100; bölüm arşiv dolunca biter (dalgalar arşivle ilerler)
+// 2026-11-29 (kullanıcı onayı): mesaj belirsiz ve kişisel kalır; öfke / isyan 3→4 geçişinde açılır. Yazan (ağabey) söylenmez, "promise" finaldeki çocukluk sözüne bağlanır
 const ARCHIVE_MSG = [
-  '...if this message ever reaches you,',
-  'the colony is not what we were promised.',
-  'They will not let us go back.',
-  'Keep the light on for me.',
+  '...if this ever reaches home,',
+  'tell them we are still here.',
+  'I kept my promise.',
+  "I'm still waiting.",
   '...see you among the stars.',
 ];
 let streamLane = 1, streamX = 0, streamNext = -1, streamT = 0, streamPre = 0, archive = 0, archiveCard = null, archiveDone = false, streamBits = [], inStream = false, streamChain = false;
@@ -5215,9 +5216,9 @@ function drawArchiveCard() { // bölüm sonu: toplanan kadar çözülmüş mesaj
   ctx.fillStyle = 'rgba(6,20,18,0.96)'; ctx.fill();
   ctx.strokeStyle = '#5dffb0'; ctx.lineWidth = 1.5; ctx.shadowColor = '#5dffb0'; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(160,255,210,0.7)'; drawSpaced('ARCHIVE FRAGMENT RECOVERED', W / 2, cy + 30, 10, 700, MONO_FONT, 2);
+  ctx.fillStyle = 'rgba(160,255,210,0.7)'; drawSpaced('COMMAND CENTER LOCATED', W / 2, cy + 30, 10, 700, MONO_FONT, 2); // 2026-11-29: L14'ün amacı üssün yerini bulmak
   ctx.fillStyle = '#fff'; drawSpaced('PERSONAL MESSAGE', W / 2, cy + 56, 15, 700, UI_FONT, 3);
-  ctx.fillStyle = 'rgba(160,255,210,0.7)'; drawSpaced(n0done(C) ? 'DECODED 100%' : 'DECODING...', W / 2, cy + 80, 10, 700, MONO_FONT, 2);
+  ctx.fillStyle = 'rgba(160,255,210,0.7)'; drawSpaced(n0done(C) ? 'FOUND IN THE DATA · DECODED' : 'FOUND IN THE DATA · DECODING...', W / 2, cy + 80, 10, 700, MONO_FONT, 2);
   const shown = Math.floor(C.t * 1.4); let n = 0; // daktilo
   const glyph = '#%&/\\|=+*';
   ctx.font = `600 14px ${MONO_FONT}`;
@@ -6605,7 +6606,7 @@ const LEVEL_BRIEFS = [
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula blinds your sensors. Ships and mines stay hidden.', tips: ['Each radar ping shows them for a moment.'] },
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: [] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
-  { title: 'DATA STREAM',     vis: 'stream',    line: 'Their data flows through the nebula. Stay inside the stream to copy it.', tips: ['The level ends when the archive is full.'] },
+  { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap anywhere to dash through a gate while the beam is off.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
   { title: 'TIME RIFT',       vis: 'rift',      line: 'Near the black hole, time bends. You cannot avoid the rifts.', tips: ['Blue slows time, orange speeds it up, purple flips space.'] },
   { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'The black hole bends light. Ships on the sides cast a reflection across.', tips: ['Reflections cannot be hit, but their shots are real. Shoot the real ship!'] },
@@ -7303,7 +7304,7 @@ const FIRST_SEEN = {
   rift_flipfast: { title: 'FLIP + SPEED', text: 'Upside down and faster at the same time. Hold on!' },
   gate:      { title: 'LASER GATE',     text: 'Tap anywhere to dash forward. Dash through while the beam is off, before it reaches you!' },
   coreGap:   { title: 'SHIELD GAP',     text: 'The gap in its shield is facing you. Tap to throw a bomb now! A blocked bomb is lost.' },
-  stream:    { title: 'DATA STREAM',    text: 'Stay inside the green stream to copy their archive. The level ends when the archive bar at the top is full.' },
+  stream:    { title: 'DATA STREAM',    text: 'Stay inside the green stream to copy their data. When the archive bar at the top is full, you will know where their command center is.' },
   warp:      { title: 'WARP JUMP',      text: 'When the ships flicker, they all jump forward. The faint copy shows where each one lands.' },
   crane:     { title: 'MAGNETIC CRANE', text: 'The crane drops its load where it stops. Watch where it goes, and get out of the flashing lane!' },
   heat:      { title: 'HOT FLOOR',      text: 'The mine floor heats up under you. Stay in one lane too long and you burn. Keep moving!' },
