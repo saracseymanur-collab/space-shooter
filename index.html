@@ -4582,7 +4582,7 @@ function drawPress() {
 // L10 Rock Titan. Faz 1 Kaya Fırlatma · Faz 2 Matkap Dalışı · Faz 3 Göçük. Çekirdek sadece açıkken hasar alır.
 const TITAN_Y = H * 0.23, TITAN_DIVE_Y = H * 0.5;
 const TITAN_INTRO = 230, TITAN_DARK = 90, TITAN_REVEAL = 190;
-const TITAN_ESCAPE = 600, CLAW_WARN = 38, CLAW_SWEEP = 16, CLAW_BACK = 16, CLAW_REACH = 9; // kaçış süresi · pençe: uyarı / süpürme / çekilme / uzanma (kare); 2026-11-29 (kullanıcı: kol çok yavaş) 56 → 40
+const TITAN_ESCAPE = 600, CLAW_WARN = 42, CLAW_SWEEP = 24, CLAW_BACK = 18, CLAW_REACH = 11; // kaçış süresi · pençe: uyarı / süpürme / çekilme / uzanma (kare); 2026-11-29 (kullanıcı: kol çok yavaş) 56 → 40
 const TITAN_COLLAPSE = false; // 2026-11-29 (kullanıcı): madenin yıkılışı (ESCAPE THE MINE) kaldırıldı; true yazınca geri gelir
 const TITAN_MARK = 28, TITAN_DIVE_SPD = 32, SHED_T = 76, SHED_BURST = 30; // dalış uyarısı (eski 22) · zırh dökülmesi: toplam / patlama anı (kare)
 function startClaw(b) { // kenardaki şeritte isen o taraftan gelir; ortadaysan rastgele. İki şeridi süpürür, uzak şerit güvenli
