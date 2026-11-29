@@ -4582,7 +4582,7 @@ function drawPress() {
 // L10 Rock Titan. Faz 1 Kaya Fırlatma · Faz 2 Matkap Dalışı · Faz 3 Göçük. Çekirdek sadece açıkken hasar alır.
 const TITAN_Y = H * 0.23, TITAN_DIVE_Y = H * 0.5;
 const TITAN_INTRO = 230, TITAN_DARK = 90, TITAN_REVEAL = 190;
-const TITAN_ESCAPE = 600, CLAW_WARN = 32, CLAW_SWEEP = 13, CLAW_BACK = 16, CLAW_REACH = 7; // kaçış süresi · pençe: uyarı / süpürme / çekilme / uzanma (kare); 2026-11-29 (kullanıcı: kol çok yavaş) 56 → 40
+const TITAN_ESCAPE = 600, CLAW_WARN = 38, CLAW_SWEEP = 16, CLAW_BACK = 16, CLAW_REACH = 9; // kaçış süresi · pençe: uyarı / süpürme / çekilme / uzanma (kare); 2026-11-29 (kullanıcı: kol çok yavaş) 56 → 40
 const TITAN_COLLAPSE = false; // 2026-11-29 (kullanıcı): madenin yıkılışı (ESCAPE THE MINE) kaldırıldı; true yazınca geri gelir
 const TITAN_MARK = 28, TITAN_DIVE_SPD = 32, SHED_T = 76, SHED_BURST = 30; // dalış uyarısı (eski 22) · zırh dökülmesi: toplam / patlama anı (kare)
 function startClaw(b) { // kenardaki şeritte isen o taraftan gelir; ortadaysan rastgele. İki şeridi süpürür, uzak şerit güvenli
@@ -4790,7 +4790,7 @@ function updateTitan() {
   // 2026-11-24 (kullanıcı: boss biraz yavaş): her şey ~%20 hızlı
   b.x += (LANE_CENTERS[b.lane] - b.x) * 0.26;
   const home = () => { b.y += (TITAN_Y - b.y) * 0.18; };
-  b.shielded = !(b.tState === 'open' || b.tState === 'stuck' || b.tState === 'strike' || b.tState === 'final');
+  b.shielded = !(b.tState === 'open' || b.tState === 'stuck' || (b.tState === 'strike' && !(b.chain > 1)) || b.tState === 'final'); // zincirin ilk dalışında çekirdek kapalı
   if (stormShake > 0) stormShake--;
   // Son çare (2026-11-24): canı %15'in altına inince Titan ekranın ortasına iner ve şerit şerit seni kovalar: işaretle → dal → saplan (açık) → kalk → tekrar
   // 2026-11-25 (kullanıcı ChatGPT'nin 5. fikrini seçti, kovalamacanın yerine): MADENİN YIKILIŞI. Can %15'in altına inince Titan matkabını
@@ -4850,15 +4850,16 @@ function updateTitan() {
       home();
       if (--b.tT > 0) break;
       if (b.collapse) { b.tState = 'final'; b.tT = 150; break; }
-      if (ph >= 2 && (b.cyc = (b.cyc || 0) + 1) % 3 === 0) { startClaw(b); break; } // F2-F3: her üç saldırıdan biri pençe
+      if (ph >= 2 && (b.cyc = (b.cyc || 0) + 1) % 4 === 0) { startClaw(b); break; } // F2-F3: her dört saldırıdan biri pençe (2026-11-29: dalış arttı, 3 → 4)
       if (ph === 1) {
         b.lane = pick([0, 1, 2]); b.tState = 'aim'; b.tT = 26;
         const l = playerLaneNow();
         titanThrow(Math.random() < 0.7 ? [l] : [l, pick([0, 1, 2].filter(n => n !== l))]);
       } else if (ph === 2) {
-        if (b.dives >= 2) { b.dives = 0; b.tState = 'aim'; b.tT = 26; const l = playerLaneNow(); titanThrow([l, pick([0, 1, 2].filter(n => n !== l))]); }
-        else { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = TITAN_MARK; Sound.sfx.laserWarn(); }
-      } else { b.tState = 'rows'; b.tT = 7; b.rowN = 0; }
+        if (b.dives >= 3) { b.dives = 0; b.tState = 'aim'; b.tT = 26; const l = playerLaneNow(); titanThrow([l, pick([0, 1, 2].filter(n => n !== l))]); }
+        else { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = TITAN_MARK; b.chain = 2; Sound.sfx.laserWarn(); }
+      } else if ((b.p3n = (b.p3n || 0) + 1) % 2 === 0) { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = TITAN_MARK; b.chain = 2; Sound.sfx.laserWarn(); } // F3: göçükle dalış sırayla (2026-11-29, kullanıcı: dalış sayıca artsın)
+      else { b.tState = 'rows'; b.tT = 7; b.rowN = 0; }
       if (ph < 3) titanMini(b); // F3: göçük başlarken gelmez, yol temizlenip çekirdek açılınca gelir
       break;
     case 'aim': home(); if (--b.tT <= 0) { b.tState = 'open'; b.tT = ph === 1 ? 100 : 88; } break;
@@ -4874,9 +4875,10 @@ function updateTitan() {
       break;
     case 'strike': // matkap şeridi yarar
       if (!player.dead && Math.abs(player.x - LANE_CENTERS[b.lane]) < 60 && !(player.invuln > 0)) damagePlayer('Drilled by the Rock Titan!');
-      if (--b.tT <= 0) { b.tState = 'stuck'; b.tT = b.last ? 62 : 80; }
+      if (--b.tT <= 0) { if (b.chain > 1) { b.chain--; b.tState = 'rechain'; } else { b.tState = 'stuck'; b.tT = b.last ? 62 : 80; } } // art arda dalış: ilkinde saplanmaz, hemen kalkar
       break;
     case 'stuck': if (--b.tT <= 0) b.tState = 'rise'; break; // saplandı: çekirdek açık
+    case 'rechain': b.y += (TITAN_Y - 34 - b.y) * 0.22; if (b.y < TITAN_Y - 20) { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = TITAN_MARK; Sound.sfx.laserWarn(); } break; // ikinci dalışa hazırlan
     case 'rise':
       if (b.last) { b.y += (H * 0.3 - b.y) * 0.2; if (b.y < H * 0.3 + 8) { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = 30; } break; }
       home();
