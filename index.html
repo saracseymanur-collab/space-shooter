@@ -3660,12 +3660,14 @@ const BREAK = { // every: bomba aralığı · arm: patlamadan önce bekleme · r
   2: { every: 80, arm: 44, res: 0.4, dbl: 0,   w: 0.013 },
   3: { every: 74, arm: 44, res: 0.3, dbl: 0.4, w: 0.016 },
 };
+// 2026-11-29 (kullanıcı: oyun çok küçük, daha geniş görelim): halkalar dikey elips; yatay yarıçap ARENA_R (ekran dar), dikey ARENA_R × ARENA_SY
+const ARENA_SY = 1.6;
 const ARENA_R = [60, 108, 156], ARENA_CY = H * 0.46, BB_SPD = 5, BB_R1 = 32, BB_R2 = 54, BB_BOOM = 26, BB_RES = 150, BB_ARC = 0.5, BREAK_HP = 200;
 let bbombs = [], bres = [], arena = null, arenaShots = [];
 const arenaOn = () => !!(arena && currentLevel === 20 && boss && boss.zone === 4);
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); };
 function arenaStep(dx, dy) { // kaydırma: geminin bulunduğu yerde dışa doğru = dış halka, içe doğru = iç halka
-  const ux = Math.cos(arena.th), uy = Math.sin(arena.th), v = dx * ux + dy * uy;
+  const ux = Math.cos(arena.th), uy = Math.sin(arena.th) * ARENA_SY, v = dx * ux + dy * uy; // elipste dışa doğru yön
   if (Math.abs(v) < 1e-6) return;
   if (v > 0 && player.targetLane < 2) player.targetLane++;
   if (v < 0 && player.targetLane > 0) player.targetLane--;
@@ -3695,7 +3697,7 @@ function updateBreak() {
   A.w += ((b.ending ? 0 : E.w) - A.w) * (b.ending ? 0.02 : 0.03);
   if (state === 'play') A.th += A.w;
   A.r += (ARENA_R[player.targetLane] - A.r) * 0.3;
-  const ax = W / 2 + Math.cos(A.th) * A.r, ay = ARENA_CY + Math.sin(A.th) * A.r, e = A.k * A.k * (3 - 2 * A.k);
+  const ax = W / 2 + Math.cos(A.th) * A.r, ay = ARENA_CY + Math.sin(A.th) * A.r * ARENA_SY, e = A.k * A.k * (3 - 2 * A.k);
   player.x = A.x0 + (ax - A.x0) * e; player.y = A.y0 + (ay - A.y0) * e;
   // ateş: merkezdeki boss'a
   if (!b.ending && A.k >= 1 && ++A.fireT >= player.fireRate) {
@@ -3726,7 +3728,7 @@ function updateBreak() {
   const pr = player.targetLane;
   bbombs = bbombs.filter(q => {
     q.t--;
-    const qx = W / 2 + Math.cos(q.th) * q.r, qy = ARENA_CY + Math.sin(q.th) * q.r; q.x = qx; q.y = qy;
+    const qx = W / 2 + Math.cos(q.th) * q.r, qy = ARENA_CY + Math.sin(q.th) * q.r * ARENA_SY; q.x = qx; q.y = qy;
     if (q.st === 'fly') { q.r += BB_SPD; if (q.r >= q.tr) { q.r = q.tr; q.st = 'arm'; q.t = q.arm; Sound.sfx.laserWarn(); } return true; }
     if (q.st === 'arm') { if (q.t <= 0) { q.st = 'boom'; q.t = BB_BOOM; Sound.sfx.shipBoom(2); stormShake = Math.max(stormShake, q.two ? 10 : 6); } return true; }
     const k = 1 - q.t / BB_BOOM, rr = (q.two ? BB_R2 : BB_R1) * Math.min(1, k * 2.2);
@@ -3748,7 +3750,7 @@ function updateBreak() {
     const free = [0, 1, 2].filter(j => !lanes.includes(j) && arenaRingFree(j, th, T, T + BB_BOOM + (res ? BB_RES : 0))
       && (Math.abs(j - pr) < 2 || midOk()));
     // konum hemen verilir: ilk karede çizim boş konumla çöküyordu (ekran beyazlaşıyordu)
-    if (free.length) { bbombs.push({ lane: lo, two, th, r: 30, tr, arm: E.arm, st: 'fly', t: 0, hit: false, res, x: W / 2 + Math.cos(th) * 30, y: ARENA_CY + Math.sin(th) * 30 }); b.nose = 10; Sound.sfx.whoosh(); b.bombT = E.every; }
+    if (free.length) { bbombs.push({ lane: lo, two, th, r: 30, tr, arm: E.arm, st: 'fly', t: 0, hit: false, res, x: W / 2 + Math.cos(th) * 30, y: ARENA_CY + Math.sin(th) * 30 * ARENA_SY }); b.nose = 10; Sound.sfx.whoosh(); b.bombT = E.every; }
     else b.bombT = 12;
   }
   if (b.nose > 0) b.nose--;
@@ -3807,7 +3809,7 @@ function drawArenaBack() { // 2026-11-25 (kullanıcı): arkada girdap gibi döne
   ARENA_R.forEach((R, i) => { // halkalar: senin halkan parlak
     const on = i === player.targetLane;
     ctx.strokeStyle = on ? `rgba(160,220,255,${0.6 * k})` : `rgba(210,180,255,${0.25 * k})`; ctx.lineWidth = on ? 3 : 2;
-    ctx.setLineDash(on ? [] : [6, 8]); ctx.lineDashOffset = -t * 0.6; ctx.beginPath(); ctx.arc(cx, cy, R * (0.6 + 0.4 * k), 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash(on ? [] : [6, 8]); ctx.lineDashOffset = -t * 0.6; ctx.beginPath(); ctx.ellipse(cx, cy, R * (0.6 + 0.4 * k), R * (0.6 + 0.4 * k) * ARENA_SY, 0, 0, Math.PI * 2); ctx.stroke();
   });
   ctx.setLineDash([]);
   ctx.restore();
@@ -3817,12 +3819,12 @@ function drawBreakFx() { // bombalar, kalıntı yayları, mermiler
   ctx.save();
   bres.forEach(r => { // halka üstünde kızıl elektrik yayı
     const R = ARENA_R[r.lane], k = r.t / BB_RES;
-    ctx.strokeStyle = `rgba(255,40,70,${0.35 + 0.15 * Math.sin(frameCount * 0.5)})`; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, R, r.th - BB_ARC, r.th + BB_ARC); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,40,70,${0.35 + 0.15 * Math.sin(frameCount * 0.5)})`; ctx.lineWidth = 22; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * ARENA_SY, 0, r.th - BB_ARC, r.th + BB_ARC); ctx.stroke();
     ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,140,170,0.85)'; ctx.lineWidth = 1.8;
     let s2 = r.lane * 31 + Math.floor(frameCount / 2) * 7.7; const rnd = () => (s2 = (s2 * 9301 + 49297) % 233280) / 233280;
-    ctx.beginPath(); for (let j = 0; j <= 10; j++) { const a = r.th - BB_ARC + j * BB_ARC / 5, rr = R + (rnd() - 0.5) * 18; j ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } ctx.stroke();
+    ctx.beginPath(); for (let j = 0; j <= 10; j++) { const a = r.th - BB_ARC + j * BB_ARC / 5, rr = R + (rnd() - 0.5) * 18; j ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * ARENA_SY) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * ARENA_SY); } ctx.stroke();
     ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = 'rgba(255,200,210,0.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R + 16, r.th - BB_ARC * k, r.th + BB_ARC * k); ctx.stroke(); // kalan süre
+    ctx.strokeStyle = 'rgba(255,200,210,0.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy, R + 16, (R + 16) * ARENA_SY, 0, r.th - BB_ARC * k, r.th + BB_ARC * k); ctx.stroke(); // kalan süre
   });
   bbombs.forEach(q => {
     if (!isFinite(q.x) || !isFinite(q.y)) return;
@@ -3855,7 +3857,7 @@ function drawBreakFx() { // bombalar, kalıntı yayları, mermiler
 }
 function drawBreakBoss(b) { // merkezde, burnu sana döner; parçalandıkça altından mavi-beyaz koloni gemisi görünür
   const ph = b.phase || 1, sz = ECHO_SZ * 1.25, E = b.ending, armorGone = E ? Math.min(1, E.t / BREAK_REVEAL) : 0;
-  const face = arena ? arena.th - Math.PI / 2 : 0; // görsellerin burnu aşağıda: sana bakacak şekilde döner
+  const face = arena ? Math.atan2(player.y - b.y, player.x - b.x) - Math.PI / 2 : 0; // görsellerin burnu aşağıda: sana bakacak şekilde döner
   ctx.save(); ctx.translate(b.x + (b.crack > 0 ? (Math.random() - 0.5) * 6 : 0), b.y); ctx.rotate(face);
   if (b.fall) { ctx.scale(1 - 0.75 * b.fall, 1 - 0.75 * b.fall); ctx.globalAlpha = 1 - b.fall; } // WEAPONS ON: parçalanıp kara deliğe düşer
   const engine = 1; // final: silahları hâlâ çalışıyor
@@ -5833,7 +5835,7 @@ const SHIP_W = 90, SHIP_H = 90; // görsel boyutu (1024×1024 kare)
 function drawShip(x, y) {
   ctx.save();
   ctx.translate(x, y);
-  if (arenaOn()) { const e = arena.k * arena.k * (3 - 2 * arena.k); ctx.rotate((arena.th - Math.PI / 2) * e); ctx.scale(1 - 0.22 * e, 1 - 0.22 * e); } // arena: burnu merkeze bakar
+  if (arenaOn()) { const e = arena.k * arena.k * (3 - 2 * arena.k); ctx.rotate((Math.atan2(ARENA_CY - y, W / 2 - x) + Math.PI / 2) * e); ctx.scale(1 - 0.22 * e, 1 - 0.22 * e); } // arena: burnu merkeze bakar
 
   // Hasar yanıp sönme
   ctx.globalAlpha = player.flash > 0 ? (Math.sin(player.flash * 1.5) > 0 ? 0.25 : 1) : 1;
