@@ -1170,7 +1170,7 @@ function startLevel(level) {
   playFrames     = (level - 1) * LEVEL_SEC * 60;
   lastWaveForBoss = (level - 1) * 5;
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -3491,7 +3491,7 @@ function updateUnmakeIntro() { // 2026-11-29 (kullanıcı): gemi geri çekilmez;
     unmakeBits.push({ a, r, w: 0.01 + Math.random() * 0.02, sz: 1.5 + Math.random() * 4, c: Math.random() < 0.55 ? 0 : Math.random() < 0.6 ? 1 : 2, rot: Math.random() * 6 });
   }
   unmakeBits = unmakeBits.filter(p => { p.r *= 0.972; p.r -= 0.6; p.w *= 1.012; p.a += p.w; p.rot += 0.1; return p.r > 10; });
-  if (t === UNMAKE_BIRTH) { unmakeBits = []; unmakeShip = null; unmakeShipScale = 1; unmakeSpin = 0; unmakeDark = 0; unmakeFade = 60; Sound.sfx.bigBoom(); spawnBoss(currentLevel * 5); }
+  if (t === UNMAKE_BIRTH) { unmakeBits = []; unmakeShip = null; unmakeShipScale = 1; unmakeSpin = 0; unmakeDark = 0; unmakeFade = 60; player.targetLane = 1; player.x = LANE_CENTERS[1]; player.y = H - 160; Sound.sfx.bigBoom(); spawnBoss(currentLevel * 5); }
 }
  // faz sınırını geçmez: her faz görülür
 function unmakeDuck() { // müzik: geçişte ve çekirdekte susar
@@ -3696,7 +3696,6 @@ function arenaRingFree(ring, th, t0, t1, skip) { // o halka, o açıda, o zaman 
   for (const r of bres) if (r.lane === ring && angDiff(r.th, th) < BB_ARC + 0.35 && r.t > t0 - 30) return false;
   return true;
 }
-function breakHazards(out) {} // arena: düz şerit tehlikesi yok (bot / pushShot kullanılmaz)
 // 2026-11-29 (kullanıcı: yuvarlak / dönerek düşme hissi kalsın, savaş mekaniği değişsin; Claude önerisi A+B): YÖRÜNGEDE KOVALAMACA.
 // Ağabey ortada durmaz: o da halkalarda döner, seni önde bekler. Vurmak için onun halkasına geç (mermilerin yörünge boyunca öne gider).
 // Arkasına kızıl mayın bırakır, ara ara halka değiştirir (uyarılı). F2+: bazen yavaşlayıp arkana geçer ve halkandan ateş eder (HE'S ON YOUR TAIL):
@@ -3711,7 +3710,7 @@ let chaseMines = [], chaseShots = [], chaseBShots = [];
 const nAng = a => { a %= Math.PI * 2; if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; return a; }; // işaretli açı farkı
 function aR(i) { return ARENA_R[i] * (arena ? arena.fall : 1); } // halka yarıçapı (düştükçe küçülür)
 function orbitPos(r, th) { return { x: W / 2 + Math.cos(th) * r, y: ARENA_CY + Math.sin(th) * r * ARENA_SY }; }
-function updateBreak() {
+function updateBreakChase() { // (2026-11-29 denendi, kullanıcı: olmadı) yörüngede kovalamaca
   const b = boss, ph = b.phase || 1, E = CHASE[ph];
   if (b.form !== 'break') {
     b.form = 'break'; b.lastPh = 1; b.pause = 60; b.shielded = false; b.crack = 0;
@@ -3787,6 +3786,158 @@ function updateBreak() {
     if (!player.dead && !(player.invuln > 0) && Math.abs(A.r - aR(q.ring)) < 16 && Math.abs(nAng(A.th - q.th)) < 0.07) { damagePlayer('Shot from behind!'); return false; }
     return --q.life > 0;
   });
+}
+// 2026-11-29 (kullanıcı: kovalamaca olmadı; ChatGPT'nin 6 fikrinden Claude'un seçtiği "Gelgit kuvvetleri" + "sonsuz düşüş" görseli, "hayata geçir, deneyip yorum yapacağım").
+// GELGİT: şeritler sabit, oyun alanı dönmez; düşme hissini arka plandaki spiral tünel verir. Ağabey üstte; gövdesi mermiyi yutar.
+// Kara delik zırh plakalarını yana çeker: gerilen plakanın bağlantı noktası bir şeritte parlar (önce gerilme uyarısı) → o şeride geç, bağlantıyı vur.
+// Bağlantı kopunca plaka girdaba savrulur, altından beyaz-kobalt Astra gövdesi biraz daha görünür. Süre biterse plaka geri yapışır (canı kalır).
+// 9 plaka (fazda 3). F2+: kopan plaka şeritten aşağı düşer (kopardıktan sonra şeritten çekil). F3: iki plaka aynı anda iki şeride çekilir.
+// Boss arada şeritlere ateş eder (pushShot: kaçış yolu garantili). Son plaka kopunca bilinen final: zırh düşer, ateş kesilir, kokpit, çağrı.
+const TIDE = { // open: bağlantının açık kaldığı süre · gap: iki çekilme arası · shot: ateş aralığı · two: iki plaka aynı anda · fall: kopan plaka düşer
+  1: { open: 185, gap: 70, shot: 58, two: 0,   fall: false },
+  2: { open: 165, gap: 58, shot: 48, two: 0,   fall: true },
+  3: { open: 150, gap: 50, shot: 40, two: 0.5, fall: true },
+};
+const TIDE_JHP = 10, TIDE_PLATES = 9, TIDE_TELL = 42, TIDE_Y = H * 0.2, TIDE_JY = H * 0.2 + 92, TIDE_FALL = 6.2;
+let tideFalls = [], tideSeen = false;
+function tideBroken(b) { return b.plates.filter(p => p.hp <= 0).length; }
+function updateBreak() {
+  const b = boss;
+  if (b.form !== 'break') {
+    b.form = 'break'; b.tide = true; b.shielded = false; b.crack = 0; b.tph = 1; b.pause = 60;
+    b.plates = []; for (let i = 0; i < TIDE_PLATES; i++) b.plates.push({ hp: TIDE_JHP, side: i % 2 ? 1 : -1 });
+    b.maxHp = b.hp = TIDE_PLATES * TIDE_JHP; b.joints = []; b.jT = 80; b.shotT = 90; b.lastLane = -1;
+    tideFalls = []; bullets = [];
+    showToast('TEAR OFF HIS ARMOR · SHOOT THE GLOWING JOINTS', '#ffb27a', 200);
+  }
+  b.x = W / 2; b.y = TIDE_Y;
+  b.hp = b.plates.reduce((a, p) => a + Math.max(0, p.hp), 0);
+  if (stormShake > 0) stormShake--;
+  if (unmakeFade > 0) unmakeFade--;
+  if (b.ending) { updateBreakEnding(); return; }
+  const ph = Math.min(3, 1 + Math.floor(tideBroken(b) / 3)), E = TIDE[ph];
+  if (ph !== b.tph) { // faz geçişi
+    b.tph = ph; b.pause = 70; stormShake = 14; b.crack = 30; Sound.sfx.blast();
+    for (let i = 0; i < 7; i++) { spawnExplosion(b.x + (Math.random() - 0.5) * 110, b.y + (Math.random() - 0.5) * 60, true); wreckBit(b.x, b.y); }
+    showToast(ph === 2 ? 'HIS SHIP IS FALLING APART' : 'HE WON\'T GO DOWN QUIETLY', '#ff9a6a', 140);
+  }
+  if (b.crack > 0) b.crack--;
+  if (b.pause > 0) { b.pause--; }
+  if (Math.random() < 0.03 * ph) wreckSparks(b.x + (Math.random() - 0.5) * 60, b.y + (Math.random() - 0.5) * 30, 1);
+  // çekilen plakalar / bağlantılar
+  b.joints = b.joints.filter(J => {
+    J.t++;
+    const pl = b.plates[J.pi];
+    if (pl.hp <= 0) { // koptu: plaka girdaba savrulur (F2+: şeritten aşağı düşer)
+      Sound.sfx.shipBoom(2); stormShake = Math.max(stormShake, 8);
+      for (let i = 0; i < 5; i++) { spawnExplosion(J.x + (Math.random() - 0.5) * 30, J.y + (Math.random() - 0.5) * 20, true); wreckBit(J.x, J.y); }
+      if (E.fall) { tideFalls.push({ lane: J.lane, y: J.y, rot: 0 }); if (!tideSeen) { tideSeen = true; showToast('TORN PLATES FALL · GET OUT OF THE LANE', '#ff6a8a', 130); } }
+      return false;
+    }
+    if (J.t > TIDE_TELL + J.open) { pl.snap = 20; return false; } // süre bitti: plaka geri yapışır
+    return true;
+  });
+  if (b.pause <= 0 && !b.joints.length && --b.jT <= 0) {
+    const left = b.plates.map((p, i) => i).filter(i => b.plates[i].hp > 0);
+    if (left.length) {
+      const n = Math.min(left.length, E.two && Math.random() < E.two ? 2 : 1);
+      let lanes = [0, 1, 2].filter(l => l !== b.lastLane); lanes.sort(() => Math.random() - 0.5); lanes = lanes.slice(0, n);
+      lanes.forEach((lane, k) => { b.joints.push({ pi: left[k], lane, t: 0, open: E.open, x: LANE_CENTERS[lane], y: TIDE_JY + (lane === 1 ? 26 : 0) }); });
+      b.lastLane = lanes[0]; b.jT = E.gap; Sound.sfx.rockCrack();
+    }
+  }
+  // boss ateşi: şeritlere (kaçış yolu garantili)
+  if (b.pause <= 0 && --b.shotT <= 0) {
+    b.shotT = E.shot;
+    const lane = Math.random() < 0.5 ? playerLaneNow() : Math.floor(Math.random() * 3);
+    if (pushShot({ x: LANE_CENTERS[lane], y: b.y + 40, vx: 0, vy: 6 + ph * 0.5, hp: 3, lane, fromBoss: true, curve: false })) b.nose = 10;
+  }
+  if (b.nose > 0) b.nose--;
+  // kopan plakalar şeritten düşer
+  tideFalls = tideFalls.filter(f => {
+    f.y += TIDE_FALL; f.rot += 0.12;
+    if (!f.hit && !player.dead && !(player.invuln > 0) && playerLaneNow() === f.lane && Math.abs(f.y - player.y) < 36) { f.hit = true; damagePlayer('Hit by a torn armor plate!'); }
+    return f.y < H + 60;
+  });
+  b.plates.forEach(p => { if (p.snap > 0) p.snap--; });
+  b.phase = b.tph; // HUD: faz = kopan plaka sayısına göre
+}
+function tideBullet(q) { // oyuncu mermisi: açık bağlantıya hasar, gövde yutar
+  const b = boss;
+  for (const J of b.joints) {
+    if (J.t < TIDE_TELL - 6) continue; // gerilme uyarısı: henüz açık değil
+    if (Math.abs(q.x - J.x) < 26 && Math.abs(q.y - J.y) < 30) {
+      const pl = b.plates[J.pi]; pl.hp--; b.flash = 6; Sound.sfx.hit(); spawnExplosion(q.x, q.y, false); wreckSparks(q.x, q.y, 3, true);
+      b.hp = b.plates.reduce((a, p) => a + Math.max(0, p.hp), 0);
+      if (b.hp <= 0) startBreakEnding();
+      return false;
+    }
+  }
+  if (Math.abs(q.x - b.x) < 56 && Math.abs(q.y - b.y) < 50) { wreckSparks(q.x, q.y - 6, 1); return false; } // zırh mermiyi yutar
+  return true;
+}
+function breakHazards(out) { // kopan plakalar
+  tideFalls.forEach(f => { const t = (player.y - f.y) / TIDE_FALL, d = 40 / TIDE_FALL; if (t + d > 0) out.push({ lane: f.lane, t0: t - d, t1: t + d }); });
+}
+function drawTidePlates() { // gerilen zırh plakaları, kablolar, parlayan bağlantı; düşen plakalar
+  const b = boss; if (!b || !b.tide) return;
+  ctx.save();
+  b.joints.forEach(J => {
+    const k = Math.min(1, J.t / TIDE_TELL), open = J.t >= TIDE_TELL - 6, pl = b.plates[J.pi], low = pl.hp <= 2;
+    const sx = b.x + (J.x - b.x) * 0.25, sy = b.y + 20, ex = b.x + (J.x - b.x) * k, ey = b.y + 20 + (J.y - b.y - 20) * k;
+    const shake = open ? (Math.random() - 0.5) * (low ? 4 : 2) : 0;
+    ctx.strokeStyle = 'rgba(255,150,90,0.55)'; ctx.lineWidth = 1.5; // gerilen kablolar
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 8, sy); ctx.quadraticCurveTo((sx + ex) / 2 + i * 14, (sy + ey) / 2 + 10, ex + i * 6 + shake, ey - 10); ctx.stroke(); }
+    ctx.save(); ctx.translate(ex + shake, ey - 18); ctx.rotate(Math.atan2(ey - sy, ex - sx) - Math.PI / 2); // zırh plakası (kızıl, yamalı)
+    ctx.fillStyle = '#5a1418'; ctx.strokeStyle = '#2a0808'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-26, -18); ctx.lineTo(24, -22); ctx.lineTo(30, 14); ctx.lineTo(-22, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a2a22'; ctx.fillRect(-14, -10, 16, 10); ctx.fillStyle = '#3a3a40'; ctx.fillRect(6, 0, 14, 9);
+    ctx.restore();
+    if (open) { // parlayan bağlantı: vur
+      const p = 0.5 + 0.5 * Math.sin(frameCount * (low ? 0.6 : 0.3));
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(J.x + shake, J.y, 2, J.x + shake, J.y, 26); g.addColorStop(0, `rgba(255,250,220,${0.9})`); g.addColorStop(0.4, `rgba(255,170,70,${0.55 + 0.35 * p})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(J.x + shake, J.y, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      const left = 1 - Math.max(0, J.t - TIDE_TELL) / J.open; // kalan süre
+      ctx.strokeStyle = 'rgba(255,220,160,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(J.x, J.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < pl.hp; i++) ctx.fillRect(J.x - TIDE_JHP * 3 + i * 6, J.y + 26, 4, 3); // kalan dayanıklılık
+    } else { // gerilme uyarısı: şerit kızarır
+      ctx.fillStyle = `rgba(255,150,70,${0.06 + 0.08 * Math.sin(frameCount * 0.5)})`; ctx.fillRect(J.x - LANE_W / 2, J.y - 30, LANE_W, H - J.y + 30);
+    }
+  });
+  tideFalls.forEach(f => { // düşen plaka
+    ctx.save(); ctx.translate(LANE_CENTERS[f.lane], f.y); ctx.rotate(f.rot);
+    ctx.fillStyle = '#5a1418'; ctx.strokeStyle = '#ff6a4a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-24, -16); ctx.lineTo(22, -20); ctx.lineTo(28, 12); ctx.lineTo(-20, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
+  ctx.restore();
+}
+function drawTideTunnel() { // kara deliğin içine düşüş: merkezden dışa açılan halkalar, dönen spiral kollar, büyüyen enkaz
+  const vx = W / 2, vy = H * 0.3, t = frameCount;
+  ctx.save();
+  ctx.fillStyle = 'rgba(2,0,8,0.55)'; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 9; i++) { // tünel halkaları: uzaktan yaklaşır (düşüyoruz)
+    const z = ((t * 0.006 + i / 9) % 1), r = 8 + z * z * 620, a = (1 - z) * 0.5 * Math.min(1, z * 6);
+    ctx.strokeStyle = i % 2 ? `rgba(170,120,255,${a * 0.5})` : `rgba(255,150,90,${a * 0.45})`; ctx.lineWidth = 1 + z * 5;
+    ctx.beginPath(); ctx.ellipse(vx, vy, r, r * 1.25, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  for (let i = 0; i < 6; i++) { // spiral kollar
+    const a0 = t * 0.012 + i * Math.PI / 3;
+    ctx.strokeStyle = i % 2 ? 'rgba(150,100,255,0.10)' : 'rgba(255,140,80,0.10)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); for (let u = 0; u <= 1.0001; u += 0.05) { const rr = 10 + u * 560, a = a0 + u * 3.4; const x = vx + Math.cos(a) * rr, y = vy + Math.sin(a) * rr * 1.25; u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  }
+  for (let i = 0; i < 40; i++) { // merkezden dışa savrulan enkaz çizgileri
+    const z = ((t * 0.01 + i * 0.137) % 1), a = i * 2.39, r1 = 10 + z * z * 520, r2 = r1 + 4 + z * 40;
+    ctx.strokeStyle = i % 3 ? `rgba(200,210,255,${0.5 * z})` : `rgba(255,170,120,${0.5 * z})`; ctx.lineWidth = 1 + z * 2;
+    ctx.beginPath(); ctx.moveTo(vx + Math.cos(a) * r1, vy + Math.sin(a) * r1 * 1.25); ctx.lineTo(vx + Math.cos(a) * r2, vy + Math.sin(a) * r2 * 1.25); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  const core = ctx.createRadialGradient(vx, vy, 0, vx, vy, 46); core.addColorStop(0, 'rgba(0,0,0,1)'); core.addColorStop(0.7, 'rgba(0,0,0,0.85)'); core.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(vx, vy, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }
 function drawChaseFx() { // mayınlar, mermiler, halka değiştirme uyarısı
   const b = boss; if (!b || !arena) return;
@@ -3916,23 +4067,24 @@ function drawBreakFx() { // bombalar, kalıntı yayları, mermiler
   ctx.restore();
 }
 function drawBreakBoss(b) { // merkezde, burnu sana döner; parçalandıkça altından mavi-beyaz koloni gemisi görünür
-  const ph = b.phase || 1, sz = ECHO_SZ * 0.9, E = b.ending, armorGone = E ? Math.min(1, E.t / BREAK_REVEAL) : 0;
+  const ph = b.phase || 1, sz = ECHO_SZ * (b.tide ? 1.35 : 0.9), E = b.ending, tFrac = b.tide && b.plates ? tideBroken(b) / TIDE_PLATES : 0, armorGone = E ? Math.min(1, E.t / BREAK_REVEAL) : 0;
   const face = !arena ? 0 : E ? Math.atan2(player.y - b.y, player.x - b.x) - Math.PI / 2 : Math.atan2(Math.cos(b.th) * ARENA_SY, -Math.sin(b.th)) - Math.PI / 2; // görsellerin burnu aşağıda: kovalamacada gittiği yöne, finalde sana bakar
   ctx.save(); ctx.translate(b.x + (b.crack > 0 ? (Math.random() - 0.5) * 6 : 0), b.y); ctx.rotate(face);
   if (b.to >= 0 && !E && Math.floor(frameCount / 5) % 2) ctx.globalAlpha = 0.55; // halka değiştirecek: yanıp söner
+  if (b.tide && !E) ctx.rotate(Math.sin(frameCount * 0.03) * 0.06); // düşerken yalpalar
   if (b.fall) { ctx.scale(1 - 0.75 * b.fall, 1 - 0.75 * b.fall); ctx.globalAlpha = 1 - b.fall; } // WEAPONS ON: parçalanıp kara deliğe düşer
   const engine = 1; // final: silahları hâlâ çalışıyor
   const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, sz * 0.8); glow.addColorStop(0, `rgba(255,60,90,${0.25 * engine})`); glow.addColorStop(1, 'rgba(255,60,90,0)');
   ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, sz * 0.8, 0, Math.PI * 2); ctx.fill();
   const baseA = ctx.globalAlpha;
-  if (spaceshipImg.complete && spaceshipImg.naturalWidth && (ph >= 2 || E)) { // zırhın altındaki eski koloni gemisi (seninkiyle aynı model)
+  if (spaceshipImg.complete && spaceshipImg.naturalWidth && (ph >= 2 || E || (b.tide && tFrac > 0))) { // zırhın altındaki eski koloni gemisi (seninkiyle aynı model)
     const s2 = sz * 0.82, h2 = s2 * spaceshipImg.naturalHeight / spaceshipImg.naturalWidth;
-    ctx.save(); ctx.rotate(Math.PI); ctx.globalAlpha = baseA * (E ? 1 : ph === 2 ? 0.55 : 0.95); ctx.drawImage(spaceshipImg, -s2 / 2, -h2 / 2, s2, h2); ctx.restore();
+    ctx.save(); ctx.rotate(Math.PI); ctx.globalAlpha = baseA * (E ? 1 : b.tide ? 0.2 + 0.8 * tFrac : ph === 2 ? 0.55 : 0.95); ctx.drawImage(spaceshipImg, -s2 / 2, -h2 / 2, s2, h2); ctx.restore();
     if (E) drawAstraEmblem(0, -h2 * 0.12, 9, baseA * armorGone, '#a8dcff'); // zırh düşünce Astra amblemi görünür
   }
   if (brotherImg.complete && brotherImg.naturalWidth && armorGone < 1) {
     const bh = sz * brotherImg.naturalHeight / brotherImg.naturalWidth;
-    ctx.globalAlpha = baseA * (ph === 1 ? 1 : ph === 2 ? 0.7 : 0.38) * (1 - armorGone) * (b.flash > 0 && b.flash % 4 < 2 ? 0.6 : 1);
+    ctx.globalAlpha = baseA * (b.tide ? 1 - 0.7 * tFrac : ph === 1 ? 1 : ph === 2 ? 0.7 : 0.38) * (1 - armorGone) * (b.flash > 0 && b.flash % 4 < 2 ? 0.6 : 1);
     ctx.drawImage(brotherImg, -sz / 2, -bh / 2, sz, bh); ctx.globalAlpha = baseA;
   }
   if (E && E.t > BREAK_NEAR0 && !b.fall) { ctx.globalCompositeOperation = 'lighter'; const p = 0.5 + 0.5 * Math.sin(frameCount * 0.25); ctx.fillStyle = `rgba(255,70,90,${0.35 + 0.35 * p})`; ctx.beginPath(); ctx.arc(0, sz * 0.36, 5 + 3 * p, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; } // silahları hâlâ sana dönük
@@ -8112,6 +8264,7 @@ function update() {
     bullets = bullets.filter(b => {
       if (!boss) return true; // boss aynı frame'de öldüyse kalan mermilere dokunma
       if (boss.cloak) return true; // görünmez boss'tan mermi geçer
+      if (boss.zone === 4 && boss.tide) return boss.ending ? true : tideBullet(b); // L20 gelgit: bağlantılar
       if (boss.zone === 3) { // Ana Çekirdek: kalkan mermiyi yutar; boşluk o şeride bakıyorsa az hasar
         if (Math.abs(b.y - boss.y) > CORE_R + 40 || Math.abs(b.x - W / 2) > 190) return true;
         if (!boss.dying && bossWarn <= 0 && coreOpenFor(nearestLane(b.x))) {
@@ -9325,6 +9478,7 @@ function render() {
   if (currentLevel === 15 && gates.length) drawGates();
   if (currentLevel === 14 && state === 'play') drawStream();
   if (arenaOn()) drawArenaBack();
+  else if (currentLevel === 20 && boss && boss.tide) drawTideTunnel(); // L20: kara deliğe düşüş tüneli
   if (currentLevel === 10 && state !== 'levelcomplete' && L10_EXTRA === 'heat') drawMineHeat();
   enemies.forEach(drawEnemy);
   if (currentLevel === 17) drawMirrors();
@@ -9333,6 +9487,7 @@ function render() {
   if (photonOn() && state !== 'levelcomplete') drawPhotonRing();
   drawRecoilFx('under');
   if (currentLevel === 20 && !boss && unmakeT > 0 && state !== 'levelcomplete') drawUnmakeIntro();
+  if (boss && boss.tide && !boss.ending) drawTidePlates();
   if (boss) drawBoss(boss);
   drawRecoilFx('top');
   if (stormClouds.length) drawStormClouds();
