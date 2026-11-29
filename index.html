@@ -4582,34 +4582,123 @@ function drawPress() {
 // L10 Rock Titan. Faz 1 Kaya Fırlatma · Faz 2 Matkap Dalışı · Faz 3 Göçük. Çekirdek sadece açıkken hasar alır.
 const TITAN_Y = H * 0.23, TITAN_DIVE_Y = H * 0.5;
 const TITAN_INTRO = 230, TITAN_DARK = 90, TITAN_REVEAL = 190;
-const TITAN_ESCAPE = 600, CLAW_WARN = 56, CLAW_SWEEP = 22, CLAW_BACK = 26; // kaçış süresi · pençe: uyarı / süpürme / çekilme (kare)
+const TITAN_ESCAPE = 600, CLAW_WARN = 40, CLAW_SWEEP = 20, CLAW_BACK = 22, CLAW_REACH = 10; // kaçış süresi · pençe: uyarı / süpürme / çekilme / uzanma (kare); 2026-11-29 (kullanıcı: kol çok yavaş) 56 → 40
+const TITAN_COLLAPSE = false; // 2026-11-29 (kullanıcı): madenin yıkılışı (ESCAPE THE MINE) kaldırıldı; true yazınca geri gelir
+const TITAN_MARK = 42, SHED_T = 76, SHED_BURST = 30; // dalış uyarısı (eski 22) · zırh dökülmesi: toplam / patlama anı (kare)
 function startClaw(b) { // kenardaki şeritte isen o taraftan gelir; ortadaysan rastgele. İki şeridi süpürür, uzak şerit güvenli
   const cur = playerLaneNow(), side = cur === 0 ? 0 : cur === 2 ? 1 : (Math.random() < 0.5 ? 0 : 1);
   b.claw = { side, t: 0, lanes: side === 0 ? [0, 1] : [2, 1], hit: false, x: side === 0 ? LANE_CENTERS[0] - 34 : LANE_CENTERS[2] + 34 };
   b.tState = 'claw'; Sound.sfx.laserWarn();
 }
+// 2026-11-29 (kullanıcı: kol Titan'ın kendi kollarına benzesin): görseldeki kol kesilip kullanılır, gövdede o kol gizlenir.
+// Kol dirsekten kopup teleskopik pistonla uzanır; kıskaç geminin hizasında yana süpürür.
+const TITAN_ARM = { // 600 px görselde: kesilecek bölge, piston bağlantısı (üst) ve kıskaç merkezi
+  0: { cut: [8, 250, 180, 290], top: [104, 254], claw: [88, 452] },
+  1: { cut: [412, 250, 180, 290], top: [496, 254], claw: [512, 452] },
+};
+const titanArmCache = {};
+function getTitanArm(side) {
+  const img = (boss && (boss.phase || 1) >= 2 && titanShedImg.complete && titanShedImg.naturalWidth) ? titanShedImg : titanImg;
+  const key = side + (img === titanShedImg ? 's' : 'a');
+  if (titanArmCache[key]) return titanArmCache[key];
+  if (!img.complete || !img.naturalWidth) return null;
+  const A = TITAN_ARM[side], k = img.naturalWidth / 600, c = document.createElement('canvas');
+  c.width = A.cut[2]; c.height = A.cut[3];
+  c.getContext('2d').drawImage(img, A.cut[0] * k, A.cut[1] * k, A.cut[2] * k, A.cut[3] * k, 0, 0, A.cut[2], A.cut[3]);
+  return titanArmCache[key] = c;
+}
+const titanImgScale = () => TITAN_IMG_W / 600;
+function titanLocal(b, ix, iy) { // görsel pikselinden ekran konumuna
+  const s = titanImgScale(), h = TITAN_IMG_W; // görsel kare
+  return [b.x - TITAN_IMG_W / 2 + ix * s, b.y + 4 - h * TITAN_CORE_FY + iy * s];
+}
+const CLAW_SC = 0.42; // uzanan kol, gövdedekinden biraz büyük (okunsun)
 function drawTitanClaw(b) {
   const C = b.claw; if (!C) return;
-  const py = player.y, sx = b.x + (C.side === 0 ? -62 : 62), sy = b.y + 14, k = Math.min(1, C.t / 16), cx = C.x, cy = sy + (py - sy) * k;
-  const ex = (sx + cx) / 2 + (C.side === 0 ? -40 : 40), ey = (sy + cy) / 2 - 10, warn = C.t < CLAW_WARN, glow = warn ? 0.5 + 0.5 * Math.sin(frameCount * 0.6) : 0.3;
+  const py = player.y, A = TITAN_ARM[C.side], warn = C.t < CLAW_WARN;
+  const [ax, ay] = titanLocal(b, A.top[0], A.top[1]);
+  const k = Math.min(1, C.t / CLAW_REACH), e = 1 - Math.pow(1 - k, 3);
+  const [hx0, hy0] = titanLocal(b, A.claw[0], A.claw[1]);
+  const cx = hx0 + (C.x - hx0) * e, cy = hy0 + (py - hy0) * e;
+  const glow = warn ? 0.5 + 0.5 * Math.sin(frameCount * 0.6) : 0.3;
   ctx.save();
   if (warn && k >= 1) { // süpüreceği şeritler + yön oku
     const x0 = C.side === 0 ? 0 : LANE_CENTERS[1] - LANE_W / 2, x1 = C.side === 0 ? LANE_CENTERS[1] + LANE_W / 2 : W;
-    ctx.fillStyle = `rgba(255,120,40,${Math.floor(C.t / 5) % 2 ? 0.2 : 0.09})`; ctx.fillRect(x0, py - 46, x1 - x0, 92);
-    ctx.strokeStyle = 'rgba(255,170,80,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -frameCount * 2 * (C.side === 0 ? 1 : -1);
-    const ay = py - 60, ax0 = C.side === 0 ? x0 + 20 : x1 - 20, ax1 = C.side === 0 ? x1 - 20 : x0 + 20;
-    ctx.beginPath(); ctx.moveTo(ax0, ay); ctx.lineTo(ax1, ay); ctx.stroke(); ctx.setLineDash([]);
-    const d = C.side === 0 ? 1 : -1; ctx.fillStyle = 'rgba(255,170,80,0.9)'; ctx.beginPath(); ctx.moveTo(ax1 + d * 10, ay); ctx.lineTo(ax1 - d * 6, ay - 9); ctx.lineTo(ax1 - d * 6, ay + 9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = `rgba(255,120,40,${Math.floor(C.t / 4) % 2 ? 0.24 : 0.1})`; ctx.fillRect(x0, py - 46, x1 - x0, 92);
+    ctx.strokeStyle = 'rgba(255,170,80,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -frameCount * 2 * (C.side === 0 ? 1 : -1);
+    const ay2 = py - 60, ax0 = C.side === 0 ? x0 + 20 : x1 - 20, ax1 = C.side === 0 ? x1 - 20 : x0 + 20;
+    ctx.beginPath(); ctx.moveTo(ax0, ay2); ctx.lineTo(ax1, ay2); ctx.stroke(); ctx.setLineDash([]);
+    const d = C.side === 0 ? 1 : -1; ctx.fillStyle = 'rgba(255,170,80,0.95)'; ctx.beginPath(); ctx.moveTo(ax1 + d * 12, ay2); ctx.lineTo(ax1 - d * 7, ay2 - 10); ctx.lineTo(ax1 - d * 7, ay2 + 10); ctx.closePath(); ctx.fill();
   }
-  ctx.lineCap = 'round'; // kol: koyu dış hat + metal + tehlike bandı
-  [[20, '#1a1410'], [13, '#6a5f55']].forEach(([w, c]) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(cx, cy); ctx.stroke(); });
-  ctx.strokeStyle = 'rgba(255,179,71,0.6)'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
-  [[sx, sy], [ex, ey]].forEach(([x, y]) => { ctx.fillStyle = '#2a221d'; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = `rgba(255,140,40,${glow})`; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); }); // eklemler
-  ctx.translate(cx, cy); const dir = C.side === 0 ? 1 : -1, open = warn ? 0.5 + 0.3 * Math.sin(frameCount * 0.3) : 0.15; // pençe: üç tırnak, süpürme yönüne bakar
-  ctx.fillStyle = '#4a423c'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
-  [-1, 0, 1].forEach(i => { const a = i * open; ctx.save(); ctx.rotate(a); ctx.fillStyle = '#8a7f76'; ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(dir * 34, -3 + i * 4); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); });
-  ctx.fillStyle = `rgba(255,140,40,${glow})`; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+  const spr = getTitanArm(C.side), sc = CLAW_SC * (600 / 600);
+  // kolun ekseni: piston bağlantısı → kıskaç; görselde kol aşağı bakar
+  const ang = Math.atan2(cy - ay, cx - ax) - Math.PI / 2;
+  const tx = (A.top[0] - A.claw[0]) * sc, ty = (A.top[1] - A.claw[1]) * sc; // kıskaçtan kolun üst ucuna (döndürmeden önce)
+  const topX = cx + tx * Math.cos(ang) - ty * Math.sin(ang), topY = cy + tx * Math.sin(ang) + ty * Math.cos(ang);
+  const rodLen = Math.hypot(topX - ax, topY - ay);
+  if (rodLen > 4) { // teleskopik piston: koyu kılıf + parlak krom + uyarı bandı + turuncu ışıklar + kırmızı kablo
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(topY - ay, topX - ax));
+    ctx.strokeStyle = '#b8432c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 9); ctx.quadraticCurveTo(rodLen / 2, 16 + 4 * Math.sin(frameCount * 0.2), rodLen, 8); ctx.stroke(); // kablo
+    const segs = 3, sl = rodLen / segs;
+    for (let i = 0; i < segs; i++) {
+      const w = 15 - i * 2.5, x = i * sl;
+      const g = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
+      g.addColorStop(0, '#3a322c'); g.addColorStop(0.3, '#b8aea4'); g.addColorStop(0.55, '#6e645c'); g.addColorStop(1, '#241d18');
+      ctx.fillStyle = g; ctx.fillRect(x, -w / 2, sl + 2, w);
+      ctx.fillStyle = '#2a221d'; ctx.fillRect(x, -w / 2 - 2, 6, w + 4); // halka
+      ctx.fillStyle = `rgba(255,150,40,${0.6 + 0.4 * glow})`; ctx.fillRect(x + sl * 0.5, -2, 6, 4); // turuncu yuva ışığı
+    }
+    ctx.fillStyle = '#e0a020'; ctx.fillRect(0, -9, Math.min(18, rodLen), 18); // tehlike bandı (gövde tarafı)
+    ctx.fillStyle = '#1a1410'; for (let x = 2; x < Math.min(18, rodLen); x += 7) { ctx.beginPath(); ctx.moveTo(x, -9); ctx.lineTo(x + 4, -9); ctx.lineTo(x, 9); ctx.lineTo(x - 4, 9); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  if (spr) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.drawImage(spr, (A.cut[0] - A.claw[0]) * sc, (A.cut[1] - A.claw[1]) * sc, A.cut[2] * sc, A.cut[3] * sc); ctx.restore(); }
+  // eklemler parlar (uyarı)
+  ctx.globalCompositeOperation = 'lighter';
+  [[ax, ay], [cx, cy]].forEach(([x, y]) => { const r = ctx.createRadialGradient(x, y, 1, x, y, 22); r.addColorStop(0, `rgba(255,170,60,${0.7 * glow})`); r.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = r; ctx.fillRect(x - 22, y - 22, 44, 44); });
+  ctx.restore();
+}
+// Zırh dökülmesi (2026-11-29, kullanıcı: daha belirgin): zırhlı ve zırhsız görselin farkı = zırh. Fark bölgeleri parçalara bölünür, patlamada savrulur.
+let titanArmorBits = null, armorShards = [];
+function getTitanArmorBits() {
+  if (titanArmorBits) return titanArmorBits;
+  if (!(titanImg.complete && titanImg.naturalWidth && titanShedImg.complete && titanShedImg.naturalWidth)) return null;
+  const N = 600, a = document.createElement('canvas'), b2 = document.createElement('canvas'); a.width = b2.width = a.height = b2.height = N;
+  const ga = a.getContext('2d'), gb = b2.getContext('2d'); ga.drawImage(titanImg, 0, 0, N, N); gb.drawImage(titanShedImg, 0, 0, N, N);
+  let da, db; try { da = ga.getImageData(0, 0, N, N); db = gb.getImageData(0, 0, N, N); } catch (e) { return titanArmorBits = []; }
+  const out = [], CELL = 60;
+  for (let cy = 0; cy < N; cy += CELL) for (let cx = 0; cx < N; cx += CELL) {
+    const c = document.createElement('canvas'); c.width = c.height = CELL; const g = c.getContext('2d'), id = g.createImageData(CELL, CELL); let n = 0;
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const o = ((cy + y) * N + cx + x) * 4, q = (y * CELL + x) * 4;
+      if (da.data[o + 3] < 128) continue;
+      const diff = Math.abs(da.data[o] - db.data[o]) + Math.abs(da.data[o + 1] - db.data[o + 1]) + Math.abs(da.data[o + 2] - db.data[o + 2]);
+      if (diff < 110) continue;
+      id.data[q] = da.data[o]; id.data[q + 1] = da.data[o + 1]; id.data[q + 2] = da.data[o + 2]; id.data[q + 3] = 255; n++;
+    }
+    if (n < CELL * CELL * 0.22) continue;
+    g.putImageData(id, 0, 0); out.push({ c, ix: cx + CELL / 2, iy: cy + CELL / 2 });
+  }
+  return titanArmorBits = out;
+}
+function burstTitanArmor(b) {
+  const bits = getTitanArmorBits() || [], s = titanImgScale();
+  const [ox, oy] = titanLocal(b, 300, 225); // çekirdek
+  bits.forEach(p => {
+    const [x, y] = titanLocal(b, p.ix, p.iy), dx = x - ox, dy = y - oy, d = Math.hypot(dx, dy) || 1, v = 4 + Math.random() * 5;
+    armorShards.push({ c: p.c, x, y, vx: dx / d * v + (Math.random() - 0.5) * 2, vy: dy / d * v - 3 - Math.random() * 3, rot: 0, vr: (Math.random() - 0.5) * 0.3, s: s * 1.05, life: 1 });
+  });
+}
+function drawArmorShards() {
+  if (!armorShards.length) return;
+  ctx.save();
+  armorShards = armorShards.filter(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.vx *= 0.985; p.rot += p.vr; if (p.y > H * 0.45) p.life -= 0.025;
+    if (p.life <= 0 || p.y > H + 60) return false;
+    ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 1.5); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    const w = 60 * p.s; ctx.drawImage(p.c, -w / 2, -w / 2, w, w); ctx.restore();
+    return true;
+  });
   ctx.restore();
 }
 function drawTitanEscape(b) { // kaçış: koyu, kırmızı siren ışığı, hızla akan çizgiler
@@ -4678,9 +4767,8 @@ function updateTitan() {
   }
   const ph = b.phase, pick = l => l[Math.floor(Math.random() * l.length)];
   if (ph !== b.lastPh) { // zırh dökülür
-    b.lastPh = ph; b.tState = 'shed'; b.tT = 44; b.flash = 24; hurtFx = 16; eBullets = []; lasers = [];
-    for (let i = 0; i < 6; i++) spawnExplosion(b.x + (Math.random() - 0.5) * 170, b.y + (Math.random() - 0.5) * 110, true);
-    Sound.sfx.rockCrack(30);
+    b.lastPh = ph; b.tState = 'shed'; b.tT = SHED_T; b.shedPh = ph; eBullets = []; lasers = []; b.claw = null;
+    Sound.sfx.rumble(); // önce titrer, zırhın çatlakları içten parlar; SHED_BURST'te zırh parçalanıp savrulur
     showToast(ph === 2 ? 'ITS ARMOR IS BREAKING' : 'THE CEILING IS COMING DOWN', '#ff8a3c', 90);
   }
   // 2026-11-23 (kullanıcı: Titan hantal): daha çevik; kısa beklemeler, hızlı dalış, son fazda daha çok baskı
@@ -4693,7 +4781,7 @@ function updateTitan() {
   // 2026-11-25 (kullanıcı ChatGPT'nin 5. fikrini seçti, kovalamacanın yerine): MADENİN YIKILIŞI. Can %15'in altına inince Titan matkabını
   // zemine saplar, maden çöker (STRUCTURAL FAILURE), Titan yukarı kaçar; oyuncu ~10 sn hızla akan enkaz sıralarından kaçar (ESCAPE THE MINE),
   // çıkışta yaralı Titan geri gelir, çekirdeği açık: son vuruş (ONE LAST SHOT). Arada pençe süpürmesiyle saldırır.
-  if (ph === 3 && !b.collapse && b.hp / b.maxHp < 0.15 && (b.tState === 'idle' || b.tState === 'open' || b.tState === 'settle' || b.tState === 'rows')) {
+  if (TITAN_COLLAPSE && ph === 3 && !b.collapse && b.hp / b.maxHp < 0.15 && (b.tState === 'idle' || b.tState === 'open' || b.tState === 'settle' || b.tState === 'rows')) {
     b.collapse = true; b.tState = 'quake'; b.tT = 100; lasers = []; eBullets = []; b.claw = null; stormShake = 16; hurtFx = Math.max(hurtFx, 8);
     Sound.sfx.rumble(); Sound.sfx.rockCrack(30); showToast('STRUCTURAL FAILURE', '#ff4d66', 120);
   }
@@ -4731,7 +4819,18 @@ function updateTitan() {
       break;
     }
     case 'lastRoar': b.y += (H * 0.3 - b.y) * 0.06; if (--b.tT <= 0) { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = 32; } break;
-    case 'shed': home(); if (--b.tT <= 0) { b.tState = 'idle'; b.tT = 7; } break;
+    case 'shed': {
+      home(); const e = SHED_T - b.tT;
+      if (e < SHED_BURST) stormShake = Math.max(stormShake, 2 + e * 0.2);
+      if (e === SHED_BURST) {
+        stormShake = 16; hurtFx = Math.max(hurtFx, 14); b.shedFlash = 14; Sound.sfx.shipBoom(3); Sound.sfx.rockCrack(30);
+        if (b.shedPh === 2) burstTitanArmor(b);
+        else for (let i = 0; i < 10; i++) titanDust.push({ x: Math.random() * W, y: HUD_H - 10, vy: 4 + Math.random() * 6, s: 3 + Math.random() * 6, rot: Math.random() * 6 }); // F3: tavandan taş
+        for (let i = 0; i < 7; i++) spawnExplosion(b.x + (Math.random() - 0.5) * 170, b.y + (Math.random() - 0.5) * 110, true);
+      }
+      if (--b.tT <= 0) { b.tState = 'idle'; b.tT = 7; }
+      break;
+    }
     case 'idle':
       home();
       if (--b.tT > 0) break;
@@ -4743,7 +4842,7 @@ function updateTitan() {
         titanThrow(Math.random() < 0.7 ? [l] : [l, pick([0, 1, 2].filter(n => n !== l))]);
       } else if (ph === 2) {
         if (b.dives >= 2) { b.dives = 0; b.tState = 'aim'; b.tT = 26; const l = playerLaneNow(); titanThrow([l, pick([0, 1, 2].filter(n => n !== l))]); }
-        else { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = 22; }
+        else { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = TITAN_MARK; Sound.sfx.laserWarn(); }
       } else { b.tState = 'rows'; b.tT = 7; b.rowN = 0; }
       if (ph < 3) titanMini(b); // F3: göçük başlarken gelmez, yol temizlenip çekirdek açılınca gelir
       break;
@@ -4753,7 +4852,7 @@ function updateTitan() {
       if ((ph === 1 && b.tT === 40 || ph === 3 && (b.tT === 80 || b.tT === 35)) && !lasers.length) titanThrow([playerLaneNow()]); // F3: açıkken iki kez kaya
       if (--b.tT <= 0) { b.tState = 'idle'; b.tT = 7; }
       break;
-    case 'mark': if (--b.tT <= 0) b.tState = 'dive'; break;
+    case 'mark': b.y += (TITAN_Y - 34 - b.y) * 0.12; if (--b.tT <= 0) { b.tState = 'dive'; Sound.sfx.whoosh(); } break; // geri çekilip güç toplar, sonra dalar
     case 'dive':
       b.y += 23;
       if (b.y >= TITAN_DIVE_Y) { b.y = TITAN_DIVE_Y; b.tState = 'strike'; b.tT = 14; hurtFx = Math.max(hurtFx, 12); Sound.sfx.rockCrack(30); }
@@ -4911,26 +5010,65 @@ function drawTitanBody(sc, armor, open, spin) {
   if (open) { ctx.fillStyle = 'rgba(255,240,190,0.9)'; ctx.beginPath(); ctx.arc(0, 4, 10, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
+// Dalış uyarısı (2026-11-29, kullanıcı: dalış anlaşılmıyor, çok can gidiyor): uyarı 22 → 42 kare. Titan geri çekilip titrer,
+// şerit boydan boya kırmızı yanar, aşağı akan oklar ve geminin hizasında hedef işareti: matkap şeridin sonuna kadar yarar.
+function drawTitanDiveWarn(b, lx) {
+  const m = 1 - b.tT / TITAN_MARK, blink = Math.floor(frameCount / 5) % 2, x0 = lx - LANE_W / 2 + 6, w = LANE_W - 12;
+  ctx.save();
+  ctx.fillStyle = `rgba(255,34,68,${(blink ? 0.16 : 0.08) + 0.14 * m})`; ctx.fillRect(x0, b.y, w, H - b.y);
+  ctx.strokeStyle = `rgba(255,60,80,${0.6 + 0.4 * blink})`; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -frameCount * 3;
+  ctx.beginPath(); ctx.moveTo(x0, b.y + 40); ctx.lineTo(x0, H); ctx.moveTo(x0 + w, b.y + 40); ctx.lineTo(x0 + w, H); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = `rgba(255,80,90,${0.55 + 0.4 * m})`; // aşağı akan oklar
+  for (let i = 0; i < 5; i++) { const y = b.y + 90 + ((i * 120 + frameCount * 7) % (H - b.y - 90)); ctx.beginPath(); ctx.moveTo(lx - 22, y - 12); ctx.lineTo(lx, y + 8); ctx.lineTo(lx + 22, y - 12); ctx.lineTo(lx + 22, y - 4); ctx.lineTo(lx, y + 16); ctx.lineTo(lx - 22, y - 4); ctx.closePath(); ctx.fill(); }
+  const py = player.y, r = 30 - 8 * m; // geminin hizasında hedef
+  ctx.strokeStyle = `rgba(255,60,80,${0.7 + 0.3 * blink})`; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(lx, py, r, 0, Math.PI * 2); ctx.stroke();
+  [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(lx + dx * (r - 8), py + dy * (r - 8)); ctx.lineTo(lx + dx * (r + 10), py + dy * (r + 10)); ctx.stroke(); });
+  ctx.font = `700 15px ${UI_FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,90,100,${0.75 + 0.25 * blink})`; ctx.fillText('MOVE!', lx, py - r - 16);
+  ctx.restore();
+}
 function drawTitan(b) {
   drawTitanEscape(b);
   if (bossWarn > 0 || titanDust.length) { drawTitanIntro(b); if (bossWarn > 0 && bossWarnMax - bossWarn < TITAN_REVEAL) return; }
   const open = !b.shielded && !b.dying, spin = frameCount * 2;
   const lx = LANE_CENTERS[b.lane == null ? 1 : b.lane];
-  if (b.tState === 'mark') { // dalış uyarısı: şeritte yanıp sönen kırmızı
-    ctx.fillStyle = 'rgba(255,34,68,' + (Math.floor(frameCount / 6) % 2 ? 0.2 : 0.09) + ')'; ctx.fillRect(lx - LANE_W / 2 + 6, b.y, LANE_W - 12, H - b.y);
+  if (b.tState === 'mark') drawTitanDiveWarn(b, lx);
+  if (b.tState === 'dive') { ctx.fillStyle = 'rgba(255,34,68,0.22)'; ctx.fillRect(lx - LANE_W / 2 + 6, b.y, LANE_W - 12, H - b.y); }
+  if (b.tState === 'strike' || (b.tState === 'stuck' && b.tT > 70)) { // matkap şeridi yarar: şerit boyunca çatlak + ışık
+    const a = b.tState === 'strike' ? 1 : (b.tT - 70) / 10;
+    const g = ctx.createLinearGradient(lx - 46, 0, lx + 46, 0); g.addColorStop(0, 'rgba(255,120,40,0)'); g.addColorStop(0.5, `rgba(255,200,110,${0.85 * a})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(lx - 46, b.y, 92, H - b.y);
+    ctx.strokeStyle = `rgba(255,250,220,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, b.y + 30);
+    for (let y = b.y + 30; y < H; y += 22) ctx.lineTo(lx + Math.sin(y * 0.37) * 10, y); ctx.stroke();
   }
-  if (b.tState === 'strike') { ctx.fillStyle = 'rgba(255,170,70,0.75)'; ctx.fillRect(lx - 44, b.y, 88, H - b.y); }
   ctx.save(); ctx.translate(b.x, b.y);
   if (b.flash > 0 && b.flash % 6 < 3) ctx.globalAlpha = 0.55;
   if (b.dying) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-  const tImg = (b.phase || 1) >= 2 && titanShedImg.complete && titanShedImg.naturalWidth ? titanShedImg : titanImg;
+  const shedE = b.tState === 'shed' ? SHED_T - b.tT : -1, preBurst = shedE >= 0 && shedE < SHED_BURST && b.shedPh === 2;
+  if (shedE >= 0 && shedE < SHED_BURST) ctx.translate((Math.random() - 0.5) * (2 + shedE * 0.15), (Math.random() - 0.5) * 2);
+  if (b.tState === 'mark') ctx.translate((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2);
+  const tImg = !preBurst && (b.phase || 1) >= 2 && titanShedImg.complete && titanShedImg.naturalWidth ? titanShedImg : titanImg;
   if (tImg.complete && tImg.naturalWidth) { // 2026-11-22: kullanıcının görselleri (F1 zırhlı, sonra zırhsız); çekirdek (0, 4) noktasına oturur
-    const w = TITAN_IMG_W, h = w * tImg.naturalHeight / tImg.naturalWidth;
-    ctx.drawImage(tImg, -w / 2, 4 - h * TITAN_CORE_FY, w, h);
+    const w = TITAN_IMG_W, h = w * tImg.naturalHeight / tImg.naturalWidth, x0 = -w / 2, y0 = 4 - h * TITAN_CORE_FY;
+    ctx.save();
+    if (b.claw) { // uzanan kol gövdede gizlenir
+      const A = TITAN_ARM[b.claw.side], s = w / 600; ctx.beginPath(); ctx.rect(x0 - 5, y0 - 5, w + 10, h + 10);
+      ctx.rect(x0 + A.cut[0] * s, y0 + A.cut[1] * s, A.cut[2] * s, A.cut[3] * s); ctx.clip('evenodd');
+    }
+    ctx.drawImage(tImg, x0, y0, w, h);
+    ctx.restore();
+    if (preBurst) { // çatlaklar içten parlar
+      const bits = getTitanArmorBits() || [], s = w / 600, a = shedE / SHED_BURST;
+      ctx.globalCompositeOperation = 'lighter';
+      bits.forEach((p, i) => { if (i % 2 || (i * 7 + Math.floor(frameCount / 3)) % 5 > a * 5) return; const r = ctx.createRadialGradient(x0 + p.ix * s, y0 + p.iy * s, 0, x0 + p.ix * s, y0 + p.iy * s, 9); r.addColorStop(0, `rgba(255,170,70,${0.5 * a})`); r.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = r; ctx.fillRect(x0 + p.ix * s - 9, y0 + p.iy * s - 9, 18, 18); });
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (b.shedFlash > 0) { b.shedFlash--; ctx.globalCompositeOperation = 'lighter'; const r = ctx.createRadialGradient(0, 4, 4, 0, 4, 150); r.addColorStop(0, `rgba(255,240,200,${b.shedFlash / 14})`); r.addColorStop(1, 'rgba(255,150,60,0)'); ctx.fillStyle = r; ctx.fillRect(-150, -146, 300, 300); ctx.globalCompositeOperation = 'source-over'; }
     drawTitanCore(b, open);
   } else drawTitanBody(1.15, 4 - (b.phase || 1), open, spin);
   ctx.restore();
   drawTitanClaw(b);
+  drawArmorShards();
   if (!(titanShedImg.complete && titanShedImg.naturalWidth) && ((b.phase || 1) === 3 || b.dying)) drawAstraEmblem(b.x, b.y - 36, 13, b.dying ? 0.95 : 0.3); // (görsel yoksa) zırhın altındaki soluk sembol; zırhsız görselde amblem var
 }
 // 2026-11-24 (kullanıcı: açık / kapalı anlaşılmıyordu): kapalıyken çekirdeğin üstüne gri metal kapak dilimleri kapanır, ışık söner;
