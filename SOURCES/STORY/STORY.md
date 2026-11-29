@@ -421,6 +421,8 @@ But thousands survived.
 
 ### REVELATION PANEL 02
 
+(Oyunda 2026-11-29: "They waited for rescue. No one came. As the years passed, their hope turned into anger." Zaman aralığı açık karar olduğu için "decades" kullanılmadı.)
+
 They waited for rescue.
 
 Years became decades.
