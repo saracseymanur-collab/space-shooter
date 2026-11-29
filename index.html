@@ -1167,7 +1167,7 @@ function startLevel(level) {
   playFrames     = (level - 1) * LEVEL_SEC * 60;
   lastWaveForBoss = (level - 1) * 5;
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -2346,7 +2346,7 @@ const STEALTH_WAVES = [
   { spd: 4.6, every: 98, decoy: 0.8 },
 ];
 const SCAN_SPD = 12, SCAN_WARN = 60, SHADOW_LEN = 190, SHELTER_GAP = 120; // tarama geçerken sığınak oyuncunun 120 px üstünde
-let stealthT = 0, stealthLane = 1, stealthScans = [], alarmFx = 0;
+let stealthT = 0, stealthLane = 1, stealthDecoy = -1, stealthScans = [], alarmFx = 0;
 function spawnStealthRock(lane, y, speed) {
   const a = spawnAsteroid('iron', LANE_CENTERS[lane]);
   a.size = 30; a.y = y; a.speed = speed; a.amb = true; a.rotSpeed = 0.01;
@@ -2356,12 +2356,17 @@ function updateStealth(w) {
   if (!slalomSpd) { slalomSpd = w.spd; stealthT = w.every; showToast('WEAPONS OFFLINE · STAY DARK', '#ffe9a8', 150); } // slalomSpd: bölüm sonu anı için
   if (++stealthT < w.every) return;
   stealthT = 0;
-  const lanes = [0, 1, 2].filter(l => l !== stealthLane), far = lanes.find(l => Math.abs(l - stealthLane) === 2);
+  // 2026-11-29 (kullanıcı: gölgeye giremiyorum): engel kaya iki sığınak arasında iner; sığınak onun şeridine düşerse engel kaya
+  // tarama anına ~30 kare kala gemiyi geçiyor, gölgeye ancak son anda girilebiliyordu → sıradaki sığınak engel kayanın şeridine düşmez
+  let lanes = [0, 1, 2].filter(l => l !== stealthLane && l !== stealthDecoy);
+  if (!lanes.length) lanes = [0, 1, 2].filter(l => l !== stealthLane);
+  const far = lanes.find(l => Math.abs(l - stealthLane) === 2);
   stealthLane = far != null && Math.random() < 0.6 ? far : lanes[Math.floor(Math.random() * lanes.length)]; // çoğunlukla en uzak şerit: gölgeye yetişmek için acele et
   const a = spawnStealthRock(stealthLane, -50, w.spd);
   a.shelter = true;
   stealthScans.push({ t: (player.y - SHELTER_GAP - a.y) / w.spd });
-  if (Math.random() < w.decoy) spawnStealthRock(Math.floor(Math.random() * 3), -50 - w.every * w.spd / 2, w.spd);
+  stealthDecoy = -1;
+  if (Math.random() < w.decoy) { stealthDecoy = Math.floor(Math.random() * 3); spawnStealthRock(stealthDecoy, -50 - w.every * w.spd / 2, w.spd); }
 }
 function inRockShadow() {
   return asteroids.some(a => a.amb && Math.abs(a.x - player.x) < 48 && a.y < player.y && player.y - a.y < SHADOW_LEN);
