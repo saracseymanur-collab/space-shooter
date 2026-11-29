@@ -4582,9 +4582,9 @@ function drawPress() {
 // L10 Rock Titan. Faz 1 Kaya Fırlatma · Faz 2 Matkap Dalışı · Faz 3 Göçük. Çekirdek sadece açıkken hasar alır.
 const TITAN_Y = H * 0.23, TITAN_DIVE_Y = H * 0.5;
 const TITAN_INTRO = 230, TITAN_DARK = 90, TITAN_REVEAL = 190;
-const TITAN_ESCAPE = 600, CLAW_WARN = 40, CLAW_SWEEP = 20, CLAW_BACK = 22, CLAW_REACH = 10; // kaçış süresi · pençe: uyarı / süpürme / çekilme / uzanma (kare); 2026-11-29 (kullanıcı: kol çok yavaş) 56 → 40
+const TITAN_ESCAPE = 600, CLAW_WARN = 32, CLAW_SWEEP = 13, CLAW_BACK = 16, CLAW_REACH = 7; // kaçış süresi · pençe: uyarı / süpürme / çekilme / uzanma (kare); 2026-11-29 (kullanıcı: kol çok yavaş) 56 → 40
 const TITAN_COLLAPSE = false; // 2026-11-29 (kullanıcı): madenin yıkılışı (ESCAPE THE MINE) kaldırıldı; true yazınca geri gelir
-const TITAN_MARK = 42, SHED_T = 76, SHED_BURST = 30; // dalış uyarısı (eski 22) · zırh dökülmesi: toplam / patlama anı (kare)
+const TITAN_MARK = 28, TITAN_DIVE_SPD = 32, SHED_T = 76, SHED_BURST = 30; // dalış uyarısı (eski 22) · zırh dökülmesi: toplam / patlama anı (kare)
 function startClaw(b) { // kenardaki şeritte isen o taraftan gelir; ortadaysan rastgele. İki şeridi süpürür, uzak şerit güvenli
   const cur = playerLaneNow(), side = cur === 0 ? 0 : cur === 2 ? 1 : (Math.random() < 0.5 ? 0 : 1);
   b.claw = { side, t: 0, lanes: side === 0 ? [0, 1] : [2, 1], hit: false, x: side === 0 ? LANE_CENTERS[0] - 34 : LANE_CENTERS[2] + 34 };
@@ -4592,10 +4592,13 @@ function startClaw(b) { // kenardaki şeritte isen o taraftan gelir; ortadaysan 
 }
 // 2026-11-29 (kullanıcı: kol Titan'ın kendi kollarına benzesin): görseldeki kol kesilip kullanılır, gövdede o kol gizlenir.
 // Kol dirsekten kopup teleskopik pistonla uzanır; kıskaç geminin hizasında yana süpürür.
+// poly: sadece kolu kesen çokgen (gövdenin yan parçaları dışarıda kalsın)
+const ARM_POLY_L = [[60, 250], [140, 250], [146, 300], [140, 380], [166, 395], [174, 470], [162, 542], [4, 542], [4, 400], [14, 300], [30, 250]];
 const TITAN_ARM = { // 600 px görselde: kesilecek bölge, piston bağlantısı (üst) ve kıskaç merkezi
-  0: { cut: [8, 250, 180, 290], top: [104, 254], claw: [88, 452] },
-  1: { cut: [412, 250, 180, 290], top: [496, 254], claw: [512, 452] },
+  0: { cut: [4, 250, 172, 292], top: [104, 254], claw: [88, 452], poly: ARM_POLY_L },
+  1: { cut: [424, 250, 172, 292], top: [496, 254], claw: [512, 452], poly: ARM_POLY_L.map(([x, y]) => [600 - x, y]) },
 };
+function armPolyPath(A, ox, oy, s) { ctx.moveTo(ox + A.poly[0][0] * s, oy + A.poly[0][1] * s); A.poly.slice(1).forEach(([x, y]) => ctx.lineTo(ox + x * s, oy + y * s)); ctx.closePath(); }
 const titanArmCache = {};
 function getTitanArm(side) {
   const img = (boss && (boss.phase || 1) >= 2 && titanShedImg.complete && titanShedImg.naturalWidth) ? titanShedImg : titanImg;
@@ -4604,7 +4607,8 @@ function getTitanArm(side) {
   if (!img.complete || !img.naturalWidth) return null;
   const A = TITAN_ARM[side], k = img.naturalWidth / 600, c = document.createElement('canvas');
   c.width = A.cut[2]; c.height = A.cut[3];
-  c.getContext('2d').drawImage(img, A.cut[0] * k, A.cut[1] * k, A.cut[2] * k, A.cut[3] * k, 0, 0, A.cut[2], A.cut[3]);
+  const g = c.getContext('2d'); g.beginPath(); g.moveTo(A.poly[0][0] - A.cut[0], A.poly[0][1] - A.cut[1]); A.poly.slice(1).forEach(([x, y]) => g.lineTo(x - A.cut[0], y - A.cut[1])); g.closePath(); g.clip();
+  g.drawImage(img, A.cut[0] * k, A.cut[1] * k, A.cut[2] * k, A.cut[3] * k, 0, 0, A.cut[2], A.cut[3]);
   return titanArmCache[key] = c;
 }
 const titanImgScale = () => TITAN_IMG_W / 600;
@@ -4632,7 +4636,8 @@ function drawTitanClaw(b) {
   }
   const spr = getTitanArm(C.side), sc = CLAW_SC * (600 / 600);
   // kolun ekseni: piston bağlantısı → kıskaç; görselde kol aşağı bakar
-  const ang = Math.atan2(cy - ay, cx - ax) - Math.PI / 2;
+  const dir = C.side === 0 ? 1 : -1, axis = Math.atan2(cy - ay, cx - ax) - Math.PI / 2;
+  const ang = axis + (-dir * Math.PI / 2 * 0.9 - axis) * e; // süpürürken kıskaç gittiği yöne bakar (uzandıkça döner)
   const tx = (A.top[0] - A.claw[0]) * sc, ty = (A.top[1] - A.claw[1]) * sc; // kıskaçtan kolun üst ucuna (döndürmeden önce)
   const topX = cx + tx * Math.cos(ang) - ty * Math.sin(ang), topY = cy + tx * Math.sin(ang) + ty * Math.cos(ang);
   const rodLen = Math.hypot(topX - ax, topY - ay);
@@ -4854,7 +4859,7 @@ function updateTitan() {
       break;
     case 'mark': b.y += (TITAN_Y - 34 - b.y) * 0.12; if (--b.tT <= 0) { b.tState = 'dive'; Sound.sfx.whoosh(); } break; // geri çekilip güç toplar, sonra dalar
     case 'dive':
-      b.y += 23;
+      b.y += TITAN_DIVE_SPD; // 2026-11-29 (kullanıcı: dalış yavaş) 23 → 32, uyarı 42 → 28
       if (b.y >= TITAN_DIVE_Y) { b.y = TITAN_DIVE_Y; b.tState = 'strike'; b.tT = 14; hurtFx = Math.max(hurtFx, 12); Sound.sfx.rockCrack(30); }
       break;
     case 'strike': // matkap şeridi yarar
@@ -5053,7 +5058,7 @@ function drawTitan(b) {
     ctx.save();
     if (b.claw) { // uzanan kol gövdede gizlenir
       const A = TITAN_ARM[b.claw.side], s = w / 600; ctx.beginPath(); ctx.rect(x0 - 5, y0 - 5, w + 10, h + 10);
-      ctx.rect(x0 + A.cut[0] * s, y0 + A.cut[1] * s, A.cut[2] * s, A.cut[3] * s); ctx.clip('evenodd');
+      armPolyPath(A, x0, y0, s); ctx.clip('evenodd');
     }
     ctx.drawImage(tImg, x0, y0, w, h);
     ctx.restore();
