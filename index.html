@@ -4628,14 +4628,7 @@ function drawTitanClaw(b) {
   const cx = hx0 + (C.x - hx0) * e, cy = hy0 + (py - hy0) * e;
   const glow = warn ? 0.5 + 0.5 * Math.sin(frameCount * 0.6) : 0.3;
   ctx.save();
-  if (warn && k >= 1) { // süpüreceği şeritler + yön oku
-    const x0 = C.side === 0 ? 0 : LANE_CENTERS[1] - LANE_W / 2, x1 = C.side === 0 ? LANE_CENTERS[1] + LANE_W / 2 : W;
-    ctx.fillStyle = `rgba(255,120,40,${Math.floor(C.t / 4) % 2 ? 0.24 : 0.1})`; ctx.fillRect(x0, py - 46, x1 - x0, 92);
-    ctx.strokeStyle = 'rgba(255,170,80,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -frameCount * 2 * (C.side === 0 ? 1 : -1);
-    const ay2 = py - 60, ax0 = C.side === 0 ? x0 + 20 : x1 - 20, ax1 = C.side === 0 ? x1 - 20 : x0 + 20;
-    ctx.beginPath(); ctx.moveTo(ax0, ay2); ctx.lineTo(ax1, ay2); ctx.stroke(); ctx.setLineDash([]);
-    const d = C.side === 0 ? 1 : -1; ctx.fillStyle = 'rgba(255,170,80,0.95)'; ctx.beginPath(); ctx.moveTo(ax1 + d * 12, ay2); ctx.lineTo(ax1 - d * 7, ay2 - 10); ctx.lineTo(ax1 - d * 7, ay2 + 10); ctx.closePath(); ctx.fill();
-  }
+  if (warn && k >= 1) drawClawWarn(C, py); // süpüreceği şeritler + akan oklar
   const spr = getTitanArm(C.side), sc = CLAW_SC * (600 / 600);
   // kolun ekseni: piston bağlantısı → kıskaç; görselde kol aşağı bakar
   const dir = C.side === 0 ? 1 : -1, axis = Math.atan2(cy - ay, cx - ax) - Math.PI / 2;
@@ -5036,14 +5029,43 @@ function drawTitanBody(sc, armor, open, spin) {
 }
 // Dalış uyarısı (2026-11-29, kullanıcı: dalış anlaşılmıyor, çok can gidiyor): uyarı 22 → 42 kare. Titan geri çekilip titrer,
 // şerit boydan boya kırmızı yanar, aşağı akan oklar ve geminin hizasında hedef işareti: matkap şeridin sonuna kadar yarar.
-function drawTitanDiveWarn(b, lx) { // 2026-11-29 (kullanıcı): pençenin süpürme uyarısıyla aynı stil: yanıp sönen turuncu alan + kesikli ok
-  const x0 = lx - LANE_W / 2 + 6, w = LANE_W - 12, top = b.y + 40;
+// Dalış ve pençe uyarısı aynı tasarım (2026-11-29, kullanıcı): turuncu alan + kesikli kenarlar + akan oklar (dalışta aşağı, pençede süpürme yönüne)
+function drawChevron(x, y, dx, dy, sz) { // dx,dy: okun baktığı yön (birim)
+  const px = -dy, py = dx; // dik
+  ctx.beginPath();
+  ctx.moveTo(x - dx * sz * 0.55 + px * sz, y - dy * sz * 0.55 + py * sz);
+  ctx.lineTo(x + dx * sz * 0.35, y + dy * sz * 0.35);
+  ctx.lineTo(x - dx * sz * 0.55 - px * sz, y - dy * sz * 0.55 - py * sz);
+  ctx.lineTo(x - dx * sz * 0.2 - px * sz, y - dy * sz * 0.2 - py * sz);
+  ctx.lineTo(x + dx * sz * 0.7, y + dy * sz * 0.7);
+  ctx.lineTo(x - dx * sz * 0.2 + px * sz, y - dy * sz * 0.2 + py * sz);
+  ctx.closePath(); ctx.fill();
+}
+function drawTitanDiveWarn(b, lx) { // Titan geri çekilip titrer; şerit boydan boya yanar, aşağı akan oklar, geminin hizasında hedef + MOVE!
+  const m = 1 - b.tT / TITAN_MARK, blink = Math.floor(frameCount / 5) % 2, x0 = lx - LANE_W / 2 + 6, w = LANE_W - 12;
   ctx.save();
-  ctx.fillStyle = `rgba(255,120,40,${Math.floor((TITAN_MARK - b.tT) / 4) % 2 ? 0.24 : 0.1})`; ctx.fillRect(x0, top, w, H - top);
-  ctx.strokeStyle = 'rgba(255,170,80,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -frameCount * 2;
-  const y0 = top + 20, y1 = H - 40;
-  ctx.beginPath(); ctx.moveTo(lx, y0); ctx.lineTo(lx, y1); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(255,170,80,0.95)'; ctx.beginPath(); ctx.moveTo(lx, y1 + 12); ctx.lineTo(lx - 10, y1 - 7); ctx.lineTo(lx + 10, y1 - 7); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = `rgba(255,120,40,${(blink ? 0.16 : 0.08) + 0.12 * m})`; ctx.fillRect(x0, b.y, w, H - b.y);
+  ctx.strokeStyle = `rgba(255,160,70,${0.6 + 0.4 * blink})`; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -frameCount * 3;
+  ctx.beginPath(); ctx.moveTo(x0, b.y + 40); ctx.lineTo(x0, H); ctx.moveTo(x0 + w, b.y + 40); ctx.lineTo(x0 + w, H); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = `rgba(255,170,80,${0.55 + 0.4 * m})`; // aşağı akan oklar
+  for (let i = 0; i < 5; i++) { const y = b.y + 90 + ((i * 120 + frameCount * 7) % (H - b.y - 90)); drawChevron(lx, y, 0, 1, 22); }
+  const py = player.y, r = 30 - 8 * m; // geminin hizasında hedef
+  ctx.strokeStyle = `rgba(255,150,60,${0.7 + 0.3 * blink})`; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(lx, py, r, 0, Math.PI * 2); ctx.stroke();
+  [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(lx + dx * (r - 8), py + dy * (r - 8)); ctx.lineTo(lx + dx * (r + 10), py + dy * (r + 10)); ctx.stroke(); });
+  ctx.font = `700 15px ${UI_FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = `rgba(255,170,80,${0.75 + 0.25 * blink})`; ctx.fillText('MOVE!', lx, py - r - 16);
+  ctx.restore();
+}
+function drawClawWarn(C, py) { // süpürülecek iki şerit: yatay bant, kesikli üst / alt kenar, süpürme yönüne akan oklar
+  const x0 = C.side === 0 ? 0 : LANE_CENTERS[1] - LANE_W / 2, x1 = C.side === 0 ? LANE_CENTERS[1] + LANE_W / 2 : W, d = C.side === 0 ? 1 : -1;
+  const m = Math.min(1, C.t / CLAW_WARN), blink = Math.floor(frameCount / 5) % 2, top = py - 46, h = 92;
+  ctx.save();
+  ctx.fillStyle = `rgba(255,120,40,${(blink ? 0.16 : 0.08) + 0.12 * m})`; ctx.fillRect(x0, top, x1 - x0, h);
+  ctx.strokeStyle = `rgba(255,160,70,${0.6 + 0.4 * blink})`; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -frameCount * 3 * d;
+  ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(x1, top); ctx.moveTo(x0, top + h); ctx.lineTo(x1, top + h); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = `rgba(255,170,80,${0.55 + 0.4 * m})`;
+  const span = x1 - x0;
+  for (let i = 0; i < 4; i++) { const k = ((i * 70 + frameCount * 6) % span); const x = d > 0 ? x0 + k : x1 - k; [-1, 1].forEach(s => drawChevron(x, py + s * 28, d, 0, 16)); }
   ctx.restore();
 }
 function drawTitan(b) {
