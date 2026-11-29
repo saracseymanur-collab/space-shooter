@@ -921,6 +921,7 @@ document.addEventListener('keydown', e => {
   if (state === 'play') {
     if (e.code === 'Space' && !keyHandled[e.code] && (convoyOn() || photonOn())) { keyHandled[e.code] = true; toggleFire(); }
     if (e.code === 'Space' && !keyHandled[e.code] && currentLevel === 10) { keyHandled[e.code] = true; useTitanBomb(); }
+    if (e.code === 'Space' && !keyHandled[e.code] && currentLevel === 12) { keyHandled[e.code] = true; togglePolarity(); }
     if (e.code === 'Space' && !keyHandled[e.code] && currentLevel === 15) { keyHandled[e.code] = true; if (boss) useTitanBomb(); else coreDash(); }
     if (e.code === 'ArrowLeft' && !keyHandled[e.code]) {
       keyHandled[e.code] = true;
@@ -1148,6 +1149,7 @@ canvas.addEventListener('click', e => {
     if (mx < 48 && my < HUD_H) { Sound.sfx.click(); state = 'paused'; return; }
     if (convoyOn() || photonOn()) { toggleFire(); return; } // L9 / L19 foton: dokunuş ateşi açar / keser
     if (currentLevel === 10) { useTitanBomb(); return; } // L10: dokunuş bomba atar
+    if (currentLevel === 12 && !boss) { togglePolarity(); return; } // L12: kutup değiştir
     if (currentLevel === 15) { if (boss) useTitanBomb(); else coreDash(); return; } // L15: koridorda atılma, boss'ta bomba
   }
 
@@ -1177,7 +1179,7 @@ function startLevel(level) {
   lastWaveForBoss = (level - 1) * 5;
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
-  ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = [];
+  ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
   galOps = []; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
   asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
@@ -5541,6 +5543,8 @@ function spawnIonSparks(lane) {
   for (let i = 0; i < n; i++) ionSparks.push({ x: LANE_CENTERS[lane] + (Math.random() - 0.5) * 30, y: H * (0.18 + i * 0.13 + Math.random() * 0.05), ph: Math.random() * 6, lane, t: 0 });
 }
 function updateIon() {
+  if (polCd > 0) polCd--;
+  if (!seenIntro.polarity && !polSeen) { const B = bolts.find(b => b.t > 4 && b.t < b.warn - 25); if (B) polSeen = { x: LANE_CENTERS[B.lane], y: HUD_H + 70 }; }
   ionSparks = ionSparks.filter(p => {
     p.t++; p.y += ION_SPARK_SPD; p.x = LANE_CENTERS[p.lane] + Math.sin(p.t * 0.12 + p.ph) * 12;
     if (!player.dead && Math.abs(p.x - player.x) < ION_PICK && Math.abs(p.y - player.y) < ION_PICK + 8) {
@@ -5605,7 +5609,7 @@ function drawIon() {
     if (ionBolt.absorb) { const rr = 30 + 90 * (1 - k); ctx.strokeStyle = `rgba(200,240,255,${k})`; ctx.lineWidth = 4 * k + 1; ctx.beginPath(); ctx.arc(player.x, player.y, rr, 0, Math.PI * 2); ctx.stroke(); } // emme halkası
   }
   ctx.restore();
-  if (state === 'play' && !briefing) { // şarj barı (üstte)
+  if (ION_SPARKS && state === 'play' && !briefing) { // şarj barı (üstte)
     const bw = 150, bx = W / 2 - bw / 2, by = HUD_H + 8, full = ionCharge >= ION_FULL;
     ctx.save();
     ctx.fillStyle = 'rgba(10,14,30,0.7)'; ctx.fillRect(bx - 2, by - 2, bw + 4, 12);
@@ -5617,6 +5621,53 @@ function drawIon() {
     drawSpaced(full ? 'LIGHTNING ROD READY' : 'ION CHARGE', W / 2, by + 20, 10, 700, UI_FONT, 2);
     ctx.restore();
   }
+}
+// ── L12 TERS KUTUPLAR (2026-11-29, ChatGPT'nin 5 fikrinden seçildi, kullanıcı onayladı): şimşekler mavi (+) ya da turuncu (−).
+// Dokununca (Space) geminin kutbu değişir (kısa bekleme). Kendi rengindeki şimşek zararsız, öbürü can götürür. İyon kıvılcımı / paratoner kapalı.
+const POL_CD = 16, ION_SPARKS = false;
+const POL_WAVES = [ // mix: çoklu şimşekte renkler karışık olasılığı · tri: üç şerit birden (renkler karışık; renk tutturarak kurtulursun)
+  { mix: 0,   tri: 0 },
+  { mix: 0.3, tri: 0 },
+  { mix: 0.75, tri: 0.12 },
+  { mix: 0.85, tri: 0.25 },
+  { mix: 0.85, tri: 0.35 },
+];
+let shipPol = 0, polCd = 0, polFlash = 0, polSeen = null;
+const polOn = () => currentLevel === 12 && !boss;
+function pc(B, r, g, b) { // şimşek rengi: mavi olduğu gibi, turuncu kutup için sıcak tonlara çevrilir
+  if (!B || !B.pol) return r + ',' + g + ',' + b;
+  const v = (r + g + b) / 3, w = r > 240 && g > 240;
+  return w ? '255,236,210' : Math.min(255, 110 + v) + ',' + Math.round(70 + v * 0.45) + ',' + Math.round(20 + v * 0.15);
+}
+function togglePolarity() {
+  if (player.dead || polCd > 0) return;
+  shipPol = 1 - shipPol; polCd = POL_CD; polFlash = 12; Sound.sfx.shield();
+}
+function drawPolMark(B, x, y) { // bulutta kutup işareti
+  ctx.save(); ctx.globalCompositeOperation = 'source-over';
+  const col = B.pol ? '#ff9a3c' : '#6fd0ff';
+  ctx.fillStyle = 'rgba(8,6,20,0.7)'; ctx.beginPath(); ctx.arc(x, y + 30, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y + 30, 15, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(x - 7, y + 30); ctx.lineTo(x + 7, y + 30); if (!B.pol) { ctx.moveTo(x, y + 23); ctx.lineTo(x, y + 37); } ctx.stroke();
+  ctx.restore();
+}
+function drawShipPolarity() { // geminin etrafında kutup aurası + işaret; bekleme süresi halkada dolar
+  if (!polOn() || player.dead) return;
+  const col = shipPol ? '255,154,60' : '111,208,255', x = player.x, y = player.y, fl = 0.7 + 0.3 * Math.sin(frameCount * 0.2);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const r = 46 + (polFlash > 0 ? polFlash * 2 : 0);
+  const g = ctx.createRadialGradient(x, y, 14, x, y, r); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.75, `rgba(${col},${0.22 * fl + (polFlash > 0 ? 0.3 : 0)})`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = `rgba(${col},${0.75})`; ctx.lineWidth = 2;
+  const k = polCd > 0 ? 1 - polCd / POL_CD : 1;
+  ctx.beginPath(); ctx.arc(x, y, 40, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+  const sx = x + 30, sy = y - 30; // küçük + / − rozeti
+  ctx.fillStyle = 'rgba(8,6,20,0.8)'; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(sx - 5, sy); ctx.lineTo(sx + 5, sy); if (!shipPol) { ctx.moveTo(sx, sy - 5); ctx.lineTo(sx, sy + 5); } ctx.stroke();
+  ctx.restore();
+  if (polFlash > 0) polFlash--;
 }
 let stormShake = 0, rainDrops = [];
 let bolts = [], stormT = 0, stormFlash = 0, stormLast = -1, stormClouds = [], stormCloudT = 0;
@@ -5665,10 +5716,16 @@ function updateStorm(S, ending) {
   updateIon();
   if (!ending && !bolts.length && ++stormT >= S.every) {
     stormT = 0;
-    const r = Math.random();
+    const r = Math.random(), P = currentLevel === 12 ? POL_WAVES[Math.min(4, Math.max(0, getWave() - 56))] : null;
+    const col = () => Math.random() < 0.5 ? 0 : 1, base = col(), mixed = P && Math.random() < P.mix;
+    if (P && Math.random() < P.tri) { // üç şerit birden: renkler karışık, kendi rengini tut ya da o renge kay
+      const cs = [0, 1, 2].map(col); if (cs.every(c => c === cs[0])) cs[Math.floor(Math.random() * 3)] = 1 - cs[0];
+      [0, 1, 2].forEach(lane => bolts.push({ lane, t: 0, warn: S.warn + 8, fire: S.fire, seed: Math.random() * 99, pol: cs[lane] }));
+      tickBolts(); return;
+    }
     if (r < S.chain) {
       const order = Math.random() < 0.5 ? [0, 1, 2] : [2, 1, 0];
-      order.forEach((lane, k) => bolts.push({ lane, t: -k * STORM_CHAIN, warn: S.warn, fire: S.fire, seed: Math.random() * 99 }));
+      order.forEach((lane, k) => bolts.push({ lane, t: -k * STORM_CHAIN, warn: S.warn, fire: S.fire, seed: Math.random() * 99, pol: P ? (mixed ? (base + k) % 2 : base) : 0 }));
     } else {
       const two = r < S.chain + S.dblB;
       const hz = hazardWindows();
@@ -5678,7 +5735,7 @@ function updateStorm(S, ending) {
       const ok = combos.filter(c => [0, 1, 2].some(l => !c.includes(l) && freeDuring(l)));
       const pool = ok.length ? ok : combos;
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      pick.forEach(lane => bolts.push({ lane, t: 0, warn: S.warn, fire: S.fire, seed: Math.random() * 99 }));
+      pick.forEach((lane, k) => bolts.push({ lane, t: 0, warn: S.warn, fire: S.fire, seed: Math.random() * 99, pol: P ? (mixed ? (base + k) % 2 : base) : 0 }));
       if (!two) stormLast = pick[0];
     }
   }
@@ -5690,7 +5747,7 @@ function tickBolts() {
   bolts = bolts.filter(B => {
     B.t++;
     if (B.t === 1) Sound.sfx.crackle();
-    if (B.t === B.warn + B.fire - 1 && currentLevel === 12) spawnIonSparks(B.lane); // çakış bitince şeritte iyon kıvılcımları kalır
+    if (B.t === B.warn + B.fire - 1 && currentLevel === 12 && ION_SPARKS) spawnIonSparks(B.lane); // çakış bitince şeritte iyon kıvılcımları kalır
     if (B.t === B.warn) { // çakış: şeritteki gemiler de yanar (kargo hariç)
       Sound.sfx.thunder(); stormFlash = Math.max(stormFlash, 14); stormShake = Math.max(stormShake, 10);
       enemies = enemies.filter(e => {
@@ -5698,7 +5755,10 @@ function tickBolts() {
         spawnShipDeath(e); return false;
       });
     }
-    if (B.t >= B.warn && B.t < B.warn + B.fire && !B.hit && !player.dead && !(player.invuln > 0) && Math.abs(player.x - LANE_CENTERS[B.lane]) < LANE_W * 0.42) {
+    if (polOn() && B.t >= B.warn && B.t < B.warn + B.fire && !B.hit && !B.safe && B.pol === shipPol && Math.abs(player.x - LANE_CENTERS[B.lane]) < LANE_W * 0.42) { // kendi rengin: zararsız
+      B.safe = true; addFloat(player.x, player.y - 60, 'SAFE', B.pol ? '#ff9a3c' : '#6fd0ff', false);
+    }
+    if (B.t >= B.warn && B.t < B.warn + B.fire && !B.hit && !player.dead && !(player.invuln > 0) && Math.abs(player.x - LANE_CENTERS[B.lane]) < LANE_W * 0.42 && !(polOn() && B.pol === shipPol)) {
       B.hit = true;
       if (currentLevel === 12 && ionCharge >= ION_FULL) ionAbsorb(); // paratoner: şimşeği emer
       else damagePlayer('Struck by lightning!');
@@ -5767,48 +5827,49 @@ function drawStorm() {
   bolts.forEach(B => {
     const x = LANE_CENTERS[B.lane];
     if (B.t <= 0) return;
+    if (polOn() && B.t < B.warn) drawPolMark(B, x, top + 40);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     if (B.t < B.warn) { // uyarı: bulut parlar, kıvılcımlar şeritten aşağı süzülür
       const p = B.t / B.warn, fl = 0.75 + 0.25 * Math.sin(B.t * 0.9);
       const cg = ctx.createRadialGradient(x, top + 40, 4, x, top + 40, 90);
-      cg.addColorStop(0, `rgba(170,220,255,${(0.25 + 0.5 * p) * fl})`); cg.addColorStop(1, 'rgba(90,120,255,0)');
+      cg.addColorStop(0, `rgba(${pc(B,170,220,255)},${(0.25 + 0.5 * p) * fl})`); cg.addColorStop(1, `rgba(${pc(B,90,120,255)},0)`);
       ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, top + 40, 90, 0, Math.PI * 2); ctx.fill();
       const reach = top + 40 + (H - top - 40) * p;
       for (let k = 0; k < 10; k++) { // 2026-11-22: kıvılcımlar daha çok, iri ve haleli (arka planla karışmasın)
         const yy = top + 40 + ((B.t * 9 + k * 97 + B.seed * 7) % Math.max(1, reach - top - 40));
         const xx = x + Math.sin(yy * 0.07 + k * 2 + B.seed) * LANE_W * 0.22;
-        ctx.fillStyle = 'rgba(120,190,255,0.35)'; ctx.beginPath(); ctx.arc(xx, yy, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(235,248,255,1)'; ctx.fillRect(xx - 2, yy - 6, 4, 12);
+        ctx.fillStyle = `rgba(${pc(B,120,190,255)},0.35)`; ctx.beginPath(); ctx.arc(xx, yy, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(${pc(B,235,248,255)},1)`; ctx.fillRect(xx - 2, yy - 6, 4, 12);
       }
       { // çarpacağı yer: geminin hizasında yerde çıtırdayan halka, çakışa yaklaştıkça parlar
         const gy = player.y + 6, rx = LANE_W * 0.36, a = (0.25 + 0.6 * p) * fl;
-        ctx.strokeStyle = `rgba(160,215,255,${a})`; ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(${pc(B,160,215,255)},${a})`; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(x, gy, rx, rx * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
         const eg = ctx.createRadialGradient(x, gy, 2, x, gy, rx);
-        eg.addColorStop(0, `rgba(190,230,255,${0.35 * a})`); eg.addColorStop(1, 'rgba(120,170,255,0)');
+        eg.addColorStop(0, `rgba(${pc(B,190,230,255)},${0.35 * a})`); eg.addColorStop(1, `rgba(${pc(B,120,170,255)},0)`);
         ctx.fillStyle = eg; ctx.beginPath(); ctx.ellipse(x, gy, rx, rx * 0.32, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = `rgba(230,245,255,${a})`; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(${pc(B,230,245,255)},${a})`; ctx.lineWidth = 1.5;
         for (let k = 0; k < 4; k++) { const an = (B.seed + k * 1.7 + Math.floor(B.t / 3) * 0.9) % (Math.PI * 2);
           ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * rx * 0.5, gy + Math.sin(an) * rx * 0.16); ctx.lineTo(x + Math.cos(an) * rx * 1.05, gy + Math.sin(an) * rx * 0.34 + (k % 2 ? -6 : 6)); ctx.stroke(); }
       }
       if (p > 0.55 && Math.floor(B.t / 4) % 2) { // çakmadan hemen önce bulutta küçük çatlak
-        ctx.strokeStyle = 'rgba(220,245,255,0.8)'; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(${pc(B,220,245,255)},0.8)`; ctx.lineWidth = 1.5;
         strokePts(boltPath(x, top + 30, top + 110, B.seed).pts.slice(0, 5));
       }
     } else { // çakış
       const k = 1 - (B.t - B.warn) / B.fire;
       const { pts, branches } = boltPath(x, top + 30, H, B.seed);
       const gl = ctx.createLinearGradient(x - 60, 0, x + 60, 0);
-      gl.addColorStop(0, 'rgba(90,140,255,0)'); gl.addColorStop(0.5, `rgba(120,180,255,${0.35 * k})`); gl.addColorStop(1, 'rgba(90,140,255,0)');
+      gl.addColorStop(0, `rgba(${pc(B,90,140,255)},0)`); gl.addColorStop(0.5, `rgba(${pc(B,120,180,255)},${0.35 * k})`); gl.addColorStop(1, `rgba(${pc(B,90,140,255)},0)`);
       ctx.fillStyle = gl; ctx.fillRect(x - 60, top, 120, H - top);
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      ctx.strokeStyle = `rgba(110,170,255,${0.55 * k})`; ctx.lineWidth = 14; strokePts(pts);
-      ctx.strokeStyle = `rgba(190,230,255,${0.8 * k})`; ctx.lineWidth = 6; strokePts(pts);
-      ctx.strokeStyle = `rgba(255,255,255,${k})`; ctx.lineWidth = 2.5; strokePts(pts);
-      ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(200,235,255,${0.8 * k})`;
+      ctx.strokeStyle = `rgba(${pc(B,110,170,255)},${0.55 * k})`; ctx.lineWidth = 14; strokePts(pts);
+      ctx.strokeStyle = `rgba(${pc(B,190,230,255)},${0.8 * k})`; ctx.lineWidth = 6; strokePts(pts);
+      ctx.strokeStyle = `rgba(${pc(B,255,255,255)},${k})`; ctx.lineWidth = 2.5; strokePts(pts);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(${pc(B,200,235,255)},${0.8 * k})`;
       branches.forEach(strokePts);
       const ig = ctx.createRadialGradient(x, H - 40, 4, x, H - 40, 70);
-      ig.addColorStop(0, `rgba(220,240,255,${0.6 * k})`); ig.addColorStop(1, 'rgba(120,170,255,0)');
+      ig.addColorStop(0, `rgba(${pc(B,220,240,255)},${0.6 * k})`); ig.addColorStop(1, `rgba(${pc(B,120,170,255)},0)`);
       ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(x, H - 40, 70, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
@@ -7399,7 +7460,7 @@ const LEVEL_BRIEFS = [
   { title: 'HOLD FIRE',       vis: 'holdfire',  line: 'The pods carry prisoners, forced to work in their mines. Save them!', tips: ['Tap anywhere on the screen to hold fire, tap again to shoot.', 'Hit the ships, but a pod hit costs a life.', 'Red charges blow up the whole screen. Never touch or shoot them!', 'Every 4 pods you save earn a reward.'] },
   { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: ['Walls split the tunnels. Cross only where the wall opens.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula blinds your sensors. Ships and mines stay hidden.', tips: ['Each radar ping shows them for a moment.'] },
-  { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Collect the ion sparks it leaves behind. A full charge absorbs one strike.'] },
+  { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Tap to switch between blue (+) and orange (−). Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
   { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap anywhere to dash through a gate while the beam is off.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
@@ -8098,6 +8159,7 @@ const FIRST_SEEN = {
   rift_fast: { title: 'TIME SPEEDS UP', text: 'When this rift reaches you, everything speeds up. Your ship too.' },
   rift_flip: { title: 'SPACE FLIPS',    text: 'When this rift reaches you, the whole field turns upside down. Swipe the way you see it.' },
   rift_flipfast: { title: 'FLIP + SPEED', text: 'Upside down and faster at the same time. Hold on!' },
+  polarity:  { title: 'POLARITY',       text: 'Lightning is blue (+) or orange (−). Tap to switch your ship\'s color. Lightning of your own color can\'t hurt you!' },
   ionSpark:  { title: 'ION SPARKS',     text: 'Lightning leaves ion sparks behind. Fly into them to charge up. When the bar is full, your ship absorbs the next lightning strike!' },
   gridGap:   { title: 'LASER GRID',     text: 'The laser has one gap. Be in that lane when it reaches you. Some gaps slide sideways, so be quick!' },
   gridBeam:  { title: 'SECURITY LASER', text: 'A lane flashes, then a laser fills it from top to bottom. Get out of that lane!' },
@@ -8143,6 +8205,7 @@ function checkFirstSeen() {
   if (gateSeen) { want('gate', gateSeen.x, gateSeen.y); gateSeen = null; }
   if (gridSeen) { want(gridSeen.key, gridSeen.x, gridSeen.y); gridSeen = null; }
   if (ionSeen) { want('ionSpark', ionSeen.x, ionSeen.y); ionSeen = null; }
+  if (polSeen) { want('polarity', polSeen.x, polSeen.y); polSeen = null; }
   warpSeen = null; // WARP JUMP durdurma kartı kaldırıldı (2026-11-09): bilgi bölüm kartında
   for (const B of bolts) if (B.t > 6 && B.t < B.warn - 20) want('bolt', LANE_CENTERS[B.lane], H * 0.3);
   if (currentLevel === 10 && mineHeat[playerLaneNow()] > 0.3) want('heat', player.x, player.y);
@@ -10065,7 +10128,7 @@ function render() {
   if (stormClouds.length) drawStormClouds();
   if (currentZone === 3 && !boss) { const fc = getLevelConfig(); if (!fc || fc.fog !== 0) drawFog(fc && fc.fog ? fc.fog : 0.4); } // boss sırasında sis yok: üs net görünsün // sis düşmanları örter, mermileri değil
   if (radarOn()) { drawNebMines(); drawRadar(); }
-  if (currentLevel === 12 && state !== 'levelcomplete') { drawStorm(); if (orbs.length) drawOrbs(); drawIon(); }
+  if (currentLevel === 12 && state !== 'levelcomplete') { drawStorm(); if (orbs.length) drawOrbs(); drawIon(); drawShipPolarity(); }
   if (currentLevel === 14 && state === 'play' && corrupt.length) drawCorrupt();
   if (currentLevel === 10 && press) drawPress();
   if (currentLevel === 10 && crane && state !== 'levelcomplete') drawCrane(); // sisin üstünde: net kırmızı
