@@ -4135,7 +4135,14 @@ function updateCenter() {
   // 2026-11-24 (kullanıcı: boss'un hareketi az): BOŞLUKTAN DARBE. Çekirdek şarj olur, dış halka bir şeride kilitlenip durur,
   // o şerit kırmızı yanar, sonra enerji boşluktan o şeride boşalır. Bomba atmak için gittiğin boşluk aynı zamanda tehlike.
   if (b.pulseT == null) b.pulseT = 200;
-  if (!b.pulse && --b.pulseT <= 0 && coreGapLane(b.gap1) >= 0) { b.pulse = { lane: Math.round(b.gap1), t: 0, hit: false }; Sound.sfx.laserWarn(); }
+  // 2026-11-29 (kullanıcı: sağdayken ortada darbe, sağda düşman ateşi → kaçış yok): darbe sırasında boss ve gemiler ateş etmez;
+  // havada darbe süresince başka şeride inecek mermi varsa darbe ertelenir
+  if (!b.pulse && --b.pulseT <= 0 && coreGapLane(b.gap1) >= 0) {
+    const pl = Math.round(b.gap1), T = CORE_PULSE_WARN + CORE_PULSE_FIRE + WALL_MARGIN;
+    const busy = eBullets.some(q => q.vy > 0 && nearestLane(q.x) !== pl && q.y < player.y + 40 && (player.y - 40 - q.y) / q.vy < T);
+    if (busy) b.pulseT = 12;
+    else { b.pulse = { lane: pl, t: 0, hit: false }; Sound.sfx.laserWarn(); }
+  }
   if (b.pulse) {
     const P = b.pulse; P.t++;
     b.gap1 += (P.lane - b.gap1) * 0.25; // dış halka kilitlenir
@@ -4150,6 +4157,7 @@ function updateCenter() {
     const e = enemies[enemies.length - 1];
     e.hp = e.maxHp = 2; e.sl = false; e.speed = 2.8;
   }
+  if (b.pulse) { b.fireT = Math.max(b.fireT, 20); b.rowT = Math.max(b.rowT || 0, 30); } // darbe sırasında ateş yok
   if (--b.fireT <= 0) { // çekirdek oyuncunun şeridine ateş eder
     b.fireT = ph === 3 ? 50 : 70;
     const l = playerLaneNow();
@@ -9094,7 +9102,7 @@ function update() {
     if (e.mirror) updateMirror(e);
     // Ateş etme — canShoot false ise hiç ateş etme (süpürme sırasında sayaç durur → bitince toplu ateş olmasın)
     if (!sweepActive) e.fireTimer++;
-    if (e.canShoot && !cloaked && e.fireTimer >= e.fireRate && e.y > 0 && !sweepActive) { // süpürme sırasında ateş yok
+    if (e.canShoot && !cloaked && e.fireTimer >= e.fireRate && e.y > 0 && !sweepActive && !(boss && boss.zone === 3 && boss.pulse)) { // süpürme sırasında ateş yok · L15 darbe sırasında ateş yok
       e.fireTimer = 0;
       const activeLanes = new Set(eBullets.map(b => b.lane));
       const fl = e.mirror ? 2 - e.lane : e.lane; // L17: yansıma ateş eder
