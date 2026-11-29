@@ -4643,6 +4643,15 @@ function titanThrow(lanes) {
   lanes.forEach(l => lasers.push(drill ? { lane: l, t: 0, warn: 30, fire: 60, hit: false, drill: true, y0: boss.y + 60 }
     : { lane: l, t: 0, warn: 32, fire: 30, hit: true, meteor: true, y0: boss.y + 50 }));
 }
+// Bomba taşıyan küçük Titan; 2026-11-24 (kullanıcı): kaçarsa can gider (oyunun kuralı), ama seyrek gelir.
+// 2026-11-29 (kullanıcı: bazen vuramıyorum): Titan'ın şeridinden ve dalış şeridinden gelmez (gövde mermiyi yutuyordu).
+function titanMini(b) {
+  if (enemies.length || Math.random() >= 0.6) return;
+  const lanes = [0, 1, 2].filter(l => l !== b.lane && !(b.tState === 'mark' && l === playerLaneNow()));
+  spawnSlalomScout(lanes[Math.floor(Math.random() * lanes.length)], -40);
+  const e = enemies[enemies.length - 1];
+  e.mini = true; e.hp = e.maxHp = 2; e.sl = false; e.speed = 3.8;
+}
 function updateTitan() {
   const b = boss;
   if (b.dying > 0) {
@@ -4728,11 +4737,6 @@ function updateTitan() {
       if (--b.tT > 0) break;
       if (b.collapse) { b.tState = 'final'; b.tT = 150; break; }
       if (ph >= 2 && (b.cyc = (b.cyc || 0) + 1) % 3 === 0) { startClaw(b); break; } // F2-F3: her üç saldırıdan biri pençe
-      if (!enemies.length && Math.random() < 0.6) { // bomba taşıyan küçük Titan; 2026-11-24 (kullanıcı): kaçarsa can gider (oyunun kuralı), ama seyrek gelir
-        spawnSlalomScout(Math.floor(Math.random() * 3), -40);
-        const e = enemies[enemies.length - 1];
-        e.mini = true; e.hp = e.maxHp = 2; e.sl = false; e.speed = 3.8;
-      }
       if (ph === 1) {
         b.lane = pick([0, 1, 2]); b.tState = 'aim'; b.tT = 26;
         const l = playerLaneNow();
@@ -4741,6 +4745,7 @@ function updateTitan() {
         if (b.dives >= 2) { b.dives = 0; b.tState = 'aim'; b.tT = 26; const l = playerLaneNow(); titanThrow([l, pick([0, 1, 2].filter(n => n !== l))]); }
         else { b.lane = playerLaneNow(); b.tState = 'mark'; b.tT = 22; }
       } else { b.tState = 'rows'; b.tT = 7; b.rowN = 0; }
+      if (ph < 3) titanMini(b); // F3: göçük başlarken gelmez, yol temizlenip çekirdek açılınca gelir
       break;
     case 'aim': home(); if (--b.tT <= 0) { b.tState = 'open'; b.tT = ph === 1 ? 100 : 88; } break;
     case 'open': // çekirdek açıkken de kaya atar: dur vur, sonra kaç
@@ -4779,7 +4784,7 @@ function updateTitan() {
     }
     case 'settle': // demir kayalar mermiyi keser: önce yol temizlensin, sonra çekirdek açılsın
       home();
-      if (!asteroids.some(a => a.amb && a.y < player.y)) { b.tState = 'open'; b.tT = 112; }
+      if (!asteroids.some(a => a.amb && a.y < player.y)) { b.tState = 'open'; b.tT = 112; titanMini(b); }
       break;
   }
 }
