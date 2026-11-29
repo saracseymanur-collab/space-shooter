@@ -921,7 +921,6 @@ document.addEventListener('keydown', e => {
   if (state === 'play') {
     if (e.code === 'Space' && !keyHandled[e.code] && (convoyOn() || photonOn())) { keyHandled[e.code] = true; toggleFire(); }
     if (e.code === 'Space' && !keyHandled[e.code] && currentLevel === 10) { keyHandled[e.code] = true; useTitanBomb(); }
-    if (e.code === 'Space' && !keyHandled[e.code] && currentLevel === 12) { keyHandled[e.code] = true; fireIonBolt(); }
     if (e.code === 'Space' && !keyHandled[e.code] && currentLevel === 15) { keyHandled[e.code] = true; if (boss) useTitanBomb(); else coreDash(); }
     if (e.code === 'ArrowLeft' && !keyHandled[e.code]) {
       keyHandled[e.code] = true;
@@ -1149,7 +1148,6 @@ canvas.addEventListener('click', e => {
     if (mx < 48 && my < HUD_H) { Sound.sfx.click(); state = 'paused'; return; }
     if (convoyOn() || photonOn()) { toggleFire(); return; } // L9 / L19 foton: dokunuş ateşi açar / keser
     if (currentLevel === 10) { useTitanBomb(); return; } // L10: dokunuş bomba atar
-    if (currentLevel === 12) { fireIonBolt(); return; } // L12: iyon şarjı doluysa kendi şimşeğin
     if (currentLevel === 15) { if (boss) useTitanBomb(); else coreDash(); return; } // L15: koridorda atılma, boss'ta bomba
   }
 
@@ -5546,7 +5544,7 @@ function updateIon() {
   ionSparks = ionSparks.filter(p => {
     p.t++; p.y += ION_SPARK_SPD; p.x = LANE_CENTERS[p.lane] + Math.sin(p.t * 0.12 + p.ph) * 12;
     if (!player.dead && Math.abs(p.x - player.x) < ION_PICK && Math.abs(p.y - player.y) < ION_PICK + 8) {
-      if (ionCharge < ION_FULL) { ionCharge++; Sound.sfx.crystal(); if (ionCharge >= ION_FULL) addFloat(W / 2, player.y - 90, 'CHARGED!', '#9fe8ff', true); else addFloat(p.x, p.y - 30, '+ION', '#9fe8ff', false); if (ionCharge >= ION_FULL) { ionReadyT = 0; Sound.sfx.powerup(); } }
+      if (ionCharge < ION_FULL) { ionCharge++; Sound.sfx.crystal(); if (ionCharge >= ION_FULL) addFloat(W / 2, player.y - 90, 'CHARGED!', '#9fe8ff', true); else addFloat(p.x, p.y - 30, '+ION', '#9fe8ff', false); if (ionCharge >= ION_FULL) { ionReadyT = 0; Sound.sfx.powerup(); addFloat(W / 2, player.y - 120, 'LIGHTNING ROD', '#9fe8ff', false); } }
       return false;
     }
     if (!seenIntro.ionSpark && !ionSeen && p.y > H * 0.3) ionSeen = { x: p.x, y: p.y };
@@ -5554,6 +5552,17 @@ function updateIon() {
   });
   if (ionCharge >= ION_FULL) ionReadyT++;
   if (ionBolt && ++ionBolt.t > 24) ionBolt = null;
+}
+// 2026-11-29 (kullanıcı: zincir şimşek saçma, iyon kısmında çok az gemi var): PARATONER. Bar dolunca gemi mavi halelenir;
+// sana çarpan ilk şimşek can götürmez, emilir, bar boşalır ve enerji yakındaki gemilere boşalır. Dokunma gerekmez.
+const ION_ROD_R = 320;
+function ionAbsorb() {
+  ionCharge = 0; player.invuln = Math.max(player.invuln || 0, 30);
+  const targets = enemies.filter(e => !e.runner && e.y > HUD_H - 10 && Math.hypot(e.x - player.x, e.y - player.y) < ION_ROD_R);
+  ionBolt = { t: 0, seed: Math.random() * 99, pts: [[player.x, player.y - 20], ...targets.sort((a, b) => b.y - a.y).map(e => [e.x, e.y])], absorb: true };
+  enemies = enemies.filter(e => { if (!targets.includes(e)) return true; spawnShipDeath(e); return false; });
+  Sound.sfx.shield(); Sound.sfx.laserFire(); stormFlash = Math.max(stormFlash, 10);
+  addFloat(W / 2, player.y - 90, 'ABSORBED!', '#9fe8ff', true);
 }
 function fireIonBolt() {
   if (player.dead) return;
@@ -5577,6 +5586,13 @@ function drawIon() {
     ctx.strokeStyle = `rgba(210,240,255,${0.8 * fl})`; ctx.lineWidth = 1.5;
     for (let k = 0; k < 3; k++) { const a = p.ph + k * 2.1 + frameCount * 0.3; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * 5, p.y + Math.sin(a) * 5); ctx.lineTo(p.x + Math.cos(a + 0.4) * 11, p.y + Math.sin(a + 0.4) * 11); ctx.lineTo(p.x + Math.cos(a - 0.2) * 16, p.y + Math.sin(a - 0.2) * 16); ctx.stroke(); }
   });
+  if (ionCharge >= ION_FULL && !player.dead) { // paratoner hazır: gemi etrafında mavi iyon halesi + çıtırtı
+    const fl = 0.7 + 0.3 * Math.sin(frameCount * 0.25), r = 44 + 4 * Math.sin(frameCount * 0.15);
+    const g = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, r); g.addColorStop(0, 'rgba(120,210,255,0)'); g.addColorStop(0.7, `rgba(120,210,255,${0.25 * fl})`); g.addColorStop(1, 'rgba(120,210,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(player.x, player.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(210,240,255,${0.7 * fl})`; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 4; k++) { const a = frameCount * 0.07 + k * 1.57; ctx.beginPath(); ctx.moveTo(player.x + Math.cos(a) * 30, player.y + Math.sin(a) * 30); ctx.lineTo(player.x + Math.cos(a + 0.25) * 38, player.y + Math.sin(a + 0.25) * 38); ctx.lineTo(player.x + Math.cos(a + 0.1) * 46, player.y + Math.sin(a + 0.1) * 46); ctx.stroke(); }
+  }
   if (ionBolt) { // zincirleme şimşek: gemiden her hedefe sırayla atlar
     const k = 1 - ionBolt.t / 24, pts = ionBolt.pts;
     let s2 = ionBolt.seed + Math.floor(frameCount / 2) * 5.1; const rnd = () => { s2 = (s2 * 9301 + 49297) % 233280; return s2 / 233280; };
@@ -5585,7 +5601,8 @@ function drawIon() {
       ctx.strokeStyle = `rgba(140,210,255,${0.6 * k})`; ctx.lineWidth = 10; strokePts(P);
       ctx.strokeStyle = `rgba(240,252,255,${k})`; ctx.lineWidth = 3; strokePts(P); }
     pts.forEach(([x, y]) => { const g = ctx.createRadialGradient(x, y, 2, x, y, 40); g.addColorStop(0, `rgba(230,250,255,${k})`); g.addColorStop(1, 'rgba(100,170,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 40, 0, Math.PI * 2); ctx.fill(); });
-    if (pts.length === 1) { const P = boltPath(player.x, HUD_H, player.y - 30, ionBolt.seed); ctx.strokeStyle = `rgba(240,252,255,${k})`; ctx.lineWidth = 3; strokePts(P.pts); } // hedef yoksa yukarı boşalır
+    if (pts.length === 1 && !ionBolt.absorb) { const P = boltPath(player.x, HUD_H, player.y - 30, ionBolt.seed); ctx.strokeStyle = `rgba(240,252,255,${k})`; ctx.lineWidth = 3; strokePts(P.pts); } // hedef yoksa yukarı boşalır
+    if (ionBolt.absorb) { const rr = 30 + 90 * (1 - k); ctx.strokeStyle = `rgba(200,240,255,${k})`; ctx.lineWidth = 4 * k + 1; ctx.beginPath(); ctx.arc(player.x, player.y, rr, 0, Math.PI * 2); ctx.stroke(); } // emme halkası
   }
   ctx.restore();
   if (state === 'play' && !briefing) { // şarj barı (üstte)
@@ -5597,7 +5614,7 @@ function drawIon() {
       ctx.fillStyle = on ? (full ? `rgba(${120 + 100 * (0.5 + 0.5 * Math.sin(frameCount * 0.4)) | 0},235,255,1)` : '#4fc3ff') : 'rgba(80,110,160,0.35)'; ctx.fillRect(sx, by, sw, 8);
     }
     ctx.fillStyle = full ? '#e6faff' : 'rgba(160,220,255,0.75)'; ctx.textBaseline = 'middle';
-    drawSpaced(full ? (Math.floor(frameCount / 12) % 2 ? 'TAP TO STRIKE' : 'ION CHARGED') : 'ION CHARGE', W / 2, by + 20, 10, 700, UI_FONT, 2);
+    drawSpaced(full ? 'LIGHTNING ROD READY' : 'ION CHARGE', W / 2, by + 20, 10, 700, UI_FONT, 2);
     ctx.restore();
   }
 }
@@ -5682,7 +5699,9 @@ function tickBolts() {
       });
     }
     if (B.t >= B.warn && B.t < B.warn + B.fire && !B.hit && !player.dead && !(player.invuln > 0) && Math.abs(player.x - LANE_CENTERS[B.lane]) < LANE_W * 0.42) {
-      B.hit = true; damagePlayer('Struck by lightning!');
+      B.hit = true;
+      if (currentLevel === 12 && ionCharge >= ION_FULL) ionAbsorb(); // paratoner: şimşeği emer
+      else damagePlayer('Struck by lightning!');
     }
     return B.t < B.warn + B.fire;
   });
@@ -7380,7 +7399,7 @@ const LEVEL_BRIEFS = [
   { title: 'HOLD FIRE',       vis: 'holdfire',  line: 'The pods carry prisoners, forced to work in their mines. Save them!', tips: ['Tap anywhere on the screen to hold fire, tap again to shoot.', 'Hit the ships, but a pod hit costs a life.', 'Red charges blow up the whole screen. Never touch or shoot them!', 'Every 4 pods you save earn a reward.'] },
   { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: ['Walls split the tunnels. Cross only where the wall opens.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula blinds your sensors. Ships and mines stay hidden.', tips: ['Each radar ping shows them for a moment.'] },
-  { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Collect the ion sparks it leaves behind, then tap to strike back.'] },
+  { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Collect the ion sparks it leaves behind. A full charge absorbs one strike.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
   { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap anywhere to dash through a gate while the beam is off.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
@@ -8079,7 +8098,7 @@ const FIRST_SEEN = {
   rift_fast: { title: 'TIME SPEEDS UP', text: 'When this rift reaches you, everything speeds up. Your ship too.' },
   rift_flip: { title: 'SPACE FLIPS',    text: 'When this rift reaches you, the whole field turns upside down. Swipe the way you see it.' },
   rift_flipfast: { title: 'FLIP + SPEED', text: 'Upside down and faster at the same time. Hold on!' },
-  ionSpark:  { title: 'ION SPARKS',     text: 'Lightning leaves ion sparks behind. Fly into them to charge up. When the bar is full, tap to unleash a chain lightning on every ship!' },
+  ionSpark:  { title: 'ION SPARKS',     text: 'Lightning leaves ion sparks behind. Fly into them to charge up. When the bar is full, your ship absorbs the next lightning strike!' },
   gridGap:   { title: 'LASER GRID',     text: 'The laser has one gap. Be in that lane when it reaches you. Some gaps slide sideways, so be quick!' },
   gridBeam:  { title: 'SECURITY LASER', text: 'A lane flashes, then a laser fills it from top to bottom. Get out of that lane!' },
   gate:      { title: 'LASER GATE',     text: 'Tap anywhere to dash forward. Dash through while the beam is off, before it reaches you!' },
