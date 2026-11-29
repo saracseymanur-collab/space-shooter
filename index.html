@@ -2853,8 +2853,9 @@ function drawGates() {
 // beam: bir şerit yanıp söner, sonra tepeden aşağı lazerle dolar; yan şeride kaç. 2: iki şerit birden.
 // fast: kapalı anı kısa, hızlı inen tam kapı (atılmayla geç). combo: hızlı kapı + o sırada bir şeritte dikey lazer.
 const GRID_WAVES = [
-  { spd: 3.1, space: 250, beamWarn: 46, beamFire: 40, mix: { gap: 3, move: 1, beam: 2, fast: 2, combo: 1 } },
-  { spd: 3.6, space: 215, beamWarn: 40, beamFire: 40, mix: { gap: 1, move: 3, beam: 2, beam2: 1, fast: 2, combo: 2 } },
+  // 2026-11-29 (kullanıcı: zor olmuş, dikeyleri kaldıralım): dikey şerit lazeri (beam, beam2) ve kapı + dikey (combo) çıkarıldı; kodu duruyor
+  { spd: 3.1, space: 250, beamWarn: 46, beamFire: 40, mix: { gap: 3, move: 1, fast: 2 } },
+  { spd: 3.6, space: 215, beamWarn: 40, beamFire: 40, mix: { gap: 1, move: 3, fast: 3 } },
 ];
 let gridBeams = [], gridT = 0, gridSeen = null, gridLast = '';
 function gridPick(mix) {
