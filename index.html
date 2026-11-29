@@ -4742,8 +4742,9 @@ function drawTitanIntro(b) { // karanlık + dökülen taşlar + ışıklar (draw
 }
 // 2026-11-24 (kullanıcı): Titan kayalarla sırayla matkap başı da fırlatır: şeritte uyarı → dönen matkap ucu hızla iner, vurulamaz, kaçılır
 const TITAN_DRILL_SPD = 18;
+const TITAN_THROW_DRILL = false; // 2026-11-29 (kullanıcı: kaya ile matkap başının farkı anlaşılmıyor): sadece kaya; true yazınca geri gelir
 function titanThrow(lanes) {
-  const drill = boss && (boss.throwN = (boss.throwN || 0) + 1) % 2 === 0;
+  const drill = TITAN_THROW_DRILL && boss && (boss.throwN = (boss.throwN || 0) + 1) % 2 === 0;
   lanes.forEach(l => lasers.push(drill ? { lane: l, t: 0, warn: 30, fire: 60, hit: false, drill: true, y0: boss.y + 60 }
     : { lane: l, t: 0, warn: 32, fire: 30, hit: true, meteor: true, y0: boss.y + 50 }));
 }
