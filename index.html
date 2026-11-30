@@ -7059,16 +7059,16 @@ const STORY_LINE_H = 30;
 // --- Draw: Zone Transition ---
 const ZONE_COLORS = ['', '#4af', '#ffaa55', '#d58cff', '#ff7a4a'];
 // 2026-11-24 (kullanıcı): sektör geçişlerine girişteki gibi tam ekran görsel (852×1846, alt kısım koyu); null: görsel yok (yıldızlı zemin)
-const ZONE_TRANS_IMG_FILES = ['trans-1-2-v1', 'trans-2-3-v1', 'trans-3-4-v1']; // 1→2, 2→3, 3→4
+const ZONE_TRANS_IMG_FILES = ['trans-1-2-v1', 'trans-2-3-v2', 'trans-3-4-v1']; // 2026-11-30: 2→3 yeni tarz, amblem görselin içinde (eski trans-2-3-v1 kullanılmıyor) // 1→2, 2→3, 3→4
 const ZONE_TRANS_IMGS = ZONE_TRANS_IMG_FILES.map(f => { if (!f) return null; const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return im; });
 function drawZoneTransition() {
   ctx.fillStyle = '#000008';
   ctx.fillRect(0, 0, W, H);
   drawStars();
   const tImg = ZONE_TRANS_IMGS[zoneTransIdx], emblemPage = zoneTransIdx === 1 && zoneTransPage === 0;
-  const hasImg = !emblemPage && tImg && tImg.complete && tImg.naturalWidth > 0; // amblem sayfası görselsiz kalır (amblem görünsün)
+  const hasImg = tImg && tImg.complete && tImg.naturalWidth > 0; // 2026-11-30: 2→3 görselinde amblem var, iki sayfada da görsel
   // 2026-11-24 (kullanıcı: görseli iki kez gördüm): aynı geçişin sonraki sayfasında görsel ve başlık yerinde kalır, sadece metin değişir
-  const carry = zoneTransPage > 0 && !(zoneTransIdx === 1 && zoneTransPage === 1);
+  const carry = zoneTransPage > 0;
   if (hasImg) { ctx.globalAlpha = carry ? 1 : zoneTransAlpha; ctx.drawImage(tImg, 0, 0, W, H); ctx.globalAlpha = 1; }
 
   const nextZone = zoneTransIdx + 2;
@@ -7104,7 +7104,7 @@ function drawZoneTransition() {
   ctx.globalAlpha = a;
   ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
   drawWrapped(zoneMsg(), W / 2, cy, W - 80, lineH);
-  if (emblemPage) { // Astra amblemi (ilk sayfada). 2026-11-30 (kullanıcı): "...see you among the stars." burada kalktı (sektör 2'de ağabeyle bağı yok; ilk kez L14'te)
+  if (emblemPage && !hasImg) { // Astra amblemi (görsel yüklenemezse) (ilk sayfada). 2026-11-30 (kullanıcı): "...see you among the stars." burada kalktı (sektör 2'de ağabeyle bağı yok; ilk kez L14'te)
     drawAstraEmblem(W / 2, bot + 96, 44, a);
   }
 
