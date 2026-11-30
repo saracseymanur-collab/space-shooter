@@ -3368,11 +3368,11 @@ function drawMirrors() {
 const RING_WAVES = [ // every: sıra aralığı · spd: iniş · travel: boşluğun yol boyunca kaydığı şerit sayısı · dbl: ardından ikinci sıra
   // 2026-11-30: bekçi gemi (guard) ve geri dönen boşluk (rev) kullanıcı tarafından beğenilmedi, 0 (kod duruyor).
   // band: kalın halka (tünel) gelme oranı · segs: tünelde boşluğun durduğu şerit sayısı · seg: her şeritte kalınan boy (px)
-  { every: 230, spd: 3.2, travel: [1, 2],     dbl: 0,    guard: 0, rev: 0, band: 0,    segs: [2, 2], seg: [150, 180], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // tanıdık
-  { every: 210, spd: 3.3, travel: [1.5, 2.5], dbl: 0,    guard: 0, rev: 0, band: 0.5,  segs: [2, 3], seg: [140, 170], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tüneller
-  { every: 170, spd: 3.4, travel: [2, 3],     dbl: 0.2,  guard: 0, rev: 0, band: 0.45, segs: [3, 4], seg: [120, 150], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık sıra + tünel
-  { every: 200, spd: 3.3, travel: [2, 3],     dbl: 0,    guard: 0, rev: 0, band: 0.7,  segs: [3, 4], seg: [110, 140], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes: çoğu tünel
-  { every: 160, spd: 3.6, travel: [2.5, 3.5], dbl: 0.25, guard: 0, rev: 0, band: 0.55, segs: [4, 5], seg: [95, 125],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // uzun, kıvrımlı tüneller
+  { every: 230, spd: 3.2, travel: [1, 2],     dbl: 0,    guard: 0, rev: 0, band: 0,    segs: [2, 2], seg: [125, 150], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // tanıdık
+  { every: 210, spd: 3.3, travel: [1.5, 2.5], dbl: 0,    guard: 0, rev: 0, band: 0.5,  segs: [3, 3], seg: [115, 135], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tüneller
+  { every: 170, spd: 3.4, travel: [2, 3],     dbl: 0.2,  guard: 0, rev: 0, band: 0.45, segs: [3, 4], seg: [100, 120], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık sıra + tünel
+  { every: 200, spd: 3.3, travel: [2, 3],     dbl: 0,    guard: 0, rev: 0, band: 0.7,  segs: [4, 5], seg: [95, 115], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes: çoğu tünel
+  { every: 160, spd: 3.6, travel: [2.5, 3.5], dbl: 0.25, guard: 0, rev: 0, band: 0.55, segs: [5, 6], seg: [82, 102],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // uzun, kıvrımlı tüneller
 ];
 const RING_H = 44, LANE_SP = LANE_CENTERS[1] - LANE_CENTERS[0];
 let ringRows = [], ringT = 0, ringSeen = null;
@@ -3400,7 +3400,7 @@ const ringDir = r => r.tr != null && r.t >= r.tr ? -Math.sign(r.v) : Math.sign(r
 const guardAlive = r => r.guard && r.guard.hp > 0 && enemies.includes(r.guard);
 // --- L18 kalın halka / tünel (2026-11-30, kullanıcı seçti): dikeyde uzun enkaz bandı; boşluk içinde tünel gibi şerit şerit kıvrılır.
 // İçindeyken tünelin şeridinde kalmalısın; kıvrımın tamamı önden görünür. Bant ekrandayken yeni gemi doğmaz, gemiler ateş etmez.
-const BAND_TR = 70, BAND_HW = 0.36; // şerit değişiminin boyu (px) · tünelin yarı genişliği (şerit aralığı cinsinden)
+const BAND_TR = 58, BAND_HW = 0.36; // şerit değişiminin boyu (px) · tünelin yarı genişliği (şerit aralığı cinsinden)
 function spawnRingBand(R, y) {
   const n = R.segs[0] + Math.floor(Math.random() * (R.segs[1] - R.segs[0] + 1));
   let lane = Math.floor(Math.random() * 3); const segs = [];
@@ -3408,7 +3408,7 @@ function spawnRingBand(R, y) {
     if (i > 0) { const o = [0, 1, 2].filter(l => Math.abs(l - lane) === 1); lane = o[Math.floor(Math.random() * o.length)]; }
     segs.push({ lane, len: R.seg[0] + Math.random() * (R.seg[1] - R.seg[0]) });
   }
-  const len = segs.reduce((a, g) => a + g.len, 0), band = { y, band: true, segs, len, spd: R.spd, t: 0, hitOnce: false, chunks: [] };
+  const len = segs.reduce((a, g) => a + g.len, 0), band = { y, band: true, segs, len, spd: R.spd + 0.25, t: 0, hitOnce: false, chunks: [] };
   for (let d = 10; d < len - 6; d += 26 + Math.random() * 8) for (let u = -0.42; u < 2.5; u += 0.2 + Math.random() * 0.06) {
     const cu = bandU(band, d); if (Math.abs(u - cu) < BAND_HW + 0.12) continue;
     band.chunks.push({ u, d, cls: ROCK_CLASSES[Math.floor(Math.random() * 3)], idx: Math.floor(Math.random() * 3), sz: 30 + Math.random() * 16, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.04 });
@@ -3472,11 +3472,9 @@ function drawRingBand(r) {
   ctx.fillStyle = lg; ctx.fillRect(0, top - 30, W, r.len + 60);
   // tünel: aydınlık yol
   ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(255,220,255,0.12)'; ctx.lineWidth = LANE_SP * BAND_HW * 2;
+  ctx.strokeStyle = 'rgba(255,220,255,0.07)'; ctx.lineWidth = LANE_SP * BAND_HW * 2;
   ctx.beginPath(); for (let d = 0; d <= r.len; d += 8) { const x = LANE_CENTERS[0] + bandU(r, d) * LANE_SP, y = r.y - d; d ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-  ctx.strokeStyle = 'rgba(235,205,255,0.35)'; ctx.lineWidth = 2; ctx.setLineDash([6, 10]); ctx.lineDashOffset = -frameCount;
-  ctx.beginPath(); for (let d = 0; d <= r.len; d += 8) { const x = LANE_CENTERS[0] + bandU(r, d) * LANE_SP, y = r.y - d; d ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-  ctx.setLineDash([]); ctx.globalCompositeOperation = 'source-over';
+  ctx.globalCompositeOperation = 'source-over';
   r.chunks.forEach(c => {
     const y = r.y - c.d; if (y < -40 || y > H + 40) return;
     const x = LANE_CENTERS[0] + c.u * LANE_SP, spr = getRockSprite(c.cls, c.idx, ROCK_TINTS.debris);
