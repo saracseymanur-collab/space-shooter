@@ -463,6 +463,8 @@ Bu cümle oyunda birkaç kez görünür ancak anlamı finalden önce açıklanma
 
 ## CLUE 1 — ASTEROID BELT
 
+> **KALDIRILDI (2026-11-30, kullanıcı):** sektör 2'de ağabeyle hiçbir bağ yok, cümle burada sebepsiz duruyordu. 2→3 geçişinde artık sadece Astra amblemi var; cümle ilk kez L14'te (komuta merkezi verisi) görülür. Aşağıdaki metin tarihçe.
+
 Rock Titan'ın enkazındaki eski Astra kayıtlarından birinde bozulmuş kişisel bir ses veya metin mesajının son kısmı bulunur.
 
 "...see you among the stars."

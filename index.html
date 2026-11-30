@@ -7104,12 +7104,8 @@ function drawZoneTransition() {
   ctx.globalAlpha = a;
   ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
   drawWrapped(zoneMsg(), W / 2, cy, W - 80, lineH);
-  if (emblemPage) { // Astra amblemi + bozuk kayıttan son cümle (ilk sayfada)
-    drawAstraEmblem(W / 2, bot + 122, 44, a);
-    ctx.globalAlpha = a * 0.85; ctx.fillStyle = '#a8dcff';
-    ctx.font = 'italic ' + STORY_FONT;
-    ctx.textAlign = 'center'; ctx.fillText('...see you among the stars.', W / 2, bot + 44);
-    ctx.font = STORY_FONT; ctx.fillStyle = '#fff'; ctx.globalAlpha = a;
+  if (emblemPage) { // Astra amblemi (ilk sayfada). 2026-11-30 (kullanıcı): "...see you among the stars." burada kalktı (sektör 2'de ağabeyle bağı yok; ilk kez L14'te)
+    drawAstraEmblem(W / 2, bot + 96, 44, a);
   }
 
   if (zoneTransPhase === 'show') {
