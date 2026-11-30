@@ -778,7 +778,7 @@ function baseLevelConfig() {
         interval: S.interval, doubleChance: S.dblE,
         speed: () => S.espd + Math.random() * 0.4,
         hp: () => { const r = Math.random(); return r < S.hp3 ? 3 : r < S.hp3 + S.hp2 ? 2 : 1; },
-        canShoot: false, zigzag: false, fog: 0.2, hs: S, // düğümü beklerken o şeride inen mermiden kaçılamıyordu: gemiler ateş etmez
+        canShoot: true, fireMul: 1.2, zigzag: false, fog: 0.2, hs: S, // 2026-11-30: gemiler yine ateş eder; düğümün varış anında o şeride mermi inmez (pushShot)
       }; }
       if (L14_TRY === 'bounce') { const S = SIG_WAVES[lw - 1]; return { // SIGNAL BOUNCE
         interval: S.interval, doubleChance: S.dblE,
@@ -2251,6 +2251,11 @@ function pushShot(b) {
     const t = (player.y - b.y) / b.vy, d = 40 / b.vy;
     const lane = nearestLane(b.x + (b.vx || 0) * Math.max(0, t));
     if (Math.abs(b.x + (b.vx || 0) * t - LANE_CENTERS[lane]) < 30 && wouldWall(lane, t - d, t + d)) return false;
+    if (hsOn() && hsSeqs.some(q => !q.broken && !q.done && q.nodes.some((nd, i) => { // L14: düğümü beklediğin şeride mermi inmez (önceki düğümden bu düğümün varışına kadar)
+      if (nd.hit || nd.lane !== lane) return false;
+      const ta = (player.y - nd.y) / q.spd, ts = i > 0 ? (player.y - q.nodes[i - 1].y) / q.spd : ta - HS_HOLD;
+      return t + d > ts - 10 && t - d < ta + HS_SHOT_PAD;
+    }))) return false;
   }
   eBullets.push(b);
   return true;
@@ -6192,13 +6197,14 @@ function updateBounce(S, ending) {
 // ===== L14 DATA HANDSHAKE (2026-11-29, ChatGPT'nin seçtiği; kullanıcı: Signal Bounce ile sırayla deneyip karşılaştıracak) =====
 // Numaralı sinyal düğümleri sırayla iner; her düğüm geminin hizasına geldiğinde onun şeridinde olmalısın. Dizi tamamlanınca LINK, bir düğüm kaçarsa dizi bozulur (can gitmez).
 const HS_WAVES = [ // n: düğüm sayısı · sp: düğümler arası kare · jump: iki şerit atlama olasılığı · gap: diziler arası kare · bias: düşmanın sıradaki düğümün şeridinde doğma olasılığı
-  { n: [2, 2], sp: 70, jump: 0,    gap: 90, spd: 3.2, bias: 0.35,  interval: 72, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 },
-  { n: [3, 3], sp: 60, jump: 0.15, gap: 80, spd: 3.4, bias: 0.4, interval: 62, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
-  { n: [3, 4], sp: 52, jump: 0.3,  gap: 70, spd: 3.5, bias: 0.4,  interval: 56, dblE: 0.15, hp2: 0.4,  hp3: 0.1,  espd: 3.1 },
-  { n: [2, 3], sp: 64, jump: 0.1,  gap: 110, spd: 3.3, bias: 0.4, interval: 88, dblE: 0.05, hp2: 0.3, hp3: 0.05, espd: 2.8, priority: true }, // nefes + sonda altın öncelikli uzun dizi
-  { n: [4, 4], sp: 44, jump: 0.4,  gap: 64, spd: 3.8, bias: 0.45, interval: 52, dblE: 0.18, hp2: 0.4,  hp3: 0.15, espd: 3.2 },
+  { n: [2, 3], sp: 60, jump: 0.15, gap: 75, spd: 3.3, bias: 0.35, interval: 72, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 }, // 2026-11-30: sık düğüm, daha çok atlama, kısa dizi arası
+  { n: [3, 3], sp: 52, jump: 0.3,  gap: 65, spd: 3.5, bias: 0.4,  interval: 62, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
+  { n: [3, 4], sp: 46, jump: 0.4,  gap: 58, spd: 3.6, bias: 0.4,  interval: 56, dblE: 0.15, hp2: 0.4,  hp3: 0.1,  espd: 3.1 },
+  { n: [2, 3], sp: 56, jump: 0.25, gap: 90, spd: 3.4, bias: 0.4,  interval: 88, dblE: 0.05, hp2: 0.3,  hp3: 0.05, espd: 2.8, priority: true }, // nefes + sonda altın öncelikli uzun dizi
+  { n: [4, 4], sp: 40, jump: 0.5,  gap: 52, spd: 3.9, bias: 0.45, interval: 52, dblE: 0.18, hp2: 0.4,  hp3: 0.15, espd: 3.2 },
 ];
-const HS_NEED = 10; // %100 için gereken dizi (öncelikli dizi 2 sayılır)
+const HS_SHOT_PAD = 20, HS_HOLD = 75; // düğüm şeridinde mermisiz pencere: önceki düğümden (ilk düğümde varıştan HS_HOLD önce) varıştan HS_SHOT_PAD sonrasına
+const HS_NEED = 12; // %100 için gereken dizi (öncelikli dizi 2 sayılır) · 2026-11-30: diziler sıklaştı, 10 → 12
 let hsSeqs = [], hsT = 0, hsDone = 0, hsFx = [], hsPri = 0;
 const hsOn = () => currentLevel === 14 && L14_TRY === 'handshake';
 function hsNextLane() { // sıradaki karşılanacak düğümün şeridi (düşman da oraya doğsun)
