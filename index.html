@@ -4664,7 +4664,7 @@ function galTryStep(d) { // laneStep'ten: duvar kapalıysa geçilmez
 }
 // 2026-11-30 (kullanıcı: bazı gemiler hiç vuramayacağım yerde; bombaları alamıyorum): gemi doğmadan, galeri duvarlarının
 // yarıkları ve göçük kayaları ileri simüle edilir; şimdiki şeridinden o gemiye zamanında ulaşıp önü açıkken vurabiliyorsan doğar.
-// Yeni göçük de ekrandaki bir gemiyi ulaşılmaz yapacaksa gelmez. Düşen bombalar galeride gemiye doğru süzülür.
+// Yeni göçük de ekrandaki bir gemiyi ulaşılmaz yapacaksa gelmez.
 let GAL_FAIR = true;
 function galShipOk(lane, y0, hp, extra) {
   const spd = galSpd, T = (player.y - 50 - y0) / spd, need = hp * 11 + 14;
@@ -4761,7 +4761,31 @@ function drawGallery() {
         ctx.beginPath(); ctx.ellipse(cx + ((k * 7) % 9) - 4, yy, 3 + (k % 3), 2.2, k, 0, Math.PI * 2); ctx.fill();
       }
     });
-    // 2026-11-30 (kullanıcı): yarıklarda lamba / ışık bandı / ok yok; geçit duvardaki boşluktan görülür
+    // yarıklar: iki ucunda lamba; yarık geminin hizasındaysa yeşil (geçebilirsin), değilse turuncu
+    galOps.filter(o => o.w === w).forEach(o => {
+      const a = o.y - o.len / 2, b = o.y + o.len / 2;
+      if (b < -10 || a > H + 10) return;
+      const here = player.y > a + 6 && player.y < b - 6;
+      const near = !here && b > player.y - 260 && a < player.y;
+      const col = here ? '120,255,160' : '255,170,80';
+      const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.25);
+      if (here || near) { // yarığın içinde hafif ışık bandı
+        const bg = ctx.createLinearGradient(cx - 22, 0, cx + 22, 0);
+        bg.addColorStop(0, `rgba(${col},0)`); bg.addColorStop(0.5, `rgba(${col},${here ? 0.32 : 0.12 * pulse})`); bg.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = bg; ctx.fillRect(cx - 22, a, 44, b - a);
+      }
+      [a, b].forEach(yy => {
+        const r = ctx.createRadialGradient(cx, yy, 1, cx, yy, 16);
+        r.addColorStop(0, `rgba(${col},${here ? 1 : 0.85})`); r.addColorStop(0.35, `rgba(${col},0.45)`); r.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = r; ctx.fillRect(cx - 16, yy - 16, 32, 32);
+        ctx.fillStyle = '#2a2420'; ctx.fillRect(cx - GAL_WW / 2 - 2, yy - 2, GAL_WW + 4, 4); // metal kiriş
+        ctx.fillStyle = `rgba(${col},1)`; ctx.beginPath(); ctx.arc(cx, yy, 2.6, 0, Math.PI * 2); ctx.fill();
+      });
+      if (here) { // ↔ geçiş okları
+        ctx.strokeStyle = `rgba(${col},${0.7 + 0.3 * pulse})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(cx + s * 4, player.y - 6); ctx.lineTo(cx + s * 10, player.y); ctx.lineTo(cx + s * 4, player.y + 6); ctx.stroke(); });
+      }
+    });
   });
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
   galSparks.forEach(p => { ctx.fillStyle = `rgba(255,${150 + 80 * p.life | 0},80,${p.life})`; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); });
@@ -5317,7 +5341,6 @@ function useTitanBomb() {
 function updateTitanBombs() {
   bombDrops = bombDrops.filter(d => {
     d.y += 3;
-    if (GAL_FAIR && currentLevel === 10 && galOn > 0.3 && !boss && d.y > HUD_H) { const dx = player.x - d.x; d.x += Math.max(-4, Math.min(4, dx * 0.08)); } // galeride bomba sana süzülür (duvar arkasında kalmasın)
     if (d.y > H + 30) return false;
     if (!player.dead && Math.abs(d.x - player.x) < 44 && Math.abs(d.y - player.y) < 46) {
       Sound.sfx.powerup();
