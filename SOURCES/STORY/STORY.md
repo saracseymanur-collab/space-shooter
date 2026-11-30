@@ -371,7 +371,7 @@ Oyuncu boss'u yendikten sonra enkazında Astra kolonisine ait eski bir sembol ke
 
 The Rock Titan falls.
 
-Inside its wreckage, you find an ancient emblem.
+Inside its wreckage, you find a faded emblem.
 
 It belongs to Astra's lost colony.
 
