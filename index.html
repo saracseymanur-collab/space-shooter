@@ -3340,10 +3340,11 @@ function drawCurrent() { // sarmal akıntı çizgileri + dönmeden önce kenarda
 }
 function drawMirrors() {
   // ayna ekseni: ortada ince parıldayan dikey çizgi
+  if (L17_MODE !== 'hop') { // hop'ta ayna ekseni yok (kullanıcı: ortadaki çizgi eskiden kalma)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const ag = ctx.createLinearGradient(W / 2 - 6, 0, W / 2 + 6, 0);
   ag.addColorStop(0, 'rgba(90,235,255,0)'); ag.addColorStop(0.5, `rgba(90,235,255,${0.08 + 0.04 * Math.sin(frameCount * 0.05)})`); ag.addColorStop(1, 'rgba(90,235,255,0)');
-  ctx.fillStyle = ag; ctx.fillRect(W / 2 - 6, HUD_H, 12, H - HUD_H); ctx.restore();
+  ctx.fillStyle = ag; ctx.fillRect(W / 2 - 6, HUD_H, 12, H - HUD_H); ctx.restore(); }
   enemies.forEach(e => {
     if (!e.mirror || e.hp <= 0 || e.y < -60) return;
     const sz = ENEMY_SIZES[e.maxHp] ?? { w: 80, h: 60 }, spr = getMirrorSprite(enemyImgs[e.maxHp], e.maxHp);
