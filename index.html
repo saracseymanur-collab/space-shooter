@@ -3365,11 +3365,12 @@ function drawMirrors() {
 // Üç şeridi kaplayan enkaz sırası iner, tek boşluğu sıra inerken yana kayar (halka döner, kenardan taşan karşıdan girer).
 // Boşluk sana ulaştığında tam bir şeridin hizasında olur (geri hesaplanır). Enkaz vurulamaz (mermi içinden geçer); değersen can gider.
 const RING_WAVES = [ // every: sıra aralığı · spd: iniş · travel: boşluğun yol boyunca kaydığı şerit sayısı · dbl: ardından ikinci sıra
-  { every: 230, spd: 3.2, travel: [1, 2],     dbl: 0,    interval: 92, dbl2: 0.15, hp2: 0.4, hp3: 0.1 },
-  { every: 210, spd: 3.4, travel: [1.5, 2.5], dbl: 0,    interval: 86, dbl2: 0.2,  hp2: 0.4, hp3: 0.1 },
-  { every: 200, spd: 3.5, travel: [2, 3],     dbl: 0.2,  interval: 86, dbl2: 0.2,  hp2: 0.4, hp3: 0.15 },
-  { every: 240, spd: 3.4, travel: [2, 3.5],   dbl: 0.5,  interval: 96, dbl2: 0.15, hp2: 0.4, hp3: 0.1 }, // nefes + arka arkaya sıra
-  { every: 180, spd: 3.7, travel: [2.5, 4],   dbl: 0.35, interval: 80, dbl2: 0.25, hp2: 0.45, hp3: 0.15 },
+  // 2026-11-30 (kullanıcı: zor değil, geliştirilsin): guard: boşluğa bekçi gemi oturma oranı · rev: boşluğun yolda geri dönme oranı
+  { every: 230, spd: 3.2, travel: [1, 2],     dbl: 0,    guard: 0,    rev: 0,    interval: 92, dbl2: 0.15, hp2: 0.4, hp3: 0.1 },  // tanıdık
+  { every: 210, spd: 3.4, travel: [1.5, 2.5], dbl: 0,    guard: 0.6,  rev: 0,    interval: 92, dbl2: 0.15, hp2: 0.4, hp3: 0.1 },  // bekçi gemi
+  { every: 150, spd: 3.5, travel: [2, 3],     dbl: 0.25, guard: 0.25, rev: 0,    interval: 96, dbl2: 0.15, hp2: 0.4, hp3: 0.1 },  // sık sıralar
+  { every: 200, spd: 3.4, travel: [2, 3],     dbl: 0.2,  guard: 0.2,  rev: 0.65, interval: 100, dbl2: 0.1, hp2: 0.4, hp3: 0.1 }, // geri dönen boşluk
+  { every: 155, spd: 3.7, travel: [2.5, 3.5], dbl: 0.3,  guard: 0.4,  rev: 0.45, interval: 84, dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // hepsi
 ];
 const RING_H = 44, LANE_SP = LANE_CENTERS[1] - LANE_CENTERS[0];
 let ringRows = [], ringT = 0, ringSeen = null;
@@ -3379,9 +3380,22 @@ function spawnRingRow(R, y) {
   const travel = R.travel[0] + Math.random() * (R.travel[1] - R.travel[0]), v = dir * travel / T;
   const chunks = []; // halka üzerindeki parçalar (boşluk halka koordinatı 0'da)
   for (let u = 0.64; u < 2.37; u += 0.12 + Math.random() * 0.05) chunks.push({ u, cls: ROCK_CLASSES[Math.floor(Math.random() * 3)], idx: Math.floor(Math.random() * 3), sz: 34 + Math.random() * 16, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.05, dy: (Math.random() - 0.5) * 22 });
-  ringRows.push({ y, g0: end - v * T, v, end, spd: R.spd, t: 0, chunks, hit: false });
+  const row = { y, g0: end - v * T, v, end, spd: R.spd, t: 0, chunks, hit: false, tr: null, guard: null };
+  if (Math.random() < (R.rev || 0)) { row.tr = Math.round(T * (0.42 + Math.random() * 0.16)); row.g0 = end - v * (2 * row.tr - T); } // yolda geri döner, yine tam şerit hizasında varır
+  if (Math.random() < (R.guard || 0)) { // boşluğa bekçi gemi: vurmadan geçemezsin
+    const hp = Math.random() < 0.35 ? 3 : 2, x = LANE_CENTERS[0] + ringGapAt(row, 0) * LANE_SP;
+    const e = { lane: nearestLane(x), x, y, w: 38, h: 44, hp, maxHp: hp, speed: 0, flash: 0, fireTimer: 0, fireRate: 999, canShoot: false,
+      zigzag: false, zigzagPhase: 0, phantom: false, cloakCfg: { vis: 90, inv: 40 }, cloakT: 0, alpha: 1, shiftAt: null, shiftTo: nearestLane(x), curveShots: false, shift2: 0,
+      ringGuard: row, free: true };
+    row.guard = e; enemies.push(e);
+  }
+  ringRows.push(row);
 }
-function ringGap(r) { return ringWrap(r.g0 + r.v * r.t); }
+const RING_REV_WARN = 40; // boşluk geri dönmeden önce oklar yanıp söner
+function ringGapAt(r, t) { return ringWrap(r.tr == null || t < r.tr ? r.g0 + r.v * t : r.g0 + r.v * r.tr - r.v * (t - r.tr)); }
+function ringGap(r) { return ringGapAt(r, r.t); }
+const ringDir = r => r.tr != null && r.t >= r.tr ? -Math.sign(r.v) : Math.sign(r.v);
+const guardAlive = r => r.guard && r.guard.hp > 0 && enemies.includes(r.guard);
 function updateRing(R, ending) {
   if (!ending && ++ringT >= R.every) {
     ringT = 0; spawnRingRow(R, HUD_H - RING_H);
@@ -3390,10 +3404,17 @@ function updateRing(R, ending) {
   ringRows = ringRows.filter(r => {
     r.t++; r.y += r.spd;
     r.chunks.forEach(c => c.rot += c.vr);
-    if (!seenIntro.ring && !ringSeen && r.y > H * 0.3) ringSeen = { x: LANE_CENTERS[0] + ringGap(r) * LANE_SP, y: r.y };
+    const gx = LANE_CENTERS[0] + ringGap(r) * LANE_SP, guard = guardAlive(r);
+    if (guard) { const e = r.guard; e.x = gx; e.y = r.y - 2; e.lane = e.shiftTo = nearestLane(gx); }
+    if (r.tr != null && r.t === r.tr) { Sound.sfx.whoosh(); }
+    if (!seenIntro.ring && !ringSeen && r.y > H * 0.3) ringSeen = { key: 'ring', x: gx, y: r.y };
+    if (!ringSeen && guard && !seenIntro.ringGuard && r.y > HUD_H + 60) ringSeen = { key: 'ringGuard', x: gx, y: r.y };
+    if (!ringSeen && r.tr != null && !seenIntro.ringRev && r.t > r.tr - RING_REV_WARN - 30 && r.t < r.tr) ringSeen = { key: 'ringRev', x: gx, y: r.y };
     if (!r.hit && r.y >= player.y - 8) { // sıra gemiye ulaştı
       r.hit = true;
+      if (guard) { spawnShipDeath(r.guard); r.guard.hp = 0; enemies = enemies.filter(o => o !== r.guard); }
       if (playerLaneNow() !== r.end && !(player.invuln > 0)) { spawnExplosion(player.x, player.y, true); damagePlayer('Hit by debris!'); }
+      else if (guard && !(player.invuln > 0)) { spawnExplosion(player.x, player.y, true); damagePlayer('The guard blocked the gap!'); }
       else addFloat(player.x, player.y - 50, 'CLEAR', '#c9a0ff', false);
     }
     // enkaz mermiyi kesmez (kesince arkadaki gemiler kaçıyordu): zorluk boşluk zamanlamasında
@@ -3413,7 +3434,12 @@ function drawRing() {
     const bg = ctx.createRadialGradient(gx, r.y, 4, gx, r.y, LANE_SP * 0.5);
     bg.addColorStop(0, 'rgba(255,220,255,0.25)'); bg.addColorStop(1, 'rgba(255,220,255,0)');
     ctx.fillStyle = bg; ctx.fillRect(gx - LANE_SP / 2, r.y - RING_H, LANE_SP, RING_H * 2);
-    const dir = Math.sign(r.v);
+    const dir = ringDir(r);
+    if (r.tr != null && r.t < r.tr && r.t >= r.tr - RING_REV_WARN) { // geri dönecek: iki yanda yeni yöne bakan oklar yanıp söner
+      const on = Math.floor(frameCount / 5) % 2, nd = -dir;
+      ctx.fillStyle = `rgba(255,170,90,${on ? 0.95 : 0.35})`;
+      [gx - LANE_SP * 0.42, gx + LANE_SP * 0.42].forEach(ax => { ctx.beginPath(); ctx.moveTo(ax + nd * 13, r.y); ctx.lineTo(ax - nd * 8, r.y - 13); ctx.lineTo(ax - nd * 8, r.y + 13); ctx.closePath(); ctx.fill(); });
+    }
     ctx.strokeStyle = 'rgba(230,200,255,0.55)'; ctx.lineWidth = 2;
     for (let k = 1; k <= 3; k++) { const x = gx - dir * (14 + k * 14); ctx.globalAlpha = 0.7 - k * 0.18; ctx.beginPath(); ctx.moveTo(x, r.y - RING_H * 0.55); ctx.lineTo(x, r.y + RING_H * 0.55); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -7790,7 +7816,7 @@ const LEVEL_BRIEFS = [
   // 2026-11-29 (kullanıcı): sektör 4 kartları merkeze yaklaşmayı anlatır (lider merkezde, 3→4 geçişinde öğrenildi)
   { title: 'TIME RIFT',       vis: 'rift',      line: 'You enter the black hole. Their leader waits at its center.', tips: ['Time bends here. You cannot avoid the rifts.', 'Blue slows time, orange speeds it up, purple flips space.'] },
   { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'Deeper in, the black hole bends light. Their ships cast reflections.', tips: ['They keep switching lanes. Chase the real ship!', 'Reflections cannot be hit, but their shots are real.'] },
-  { title: 'DEBRIS RING',     vis: 'ring',      line: 'Halfway to the center. Wreckage circles the black hole here.', tips: ['Each row has one gap, and it slides as the ring turns.', 'Debris cannot be shot. Be in the gap when it reaches you!'] },
+  { title: 'DEBRIS RING',     vis: 'ring',      line: 'Halfway to the center. Wreckage circles the black hole here.', tips: ['Each row has one gap, and it slides as the ring turns.', 'Debris cannot be shot. Be in the gap when it reaches you!', 'A ship in the gap? Shoot it first.'] },
   { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The center is close. The spinning black hole drags space itself.', tips: ['The current pulls you sideways.', 'Swipe against the current to hold your lane.'] },
   { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
 ];
@@ -8475,6 +8501,8 @@ const FIRST_SEEN = {
   titanDrill: { title: 'DRILL HEAD',    text: 'A spinning drill is coming down this lane. It can\'t be shot. Move out!' },
   phantom:   { title: 'PHANTOM',        text: 'Turns invisible. Shots pass through it while hidden.' },
   photon:    { title: 'PHOTON SPHERE',  text: 'Your missed shots orbit the black hole and come back from below, in the same lane. Tap to hold fire!' },
+  ringGuard: { title: 'GAP GUARD',      text: 'A ship sits in the gap. Shoot it down before the gap reaches you, or you crash into it.' },
+  ringRev:   { title: 'GAP TURNS BACK', text: 'When the orange arrows flash, the gap turns and slides the other way.' },
   ring:      { title: 'DEBRIS RING',    text: "The ring turns as it falls, so the gap slides. Be in the gap's lane when it reaches you. Debris can't be shot." },
   current:   { title: 'GRAVITY CURRENT', text: 'The current drags their ships across the lanes. Chase them! Arrows at the edges warn when it turns.' },
   mirror:    { title: 'REFLECTION',     text: "The glassy copy can't be hit, but its shots are real. Destroy the real ship to break it." },
@@ -8520,7 +8548,7 @@ function checkFirstSeen() {
   const vis = y => y > HUD_H + 30 && y < H * 0.62;
   const want = (key, x, y) => { if (!seenIntro[key] && !introCard) { if (currentLevel === 16) [x, y] = riftPoint(x, y); introCard = { key, x, y, t: 0 }; Sound.sfx.click(); } };
   if (riftSeen) { want(riftSeen.key, riftSeen.x, riftSeen.y); riftSeen = null; }
-  if (ringSeen) { want('ring', ringSeen.x, ringSeen.y); ringSeen = null; }
+  if (ringSeen) { want(ringSeen.key || 'ring', ringSeen.x, ringSeen.y); ringSeen = null; }
   if (photonSeen) { want('photon', photonSeen.x, photonSeen.y); photonSeen = null; }
   if (curSeen && L17_MODE !== 'hop') { want('current', curSeen.x, curSeen.y); curSeen = null; }
   if (currentLevel === 17) { for (const e of enemies) if (e.mirror && vis(e.y)) want('mirror', mirX(e), e.y); if (mirrorSeen) { want(mirrorSeen.key, mirrorSeen.x, mirrorSeen.y); mirrorSeen = null; } }
@@ -9714,7 +9742,7 @@ function update() {
       const zx = LANE_CENTERS[e.lane] + Math.sin(e.zigzagPhase) * 40;
       e.x += (zx - e.x) * (e.shifting > 0 ? 0.08 : 1);
     } else {
-      if (!e.seg && !e.sweeper && !e.drift) e.x += (LANE_CENTERS[e.lane] - e.x) * (e.hop ? HOP_SLIDE : e.kid || e.launch ? 0.2 : 0.08); // bölünen parçalar yana fırlar (yılanı updateSnakes taşır)
+      if (!e.seg && !e.sweeper && !e.drift && !e.ringGuard) e.x += (LANE_CENTERS[e.lane] - e.x) * (e.hop ? HOP_SLIDE : e.kid || e.launch ? 0.2 : 0.08); // bölünen parçalar yana fırlar (yılanı updateSnakes taşır)
     }
     if (e.flash > 0) e.flash--;
 
