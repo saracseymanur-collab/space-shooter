@@ -1192,7 +1192,7 @@ function startLevel(level) {
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
-  galOps = []; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
+  galOps = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
   asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
@@ -4685,6 +4685,28 @@ function galShipOk(lane, y0, hp, extra) {
   }
   return false;
 }
+// 2026-11-30 (kullanıcı seçti): galeride bomba hızlı düşer (akıştan hızlı) ve sadece alabileceksen düşer;
+// alınamayacaksa o gemi düşürmez, hak sıradaki gemiye geçer (galBombOwed: bir sonraki uygun öldürmede kesin düşer).
+const GAL_BOMB_FALL = 3.5; // akış hızının üstüne
+let galBombOwed = 0;
+const galBombOn = () => currentLevel === 10 && galOn > 0.3 && !boss;
+function galBombOk(lane, y) {
+  const spd = galSpd, vb = spd + GAL_BOMB_FALL, T = (player.y - y) / (vb - spd); // bombanın oyuncuya göre yaklaşma süresi
+  const rocks = asteroids.filter(a => a.type === 'iron').map(a => ({ l: nearestLane(a.x), y: a.y }));
+  const open = (w, t) => galOps.some(o => o.w === w && player.y > o.y + spd * t - o.len / 2 + 8 && player.y < o.y + spd * t + o.len / 2 - 8);
+  const rockHit = (l, t) => rocks.some(r => r.l === l && Math.abs(r.y + spd * t - player.y) < 50);
+  let R = new Set([playerLaneNow()]), mv = 0;
+  for (let t = 0; t <= T; t += 2) {
+    const N = new Set();
+    R.forEach(l => {
+      if (!rockHit(l, t)) N.add(l);
+      if (t < mv) return;
+      [-1, 1].forEach(d => { const m = l + d; if (m >= 0 && m <= 2 && open(Math.min(l, m), t) && !rockHit(m, t)) { N.add(m); mv = t + 6; } });
+    });
+    R = N; if (!R.size) return false;
+  }
+  return R.has(lane);
+}
 function spawnGalSection(G) {
   const dist = 190 + Math.random() * 60, y = -40 - dist, cur = playerLaneNow();
   const busy = new Set(enemies.filter(e => e.y < 70).map(e => e.lane));
@@ -5322,6 +5344,11 @@ function dropTitanBomb(e) {
     if (bombsDropped >= (currentLevel === 10 ? Math.min(9, lw * 2) : lw * 3)) return; // L10: 5 dalgaya yayılır
   }
   const chance = boss ? (currentLevel === 15 ? 0.65 : 0.4) : e.mini ? 0.8 : currentLevel === 10 ? 0.42 : 0.3; // L10: galeride daha az gemi doğuyor (ulaşılmaz şeride gemi yok), 9 bomba yine dolsun
+  if (GAL_FAIR && galBombOn()) { // galeri: alınamayacaksa düşmez, hak sıradakine geçer
+    if (!(galBombOwed > 0 || Math.random() < chance)) return;
+    if (!galBombOk(nearestLane(e.x), e.y)) { galBombOwed = 1; return; }
+    galBombOwed = 0; bombsDropped++; bombDrops.push({ x: LANE_CENTERS[nearestLane(e.x)], y: e.y, gal: true }); return;
+  }
   if (Math.random() < chance) { bombsDropped++; bombDrops.push({ x: LANE_CENTERS[nearestLane(e.x)], y: e.y }); }
 }
 function titanCoreOpen() { return !!(boss && boss.zone === 2 && boss.tState && bossWarn <= 0 && !boss.shielded && !boss.dying); }
@@ -5340,7 +5367,7 @@ function useTitanBomb() {
 }
 function updateTitanBombs() {
   bombDrops = bombDrops.filter(d => {
-    d.y += 3;
+    d.y += d.gal && galBombOn() ? galSpd + GAL_BOMB_FALL : 3; // galeride akıştan hızlı düşer
     if (d.y > H + 30) return false;
     if (!player.dead && Math.abs(d.x - player.x) < 44 && Math.abs(d.y - player.y) < 46) {
       Sound.sfx.powerup();
