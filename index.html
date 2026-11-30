@@ -3369,10 +3369,10 @@ const RING_WAVES = [ // every: sıra aralığı · spd: iniş · travel: boşlu�
   // 2026-11-30: bekçi gemi (guard) ve geri dönen boşluk (rev) kullanıcı tarafından beğenilmedi, 0 (kod duruyor).
   // band: kalın halka (tünel) gelme oranı · segs: tünelde boşluğun durduğu şerit sayısı · seg: her şeritte kalınan boy (px)
   { every: 230, spd: 3.2, travel: [1, 2],     dbl: 0,    guard: 0, rev: 0, band: 0,    segs: [2, 2], seg: [125, 150], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // tanıdık
-  { every: 210, spd: 3.3, travel: [1.5, 2.5], dbl: 0,    guard: 0, rev: 0, band: 0.5,  segs: [3, 3], seg: [115, 135], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tüneller
-  { every: 170, spd: 3.4, travel: [2, 3],     dbl: 0.2,  guard: 0, rev: 0, band: 0.45, segs: [3, 4], seg: [100, 120], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık sıra + tünel
-  { every: 200, spd: 3.3, travel: [2, 3],     dbl: 0,    guard: 0, rev: 0, band: 0.7,  segs: [4, 5], seg: [95, 115], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes: çoğu tünel
-  { every: 160, spd: 3.6, travel: [2.5, 3.5], dbl: 0.25, guard: 0, rev: 0, band: 0.55, segs: [5, 6], seg: [82, 102],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // uzun, kıvrımlı tüneller
+  { every: 210, spd: 3.3, travel: [1.5, 2.5], dbl: 0,    guard: 0, rev: 0, band: 0.55, segs: [3, 4], seg: [105, 125], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tüneller
+  { every: 170, spd: 3.4, travel: [2, 3],     dbl: 0.2,  guard: 0, rev: 0, band: 0.5,  segs: [4, 5], seg: [92, 110], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık sıra + tünel
+  { every: 200, spd: 3.3, travel: [2, 3],     dbl: 0,    guard: 0, rev: 0, band: 0.75, segs: [5, 6], seg: [86, 104], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes: çoğu tünel
+  { every: 160, spd: 3.6, travel: [2.5, 3.5], dbl: 0.25, guard: 0, rev: 0, band: 0.6,  segs: [6, 7], seg: [76, 94],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // uzun, kıvrımlı tüneller
 ];
 const RING_H = 44, LANE_SP = LANE_CENTERS[1] - LANE_CENTERS[0];
 let ringRows = [], ringT = 0, ringSeen = null;
@@ -3400,7 +3400,7 @@ const ringDir = r => r.tr != null && r.t >= r.tr ? -Math.sign(r.v) : Math.sign(r
 const guardAlive = r => r.guard && r.guard.hp > 0 && enemies.includes(r.guard);
 // --- L18 kalın halka / tünel (2026-11-30, kullanıcı seçti): dikeyde uzun enkaz bandı; boşluk içinde tünel gibi şerit şerit kıvrılır.
 // İçindeyken tünelin şeridinde kalmalısın; kıvrımın tamamı önden görünür. Bant ekrandayken yeni gemi doğmaz, gemiler ateş etmez.
-const BAND_TR = 58, BAND_HW = 0.36; // şerit değişiminin boyu (px) · tünelin yarı genişliği (şerit aralığı cinsinden)
+const BAND_TR = 50, BAND_HW = 0.36; // şerit değişiminin boyu (px) · tünelin yarı genişliği (şerit aralığı cinsinden)
 function spawnRingBand(R, y) {
   const n = R.segs[0] + Math.floor(Math.random() * (R.segs[1] - R.segs[0] + 1));
   let lane = Math.floor(Math.random() * 3); const segs = [];
@@ -3408,11 +3408,7 @@ function spawnRingBand(R, y) {
     if (i > 0) { const o = [0, 1, 2].filter(l => Math.abs(l - lane) === 1); lane = o[Math.floor(Math.random() * o.length)]; }
     segs.push({ lane, len: R.seg[0] + Math.random() * (R.seg[1] - R.seg[0]) });
   }
-  const len = segs.reduce((a, g) => a + g.len, 0), band = { y, band: true, segs, len, spd: R.spd + 0.25, t: 0, hitOnce: false, chunks: [] };
-  for (let d = 10; d < len - 6; d += 26 + Math.random() * 8) for (let u = -0.42; u < 2.5; u += 0.2 + Math.random() * 0.06) {
-    const cu = bandU(band, d); if (Math.abs(u - cu) < BAND_HW + 0.12) continue;
-    band.chunks.push({ u, d, cls: ROCK_CLASSES[Math.floor(Math.random() * 3)], idx: Math.floor(Math.random() * 3), sz: 30 + Math.random() * 16, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.04 });
-  }
+  const len = segs.reduce((a, g) => a + g.len, 0), band = { y, band: true, segs, len, spd: R.spd + 0.32, t: 0, hitOnce: false, chunks: [] };
   ringRows.push(band);
   return len;
 }
@@ -3464,24 +3460,98 @@ function updateRing(R, ending) {
     return r.y < H + 60;
   });
 }
-function drawRingBand(r) {
-  ctx.save();
-  const top = r.y - r.len;
-  const lg = ctx.createLinearGradient(0, top - 30, 0, r.y + 30);
-  lg.addColorStop(0, 'rgba(160,112,224,0)'); lg.addColorStop(0.08, 'rgba(110,70,170,0.28)'); lg.addColorStop(0.92, 'rgba(110,70,170,0.28)'); lg.addColorStop(1, 'rgba(160,112,224,0)');
-  ctx.fillStyle = lg; ctx.fillRect(0, top - 30, W, r.len + 60);
-  // tünel: aydınlık yol
-  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(255,220,255,0.07)'; ctx.lineWidth = LANE_SP * BAND_HW * 2;
-  ctx.beginPath(); for (let d = 0; d <= r.len; d += 8) { const x = LANE_CENTERS[0] + bandU(r, d) * LANE_SP, y = r.y - d; d ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-  ctx.globalCompositeOperation = 'source-over';
-  r.chunks.forEach(c => {
-    const y = r.y - c.d; if (y < -40 || y > H + 40) return;
-    const x = LANE_CENTERS[0] + c.u * LANE_SP, spr = getRockSprite(c.cls, c.idx, ROCK_TINTS.debris);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(c.rot);
-    if (spr) ctx.drawImage(spr, -c.sz / 2, -c.sz / 2, c.sz, c.sz); else { ctx.fillStyle = '#6a5590'; ctx.beginPath(); ctx.arc(0, 0, c.sz * 0.4, 0, Math.PI * 2); ctx.fill(); }
-    ctx.restore();
+// Bant görünümü (2026-11-30, kullanıcı: daha gerçekçi): bir kez ön-çizilir (iPhone'da her kare yüzlerce kaya çizmesin).
+// Doğal renkli kayalar, arka katmanda soluk küçük kayalar (derinlik), her kayanın altında gölge, kara deliğin
+// ışığından bir yanda turuncu-mor kenar ışığı, tünel kenarında çakıl, aradaki koyu toz.
+const rockFx = {};
+function rockFxSprite(cls, idx, kind) { // kind: 'shadow' (siyah) · 'rim' (sıcak ışık)
+  const img = rockImgs[cls][idx]; if (!img.complete || !img.naturalWidth) return null;
+  const key = cls + idx + kind; if (rockFx[key]) return rockFx[key];
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in';
+  g.fillStyle = kind === 'shadow' ? '#000' : '#ffb070'; g.fillRect(0, 0, c.width, c.height);
+  return rockFx[key] = c;
+}
+function bandRockSprite(cls, idx, shade) { // doğal renk, hafif soğuk ton + koyulaştırma
+  const img = rockImgs[cls][idx]; if (!img.complete || !img.naturalWidth) return null;
+  const key = cls + idx + 'b' + shade; if (rockFx[key]) return rockFx[key];
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = shade ? '#4a4258' : '#9c90a8'; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0);
+  return rockFx[key] = c;
+}
+const BAND_PAD = 70;
+function buildBandCanvas(r) {
+  if (!ROCK_CLASSES.every(cl => rockImgs[cl].every(im => im.complete && im.naturalWidth))) return null;
+  const Hc = r.len + BAND_PAD * 2, cv = document.createElement('canvas');
+  cv.width = Math.round(W * DPR); cv.height = Math.round(Hc * DPR);
+  const g = cv.getContext('2d'); g.scale(DPR, DPR);
+  const Y = d => Hc - BAND_PAD - d, X = u => LANE_CENTERS[0] + u * LANE_SP; // d: bandın alt kenarından içeri
+  const clear = (u, d, m) => Math.abs(u - bandU(r, Math.max(0, Math.min(r.len, d)))) > BAND_HW + m;
+  // toz: koyu, düzensiz bulut; üst / alt kenar yumuşak
+  for (let i = 0; i < r.len / 5; i++) {
+    const d = -30 + Math.random() * (r.len + 60), u = -0.6 + Math.random() * 3.2;
+    if (!clear(u, d, 0.05)) continue;
+    const rad = 26 + Math.random() * 40, x = X(u), y = Y(d), edge = Math.min(1, Math.min(d + 30, r.len + 30 - d) / 50);
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, `rgba(38,28,44,${0.32 * edge})`); gr.addColorStop(1, 'rgba(38,28,44,0)');
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  const rock = (u, d, sz, layer) => {
+    const cls = sz > 34 ? 'large' : sz > 20 ? 'medium' : 'small', idx = Math.floor(Math.random() * 3), rot = Math.random() * 6.28;
+    const x = X(u), y = Y(d), back = layer === 'back';
+    g.save(); g.translate(x, y); g.rotate(rot);
+    const sh = rockFxSprite(cls, idx, 'shadow'), rim = rockFxSprite(cls, idx, 'rim'), body = bandRockSprite(cls, idx, back);
+    if (!back) { // gölge (ışık sol üstten: gölge sağ alta)
+      g.save(); g.rotate(-rot); g.translate(sz * 0.12, sz * 0.18); g.rotate(rot); g.globalAlpha = 0.6;
+      g.drawImage(sh, -sz / 2, -sz / 2, sz, sz); g.restore();
+      g.save(); g.rotate(-rot); g.translate(-1.2, -1.2); g.rotate(rot); g.globalAlpha = 0.38; // kenar ışığı
+      g.drawImage(rim, -sz / 2, -sz / 2, sz, sz); g.restore();
+    }
+    g.globalAlpha = back ? 0.55 : 1; g.drawImage(body, -sz / 2, -sz / 2, sz, sz);
+    g.restore();
+  };
+  // arka katman: küçük, soluk kayalar
+  for (let d = 4; d < r.len; d += 15 + Math.random() * 10) for (let u = -0.5; u < 2.55; u += 0.16 + Math.random() * 0.12) {
+    if (clear(u, d, 0.1)) rock(u + (Math.random() - 0.5) * 0.08, d + (Math.random() - 0.5) * 8, 12 + Math.random() * 12, 'back');
+  }
+  // ana kayalar: tünelden uzaklaştıkça iri
+  for (let d = 10; d < r.len - 4; d += 24 + Math.random() * 12) for (let u = -0.45; u < 2.5; u += 0.2 + Math.random() * 0.1) {
+    const cu = bandU(r, d), far = Math.abs(u - cu) - BAND_HW;
+    if (far < 0.16) continue;
+    rock(u + (Math.random() - 0.5) * 0.06, d + (Math.random() - 0.5) * 10, Math.min(56, 22 + far * 22 + Math.random() * 16), 'front');
+  }
+  // tünel kenarı: çakıl (pürüzlü duvar)
+  for (let d = 2; d < r.len; d += 7 + Math.random() * 6) [-1, 1].forEach(sd => {
+    const cu = bandU(r, d), u = cu + sd * (BAND_HW + 0.05 + Math.random() * 0.08);
+    if (u > -0.55 && u < 2.55 && Math.random() < 0.85) rock(u, d, 8 + Math.random() * 10, 'front');
   });
+  // buz parıltı noktaları (sonra yanıp söner)
+  r.glints = [];
+  for (let i = 0; i < r.len / 22; i++) { const d = Math.random() * r.len, u = -0.4 + Math.random() * 2.8; if (clear(u, d, 0.15)) r.glints.push({ x: X(u), d, ph: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 }); }
+  return cv;
+}
+function drawRingBand(r) {
+  if (!r.cv) r.cv = buildBandCanvas(r);
+  const top = r.y - r.len;
+  ctx.save();
+  // kara deliğin ışığı: bandın arkasında çok soluk sıcak hale
+  const lg = ctx.createLinearGradient(0, top - 40, 0, r.y + 40);
+  lg.addColorStop(0, 'rgba(255,140,80,0)'); lg.addColorStop(0.5, 'rgba(150,80,120,0.10)'); lg.addColorStop(1, 'rgba(255,140,80,0)');
+  ctx.fillStyle = lg; ctx.fillRect(0, top - 40, W, r.len + 80);
+  if (r.cv) ctx.drawImage(r.cv, 0, top - BAND_PAD, W, r.len + BAND_PAD * 2);
+  // buz parıltıları
+  if (r.glints) {
+    ctx.globalCompositeOperation = 'lighter';
+    r.glints.forEach(q => {
+      const y = r.y - q.d; if (y < -10 || y > H + 10) return;
+      const a = Math.max(0, Math.sin(frameCount * 0.09 + q.ph)) ** 6; if (a < 0.05) return;
+      const L = 5 * q.s * a + 1;
+      ctx.strokeStyle = `rgba(255,236,220,${0.85 * a})`; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(q.x - L, y); ctx.lineTo(q.x + L, y); ctx.moveTo(q.x, y - L); ctx.lineTo(q.x, y + L); ctx.stroke();
+    });
+  }
   ctx.restore();
 }
 function drawRing() {
