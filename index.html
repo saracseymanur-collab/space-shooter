@@ -1193,7 +1193,7 @@ function startLevel(level) {
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
-  galOps = []; galDrills = []; galDrillT = 0; caveFalls = []; caveT = 0; caveClaw = null; caveClawT = 0; titanShade = 0; titanStepT = 0; caveDust = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
+  galOps = []; maze = null; galDrills = []; galDrillT = 0; caveFalls = []; caveT = 0; caveClaw = null; caveClawT = 0; titanShade = 0; titanStepT = 0; caveDust = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
   asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
@@ -1233,7 +1233,12 @@ function spawnEnemy(yOffset = 0) {
   if (currentLevel === 14 && L14_TRY === 'stream' && free.includes(streamLane) && Math.random() < (getLevelConfig().stream || {}).bias) lane = streamLane; // düşman da akışı sever
   if (hsOn()) { const nl = hsNextLane(), hc = getLevelConfig().hs; if (nl >= 0 && free.includes(nl) && hc && Math.random() < hc.bias) lane = nl; } // L14 handshake: düşman sıradaki düğümün şeridinde (vurmak ile bağlanmak çatışmasın)
   const cfg  = getLevelConfig();
-  if (GAL_FAIR && cfg && cfg.gal && galOn > 0.5) { // L10 galeri: ulaşılabilir şerit seç
+  if (currentLevel === 10 && maze && cfg && cfg.gal && cfg.gal.maze) { // L10 dalga 2 tünel: gemi sadece tünelin içinde, önünde (altında) 260 px düz yol varken doğar
+    const s0 = galScroll + 40 + yOffset, ok = free.filter(l => { for (let d = -30; d <= 260; d += 20) { const q = s0 - d; if (!mazeOpen(l, q)) return false; if (maze.segs.some(g => g.lane < 0 && q >= g.s0 && q <= g.s1)) { const nx = maze.segs.filter(g => g.lane >= 0 && g.s0 > q).sort((a, b) => a.s0 - b.s0)[0]; if (nx && nx.lane !== l) return false; } } return true; }); // gemi dünyayla iner: kendi yüksekliğinde ve altında yol açık olmalı; açık alanda sadece sıradaki tünelin ağzının şeridinde
+    if (!ok.length) return;
+    if (!ok.includes(lane)) lane = ok[Math.floor(Math.random() * ok.length)];
+  }
+  else if (GAL_FAIR && cfg && cfg.gal && galOn > 0.5) { // L10 galeri: ulaşılabilir şerit seç
     const ok = free.filter(l => galShipOk(l, -40 - yOffset, 3, null));
     if (!ok.length) return;
     if (!ok.includes(lane)) lane = ok[Math.floor(Math.random() * ok.length)];
@@ -3028,6 +3033,7 @@ const riftLabel = type => riftFlip && RIFT[type].back ? RIFT[type].back : RIFT[t
 function laneStep(d, dy = 0) { // kaydırma ekranda görülen yöne göre: ters dönükken mantıksal yön tersine
   if (currentLevel === 16 && riftFlipped()) d = -d;
   if (currentLevel === 10 && galOn > 0.5 && d && !galTryStep(d)) return; // L10: galeri duvarı kapalı
+  if (currentLevel === 10 && maze && d && !mazeCanStep(d)) return; // L10 dalga 2: tünel duvarı
   if (arenaOn()) { arenaStep(d, dy); return; } // L20 arena: içe / dışa kaydırma // L20: oyun dönerken kaydırma ekranda geminin gitmesini istediğin yöne
   if (d < 0 && player.targetLane > 0) player.targetLane--;
   if (d > 0 && player.targetLane < 2) player.targetLane++;
@@ -4741,7 +4747,7 @@ let crane = null, craneDrops = [];
 const L10_PRE = 'gallery'; // 'summary' yazınca eski özet dalgalar (slalom, matkap, vinç) geri gelir
 const GAL_WAVES = [
   { spd: 4.0, gap: [70, 150],  len: 125, block: 125, dbl: 0,    ship: 126, shipDbl: 0,    mini: 0.15 },
-  { spd: 4.5, gap: [130, 230], len: 120, block: 110, dbl: 0.15, ship: 120, shipDbl: 0.05, mini: 0.2 },
+  { spd: 4.5, gap: [130, 230], len: 120, block: 110, dbl: 0.15, ship: 120, shipDbl: 0.05, mini: 0.2, maze: true }, // 2026-12-01: labirent → tek şeritlik tünel
   { spd: 5.0, gap: [190, 310], len: 115, block: 210, dbl: 0.15, ship: 114, shipDbl: 0.06, mini: 0.3, drill: 118, crumble: true }, // 2026-12-01: duvarlardan matkaplar (göçük seyrek), duvarlar dalga boyunca yıkılır
   { spd: 5.4, gap: [250, 380], len: 110, block: 92,  dbl: 0.35, ship: 111, shipDbl: 0.06, mini: 0.25 },
   { spd: 5.8, gap: [300, 440], len: 110, block: 84,  dbl: 0.45, ship: 105, shipDbl: 0.08, mini: 0.35, shake: true },
@@ -5009,11 +5015,12 @@ function drawCaveTop() { // gemilerden sonra: toz + pençe
 }
 function updateGallery(cfg, ending) {
   const G = cfg && cfg.gal;
-  if (G && !ending) { galOn = Math.min(1, galOn + 0.03); galSeen = true; } else galOn = Math.max(0, galOn - 0.015);
+  if (G && !ending && !G.maze && !mazeActive()) { galOn = Math.min(1, galOn + 0.03); galSeen = true; } else galOn = Math.max(0, galOn - (G && G.maze ? 0.03 : 0.015)); // dalga 2 tünelde ince duvarlar yok
+  if (G) galSeen = true;
   if (!galSeen) return;
   if (G) galSpd += (G.spd - galSpd) * 0.03;
   galShake = !!(G && G.shake);
-  const spd = galOn > 0 ? galSpd : 3;
+  const spd = galOn > 0 || (G && G.maze) || mazeActive() ? galSpd : 3;
   galScroll += spd; mineWallY = (mineWallY + spd) % 400;
   if (galBumpT > 0) galBumpT--;
   galOps.forEach(o => { o.y += spd; });
@@ -5021,18 +5028,111 @@ function updateGallery(cfg, ending) {
   updateGalDrills(G, spd, ending || !G);
   galSparks = galSparks.filter(p => { p.x += p.vx; p.y += p.vy + spd * 0.5; p.vx *= 0.92; p.life -= 0.05; return p.life > 0; });
   if (galOn > 0 && !G) for (let k = 0; k < 4; k++) [0, 1].forEach(w => galSparks.push({ x: galX(w) + (Math.random() - 0.5) * 30, y: Math.random() * H, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 4, life: galOn, dust: true })); // duvarlar çöküyor
+  if ((G && G.maze) || maze) updateMaze(G, spd, ending || !G || !G.maze);
+  if (G && G.maze) { asteroids.forEach(a => { if (a.gal) a.speed = spd; }); if (!ending) enemies.forEach(e => { if (!e.runner) e.speed = spd; }); }
   if (galOn <= 0) { galOps = []; return; }
   asteroids.forEach(a => { if (a.gal) a.speed = spd; });
   if (G && !ending) enemies.forEach(e => { if (!e.runner) e.speed = spd; });
   if (!G || ending) return;
   const ck = G.crumble ? Math.min(1, (gameSec() % WAVE_SEC) / WAVE_SEC) : 0; // dalga 3: duvar yıkıldıkça yarıklar uzar ve sıklaşır
-  [0, 1].forEach(w => { // dolgu yarıklar: duvar hiç kesintisiz uzamasın
+  if (!G.maze) [0, 1].forEach(w => { // dolgu yarıklar: duvar hiç kesintisiz uzamasın (labirentte yok)
     const top = galOps.filter(o => o.w === w).reduce((m, o) => Math.min(m, o.y - o.len / 2), Infinity);
     if (top > galGapNext[w]) { const L = G.len * (1 + 1.8 * ck); galOps.push({ w, y: -L / 2 - 4, len: L, broken: ck > 0.05 }); galGapNext[w] = (G.gap[0] + Math.random() * (G.gap[1] - G.gap[0])) * (1 - 0.7 * ck); }
     if (ck > 0 && Math.random() < 0.15 + 0.5 * ck) galSparks.push({ x: galX(w) + (Math.random() - 0.5) * GAL_WW, y: Math.random() * H, vx: (Math.random() - 0.5) * 2.5, vy: 1 + Math.random() * 2, life: 0.8, dust: true }); // dökülen taş tozu
   });
+  if (G.maze) return;
   if (++galT >= G.block) { galT = 0; spawnGalSection(G); }
 }
+// --- L10 dalga 2 TÜNEL (2026-12-01, kullanıcı tarifi): kayalarla çevrili tek şeritlik yol. Kıvrımda iki duvar farklı yerden döner:
+// iki şerit kısa bir boy birlikte açık kalır, oradan yan şeride geçersin; başka yere geçemezsin. Her tünelden önce kısa açık alan:
+// üç şerit boş, tünelin ağzı önden görünür, ona hizalanırsın. Kıvrımı kaçırıp kayaya değersen can gider, gemi yola itilir.
+// Dünya koordinatı s = galScroll - y (yukarı arttıkça büyür). mazeSegs: { lane, s0, s1 } açık parçalar; açık alan: lane -1.
+const MZ_OPEN = 320, MZ_SEG = [210, 300], MZ_TURN = [135, 165], MZ_TURNS = [4, 6];
+let maze = null;
+const mzS = y => galScroll - y;
+function mazeOpen(l, s) {
+  if (!maze) return true;
+  if (s > maze.gen) return true; // henüz üretilmedi
+  return maze.segs.some(g => s >= g.s0 && s <= g.s1 && (g.lane < 0 || g.lane === l));
+}
+function mazeGen(target) {
+  const M = maze;
+  while (M.gen < target) {
+    if (M.ending) { M.segs.push({ lane: -1, s0: M.gen, s1: M.gen + 4000 }); M.gen += 4000; continue; }
+    M.segs.push({ lane: -1, s0: M.gen, s1: M.gen + MZ_OPEN }); M.gen += MZ_OPEN; // açık alan
+    let L = Math.floor(Math.random() * 3); const n = MZ_TURNS[0] + Math.floor(Math.random() * (MZ_TURNS[1] - MZ_TURNS[0] + 1));
+    for (let i = 0; i <= n; i++) {
+      const len = MZ_SEG[0] + Math.random() * (MZ_SEG[1] - MZ_SEG[0]);
+      if (i === n) { M.segs.push({ lane: L, s0: M.gen, s1: M.gen + len }); M.gen += len; break; }
+      const turn = MZ_TURN[0] + Math.random() * (MZ_TURN[1] - MZ_TURN[0]);
+      const opts = [L - 1, L + 1].filter(q => q >= 0 && q <= 2), to = opts[Math.floor(Math.random() * opts.length)];
+      M.segs.push({ lane: L, s0: M.gen, s1: M.gen + len + turn }); // kıvrım: eski şerit kıvrım boyunca açık
+      M.segs.push({ lane: to, s0: M.gen + len, s1: M.gen + len + turn }); // yeni şerit kıvrımda açılır
+      M.gen += len + turn; L = to;
+    }
+  }
+  M.segs = M.segs.filter(g => g.s1 > galScroll - H - 60);
+}
+function mazeCanStep(d) { // laneStep: yan şerit şimdi açık mı
+  const to = player.targetLane + (d < 0 ? -1 : 1);
+  if (to < 0 || to > 2) return true;
+  const sp = mzS(player.y);
+  if (mazeOpen(to, sp - 14) && mazeOpen(to, sp + 14)) return true;
+  const x = (LANE_CENTERS[player.targetLane] + LANE_CENTERS[to]) / 2;
+  for (let k = 0; k < 9; k++) galSparks.push({ x, y: player.y + (Math.random() - 0.5) * 30, vx: -Math.sign(d) * (1 + Math.random() * 3), vy: (Math.random() - 0.5) * 4, life: 1 });
+  player.x += Math.sign(d) * 12; galBumpT = 10; Sound.sfx.clank();
+  return false;
+}
+function updateMaze(G, spd, ending) {
+  if (!maze) { maze = { segs: [{ lane: -1, s0: galScroll - H - 200, s1: galScroll + 60 }], gen: galScroll + 60, ending: false, hitT: 0 }; asteroids = asteroids.filter(a => !a.gal || a.y > 0); } // ekrandaki her şey açık alan; henüz görünmeyen göçükler tünelin içine düşmesin
+  if (ending && !maze.ending) { maze.ending = true; maze.gen = Math.max(maze.gen, galScroll + 80); }
+  mazeGen(galScroll + 120);
+  if (maze.hitT > 0) maze.hitT--;
+  const sp = mzS(player.y), pl = playerLaneNow();
+  if (!player.dead && !mazeOpen(pl, sp + 16)) { // kayaya değdi: can + yola itilir
+    const ok = [0, 1, 2].filter(l => mazeOpen(l, sp + 16)).sort((a, b) => Math.abs(a - pl) - Math.abs(b - pl));
+    if (maze.hitT <= 0 && !(player.invuln > 0)) { maze.hitT = 60; spawnExplosion(player.x, player.y - 20, true); damagePlayer('Hit the tunnel wall!'); }
+    if (ok.length) { player.targetLane = ok[0]; prevTargetLane = ok[0]; }
+  }
+}
+const mazeActive = () => !!(maze && maze.segs.some(g => g.lane >= 0 && g.s1 > galScroll - H - 40 && g.s0 < galScroll + 60));
+function drawMaze() { // 2026-12-01 (kullanıcı: kayayla değil duvarla): şerit aralarında dikey duvar, kıvrım / ağızda yatay duvar; tünel dışı hafif karanlık
+  if (!maze) return;
+  ctx.save();
+  const STEP = 4, open = (l, y) => mazeOpen(l, mzS(y));
+  for (let l = 0; l < 3; l++) { // tünel dışı: biraz karanlık (geçilemez)
+    let a = null;
+    for (let y = -10; y <= H + 14; y += STEP) { const c = y <= H + 10 && !open(l, y); if (c && a === null) a = y; if (!c && a !== null) { ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(l * LANE_W, a, LANE_W, y - a); a = null; } }
+  }
+  const wallV = (x, a, b) => { // galeri duvarıyla aynı dil
+    const g = ctx.createLinearGradient(x - GAL_WW, 0, x + GAL_WW, 0);
+    g.addColorStop(0, '#1a120d'); g.addColorStop(0.45, '#5a4434'); g.addColorStop(0.6, '#3a2b21'); g.addColorStop(1, '#140d09');
+    ctx.fillStyle = g; ctx.beginPath();
+    const e = (yy, sd) => sd * (GAL_WW / 2 + 2.5 * Math.abs(Math.sin(Math.floor((yy - galScroll) / 18) * 1.73 + x + sd)));
+    ctx.moveTo(x + e(a, -1), a); for (let yy = a; yy <= b; yy += 18) ctx.lineTo(x + e(yy, -1), yy); ctx.lineTo(x + e(b, -1), b);
+    ctx.lineTo(x + e(b, 1), b); for (let yy = b; yy >= a; yy -= 18) ctx.lineTo(x + e(yy, 1), yy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,160,90,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+  };
+  const wallH = (x0, x1, y) => {
+    const g = ctx.createLinearGradient(0, y - GAL_WW, 0, y + GAL_WW);
+    g.addColorStop(0, '#1a120d'); g.addColorStop(0.45, '#5a4434'); g.addColorStop(0.6, '#3a2b21'); g.addColorStop(1, '#140d09');
+    ctx.fillStyle = g; ctx.beginPath();
+    const e = (xx, sd) => sd * (GAL_WW / 2 + 2.5 * Math.abs(Math.sin(Math.floor(xx / 18) * 1.37 + y * 0.01 + sd)));
+    ctx.moveTo(x0, y + e(x0, -1)); for (let xx = x0; xx <= x1; xx += 18) ctx.lineTo(xx, y + e(xx, -1)); ctx.lineTo(x1, y + e(x1, -1));
+    ctx.lineTo(x1, y + e(x1, 1)); for (let xx = x1; xx >= x0; xx -= 18) ctx.lineTo(xx, y + e(xx, 1)); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,160,90,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+  };
+  [0, 1].forEach(b => { // dikey: bir yanı tünel, öbür yanı dış ise duvar
+    const x = (b + 1) * LANE_W; let a = null;
+    for (let y = -10; y <= H + 14; y += STEP) { const w = y <= H + 10 && open(b, y) !== open(b + 1, y); if (w && a === null) a = y; if (!w && a !== null) { wallV(x, a - GAL_WW / 2, y + GAL_WW / 2); a = null; } }
+  });
+  for (let l = 0; l < 3; l++) for (let y = -10; y <= H + 10; y += STEP) if (open(l, y) !== open(l, y + STEP)) { // yatay: şeridin açılıp kapandığı yer
+    const lo = l * LANE_W, hi = (l + 1) * LANE_W;
+    wallH(lo - (l > 0 ? GAL_WW / 2 : 0), hi + (l < 2 ? GAL_WW / 2 : 0), y + STEP / 2);
+  }
+  ctx.restore();
+}
+function mazeOpenRange(l, a, b) { for (let y = a; y <= b; y += 12) if (mazeOpen(l, mzS(y))) return true; return false; }
 function drawGallery() {
   if (galOn <= 0 && !galSparks.length) return;
   ctx.save();
@@ -9622,7 +9722,7 @@ function update() {
       else showToast(`WAVE ${lastWaveSeen} CLEAR`, null, 90);
       Sound.sfx.wave(); lastWaveSeen = lvWaveNow;
       if (currentLevel === 15 && lvWaveNow >= 4) showToast(lvWaveNow === 4 ? 'SECURITY GRID · NO SHIPS, ONLY LASERS' : 'FINAL DEFENSES', '#ff6680', 120);
-      if (currentLevel === 10) showToast((L10_PRE === 'gallery' ? ['', '', 'DEEPER INTO THE MINE', 'THE WALLS ARE CRUMBLING', 'THE CEILING GIVES WAY', 'SOMETHING STIRS BELOW'] : ['', '', 'ENTERING THE MINE', 'DEEPER INTO THE MINE', 'HEAVY MACHINERY', 'SOMETHING STIRS BELOW'])[lvWaveNow], '#ffb347', 110); // L10: madene iniş
+      if (currentLevel === 10) showToast((L10_PRE === 'gallery' ? ['', '', 'A MAZE OF TUNNELS', 'THE WALLS ARE CRUMBLING', 'THE CEILING GIVES WAY', 'SOMETHING STIRS BELOW'] : ['', '', 'ENTERING THE MINE', 'DEEPER INTO THE MINE', 'HEAVY MACHINERY', 'SOMETHING STIRS BELOW'])[lvWaveNow], '#ffb347', 110); // L10: madene iniş
     }
   }
 
@@ -11014,6 +11114,7 @@ function render() {
 
   if (currentLevel === 7 && state !== 'levelcomplete') drawStealth();
   if ((currentLevel === 8 || currentLevel === 10) && (drillSpd > 0 || (currentLevel === 10 && galSeen))) drawMineBack(); // L10: madenin içindesin
+  if (currentLevel === 10 && maze) drawMaze();
   if (currentLevel === 10 && galSeen) drawGallery();
   if (currentLevel === 10 && !boss) drawCaveBack();
   if (currentLevel === 12 && state !== 'levelcomplete') drawStormDark(); // her şeyin altında
