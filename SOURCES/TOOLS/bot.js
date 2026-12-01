@@ -11,6 +11,7 @@ damagePlayer = function (cause) { if (!player.dead && player.shieldTimer <= 0 &&
 
 function laneDanger(l, horizon, blind) { // isabet edecek mermi/kaya/lazer: kesin kaçış önceliği
   const lx = LANE_CENTERS[l]; let d = 0;
+  if (typeof caveFalls !== 'undefined') { const hz = []; if (caveFalls.length || caveClaw) caveFallWindows(hz); if (galDrills.length) galDrillHazards(hz); hz.forEach(h => { if (h.lane === l && h.t0 < horizon && h.t1 > 0) d += 1e6; }); } // L10: düşecek kaya, pençe, duvar matkabı
   // büyük, ekranı kaplayan uyarılar (lazer, süpürme) "dalgınlıkta" bile görülür; dalgınlık sadece mermi/kaya kaçırmak
   for (const L of lasers) if (L.lane === l) d += 1e6;
   if (typeof bolts !== 'undefined') for (const B of bolts) if (B.lane === l && B.t > 0) d += 1e6;
@@ -88,6 +89,7 @@ function hitWithin(l, t0, t1) {
   if (typeof corrupt !== 'undefined') for (const c of corrupt) { if (c.lane !== l) continue; const t = (player.y - c.y) / CORRUPT_SPD; if (t > t0 - 8 && t < t1 + 8) return true; }
   if (typeof orbs !== 'undefined' && orbs.length) { const hz = []; orbHazards(hz, player.y); if (hz.some(h => h.lane === l && h.t1 > t0 && h.t0 < t1)) return true; }
   if (typeof ccWallLanes !== 'undefined' && ccWallLanes().includes(l)) return true;
+  if (typeof caveFalls !== 'undefined') { const hz = []; if (caveFalls.length || caveClaw) caveFallWindows(hz); if (galDrills.length) galDrillHazards(hz); if (hz.some(h => h.lane === l && h.t1 > t0 && h.t0 < t1)) return true; } // L10 dalga 3-5
   return false;
 }
 function trapped() {
