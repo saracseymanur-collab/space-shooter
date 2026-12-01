@@ -1199,7 +1199,7 @@ function startLevel(level) {
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
-  briefing = !!LEVEL_BRIEFS[level];
+  briefing = !!LEVEL_BRIEFS[level]; briefAnimT = 0;
   // Zone 3: sis bulutları ekranı baştan kaplasın
   const _cfg = getLevelConfig();
   ionClouds = []; ionTimer = 0;
@@ -8619,7 +8619,7 @@ const LEVEL_BRIEFS = [
   { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The center is close. The spinning black hole drags space itself.', tips: ['The current pulls you sideways.', 'Swipe against the current to hold your lane.'] },
   { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
 ];
-let briefing = false;
+let briefing = false, briefAnimT = 0;
 let briefBtn = null, briefCard = null; // çizimde hesaplanır, dokunma için kullanılır
 
 // Küçük çizim yardımcıları (talimat kartı görselleri)
@@ -9225,9 +9225,127 @@ function drawBriefVisual(kind, cx, cy, zc) {
   ctx.restore();
 }
 
+// --- Boss kartı (2026-12-01, ChatGPT önerisi 1+5 + Claude: kullanıcı onayladı): normal kartın arayüzü bozulur. Ekran kararır,
+// sessizlik, karanlıkta boss'a özel bir "eşik" belirir, boss'un adı yavaşça gelir, en son START. Bosslar ilerledikçe çerçeve yok olur:
+// L5 tam çerçeve · L10 çatlak · L15 parazitli / titreyen · L20 hiç yok (ve uyarı sesi yok).
+const BOSS_CARD_T = { dark: 18, presence: 40, title: 75, text: 100, start: 122 };
+function drawBossBriefing(B) {
+  const t = ++briefAnimT, z = currentZone, T = BOSS_CARD_T;
+  if (t === 2 && z < 4) Sound.sfx.rumble && Sound.sfx.rumble();
+  const fade = (a, d) => Math.max(0, Math.min(1, (t - a) / d));
+  ctx.save();
+  ctx.fillStyle = `rgba(0,0,0,${0.2 + 0.78 * fade(0, T.dark)})`; ctx.fillRect(0, 0, W, H);
+  const cw = W - 48, cx = 24;
+  ctx.font = `600 15px ${TEXT_FONT}`;
+  const lines = [B.line, ...B.tips].flatMap((q, i) => [...(i ? [''] : []), ...wrapText(q, cw - 50).map(r => r.text)]);
+  const lineH = 21, ch = 92 + 190 + lines.length * lineH + 22 + 48 + 24, cy = Math.max(HUD_H + 10, H * 0.47 - ch / 2);
+  briefCard = { x: cx, y: cy, w: cw, h: ch };
+  const acc = ['', '255,80,200', '255,150,60', '120,220,255', '255,70,70'][z]; // boss'un tek renk vurgusu
+  // MAP (dönüş)
+  if (t > T.start) { chamferPath(12, 13, 34, 34, 7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#cfd8e0'; ctx.textBaseline = 'middle'; drawSpaced('MAP', 29, 30, 9, 700, UI_FONT, 0.5); }
+  // çerçeve: bosslar ilerledikçe dağılır
+  const fa = fade(T.presence, 30);
+  if (z < 4 && fa > 0) {
+    ctx.save(); ctx.globalAlpha = fa * (z === 3 && Math.random() < 0.08 ? 0.3 : 1);
+    ctx.strokeStyle = `rgba(${acc},0.55)`; ctx.lineWidth = 1.5;
+    if (z === 1) { chamferPath(cx, cy, cw, ch, 18); ctx.stroke(); }
+    else if (z === 2) { // çatlak çerçeve: kırık parçalar + çatlak çizgileri
+      ctx.setLineDash([120, 26, 60, 40, 200, 18]); chamferPath(cx, cy, cw, ch, 18); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = `rgba(${acc},0.35)`; ctx.lineWidth = 1;
+      [[cx + cw * 0.3, cy], [cx + cw, cy + ch * 0.4], [cx + cw * 0.7, cy + ch]].forEach(([x, y], i) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (i - 1) * 8 + 6, y + (y === cy ? 14 : y === cy + ch ? -16 : 0) + (i === 1 ? 6 : 0)); ctx.lineTo(x + (i - 1) * 14 - 4, y + (y === cy ? 26 : y === cy + ch ? -30 : 12)); ctx.stroke(); });
+    } else { // parazit: parçalar yana kayar
+      for (let k = 0; k < 6; k++) { const yy = cy + (ch / 6) * k, off = Math.random() < 0.15 ? (Math.random() - 0.5) * 14 : 0; ctx.save(); ctx.beginPath(); ctx.rect(0, yy, W, ch / 6); ctx.clip(); ctx.translate(off, 0); chamferPath(cx, cy, cw, ch, 18); ctx.stroke(); ctx.restore(); }
+    }
+    ctx.restore();
+  }
+  // üst etiket
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
+  drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
+  // eşik görseli
+  ctx.globalAlpha = fade(T.dark, 40);
+  drawBossThreshold(z, W / 2, cy + 92 + 72, t, acc);
+  ctx.globalAlpha = 1;
+  // boss'un adı: yavaşça belirir
+  const ta = fade(T.title, 26);
+  if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 16 * ta; drawSpaced(BOSS_NAMES[z], W / 2, cy + 64, 24, 700, UI_FONT, 6 - 2 * ta, cw - 30); ctx.shadowBlur = 0; }
+  // metin
+  const xa = fade(T.text, 20);
+  if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 15px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, cy + 92 + 190 + lineH / 2 + k * lineH)); }
+  // START
+  const sa = fade(T.start, 16);
+  briefBtn = null;
+  if (sa > 0) {
+    const bw = 200, bh = 48, bx = W / 2 - bw / 2, by = cy + ch - 24 - bh;
+    if (sa >= 1) briefBtn = { x: bx, y: by, w: bw, h: bh };
+    ctx.globalAlpha = sa; chamferPath(bx, by, bw, bh, 14); ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fill();
+    const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
+    ctx.strokeStyle = `rgba(${acc},${z === 4 ? 0.35 : 0.8})`; ctx.lineWidth = 1.5; ctx.shadowColor = `rgba(${acc},1)`; ctx.shadowBlur = z === 4 ? 0 : 6 + 6 * pulse; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff'; drawSpaced('START', W / 2, by + bh / 2 + 1, 16, 700, UI_FONT, 4);
+  }
+  ctx.restore();
+}
+function drawBossThreshold(z, cx, cy, t, acc) { // boss değil, onunla aranızdaki son eşik
+  ctx.save();
+  if (z === 1) { // Void Vanguard: karanlıkta pembe ışıklar + önünde aralanan enerji bariyeri
+    drawBriefVisual('eyes', cx, cy, '#ff40c8');
+    const k = Math.min(1, Math.max(0, (t - 50) / 90)), gap = 6 + 40 * k;
+    ctx.globalCompositeOperation = 'lighter';
+    [-1, 1].forEach(sd => {
+      const x0 = cx + sd * gap / 2, x1 = cx + sd * 140;
+      const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${acc},0.55)`); g.addColorStop(1, `rgba(${acc},0)`);
+      ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), cy + 46, Math.abs(x1 - x0), 3);
+      for (let i = 0; i < 4; i++) { const xx = x0 + sd * ((t * 2 + i * 31) % 120); ctx.fillStyle = `rgba(${acc},0.6)`; ctx.fillRect(xx, cy + 44 + Math.sin(t * 0.3 + i) * 3, 2, 2); }
+    });
+  } else if (z === 2) { // Rock Titan: hangar kapısı hafifçe aralanır, aradan turuncu çekirdek ışığı ve kıvılcımlar sızar
+    const w = 220, h = 140, x0 = cx - w / 2, y0 = cy - h / 2, gap = 4 + 10 * (0.5 + 0.5 * Math.sin(t * 0.04)) * Math.min(1, t / 80);
+    ctx.globalCompositeOperation = 'lighter';
+    const lg = ctx.createLinearGradient(cx - 40, 0, cx + 40, 0); lg.addColorStop(0, 'rgba(255,120,40,0)'); lg.addColorStop(0.5, `rgba(255,170,80,${0.5 + 0.2 * Math.sin(t * 0.2)})`); lg.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = lg; ctx.fillRect(cx - 40, y0, 80, h);
+    ctx.globalCompositeOperation = 'source-over';
+    [0, 1].forEach(sd => {
+      const dx = sd === 0 ? x0 : cx + gap / 2, dw = w / 2 - gap / 2;
+      const g = ctx.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, '#1e1916'); g.addColorStop(1, '#3a302a');
+      ctx.fillStyle = g; ctx.fillRect(dx, y0, dw, h);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; for (let y = y0 + 22; y < y0 + h; y += 34) ctx.fillRect(dx, y, dw, 3);
+      ctx.save(); ctx.beginPath(); ctx.rect(dx, y0 + h - 14, dw, 14); ctx.clip(); ctx.fillStyle = '#c88a1c'; ctx.fillRect(dx, y0 + h - 14, dw, 14);
+      ctx.fillStyle = '#140f0a'; for (let x = dx - 20; x < dx + dw + 20; x += 18) { ctx.beginPath(); ctx.moveTo(x, y0 + h - 14); ctx.lineTo(x + 9, y0 + h - 14); ctx.lineTo(x + 1, y0 + h); ctx.lineTo(x - 8, y0 + h); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    });
+    ctx.globalCompositeOperation = 'lighter';
+    const sg = ctx.createLinearGradient(cx - gap / 2 - 18, 0, cx + gap / 2 + 18, 0); sg.addColorStop(0, 'rgba(255,140,50,0)'); sg.addColorStop(0.5, `rgba(255,190,100,${0.85 + 0.15 * Math.sin(t * 0.3)})`); sg.addColorStop(1, 'rgba(255,140,50,0)');
+    ctx.fillStyle = sg; ctx.fillRect(cx - gap / 2 - 18, y0, gap + 36, h); // aralıktan sızan ışık (kapıların üstünde)
+    ctx.fillStyle = 'rgba(255,240,200,0.9)'; ctx.fillRect(cx - 1, y0 + 4, 2, h - 8);
+    for (let i = 0; i < 6; i++) { const q = (t * 1.5 + i * 23) % 70, x = cx + Math.sin(i * 2.1 + t * 0.05) * gap * 0.4; ctx.fillStyle = `rgba(255,200,110,${1 - q / 70})`; ctx.fillRect(x, y0 + 30 + q * 1.4, 2, 2); }
+    if (t % 140 < 6) ctx.translate((Math.random() - 0.5) * 4, 0);
+  } else if (z === 3) { // Command Center: birbirinden ayrılan kesik kalkan halkaları
+    const k = Math.min(1, t / 120);
+    ctx.globalCompositeOperation = 'lighter';
+    const core = ctx.createRadialGradient(cx, cy, 2, cx, cy, 40); core.addColorStop(0, `rgba(${acc},${0.35 + 0.2 * Math.sin(t * 0.1)})`); core.addColorStop(1, `rgba(${acc},0)`);
+    ctx.fillStyle = core; ctx.fillRect(cx - 40, cy - 40, 80, 80);
+    [[26, 0.03, 0.8, acc], [46, -0.022, 0.65, '255,160,64'], [66, 0.015, 0.5, acc]].forEach(([r0, sp, al, col], i) => {
+      const r = r0 + 10 * k * (i + 1), a0 = t * sp;
+      ctx.strokeStyle = `rgba(${col},${al})`; ctx.lineWidth = 3 - i * 0.6;
+      for (let q = 0; q < 3; q++) { const a = a0 + q * Math.PI * 2 / 3; ctx.beginPath(); ctx.arc(cx, cy, r, a, a + Math.PI * 2 / 3 - 0.5 - 0.3 * k); ctx.stroke(); }
+    });
+  } else { // Void Leader: bütün ışığı içine çeken kara delik
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 40; i++) { // içe çekilen ışık izleri
+      const life = ((t * 0.6 + i * 37) % 100) / 100, ang = i * 2.399 + life * 2.2, r = 110 * (1 - life) + 18;
+      const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.55;
+      ctx.fillStyle = `rgba(255,${120 + (i % 3) * 40},90,${life * 0.7})`; ctx.fillRect(x, y, 1.6, 1.6);
+    }
+    ctx.strokeStyle = `rgba(${acc},${0.5 + 0.15 * Math.sin(t * 0.05)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, 44, 12, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(${acc},0.25)`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, 25, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawBriefing() {
   const B = LEVEL_BRIEFS[currentLevel];
   if (!B) { briefing = false; return; }
+  if (currentLevel % 5 === 0) { drawBossBriefing(B); return; }
   const zc = SECTOR_COLORS[currentZone - 1];
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,12,0.62)';
