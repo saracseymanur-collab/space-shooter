@@ -816,7 +816,7 @@ function baseLevelConfig() {
         interval: M.interval, doubleChance: M.dbl,
         speed: () => M.spd + Math.random() * 0.3,
         hp: () => { const r = Math.random(); return r < M.hp3 ? 3 : r < M.hp3 + M.hp2 ? 2 : 1; },
-        canShoot: true, zigzag: false, mirror: M, fireMul: 0.85, // aynı şeritte üst üste: yan şeritler hep dolu olabilsin
+        canShoot: true, zigzag: false, mirror: M, fireMul: 0.85, rammer: M.ram || 0, // 2026-12-01: aynalı Rammer // aynı şeritte üst üste: yan şeritler hep dolu olabilsin
       };
     }
     case 18: { // DEBRIS RING: kayan boşluklu enkaz sıraları (2026-11-10: L17'de denendi, kullanıcı L18'e aldı)
@@ -1281,7 +1281,8 @@ function spawnEnemy(yOffset = 0) {
   if (cfg && cfg.splitter && Math.random() < cfg.splitter) { ne.splitter = true; ne.hp = ne.maxHp = 2; ne.canShoot = false; }
   else if (cfg && cfg.mini && Math.random() < cfg.mini) { ne.mini = true; ne.hp = ne.maxHp = 3; ne.canShoot = false; ne.speed = 3; }
   // 2026-11-28 (kullanıcı: L5 bazen geçilemez): L5'te dalışını bitirmemiş en fazla 2 Rammer; üçüncüsü normal gemi olur
-  else if (cfg && cfg.rammer && Math.random() < cfg.rammer && !(currentLevel === 5 && enemies.filter(o => o.rammer && o.rState !== 'dash' || o.rammer && o.rState === 'dash' && o.y < player.y).length >= 2)) { ne.rammer = true; ne.hp = ne.maxHp = 2; ne.canShoot = false; ne.rState = 'fall'; ne.ramAt = H * (0.08 + Math.random() * 0.08); }
+  else if (cfg && cfg.rammer && Math.random() < cfg.rammer && !(currentLevel === 5 && enemies.filter(o => o.rammer && o.rState !== 'dash' || o.rammer && o.rState === 'dash' && o.y < player.y).length >= 2) && !(currentLevel === 17 && enemies.some(o => o.rammer && o.y < player.y + 40))) { ne.rammer = true; ne.hp = ne.maxHp = 2; ne.canShoot = false; ne.rState = 'fall'; ne.ramAt = H * (0.08 + Math.random() * 0.08);
+    if (currentLevel === 17) { ne.hop = false; ne.mirror = true; ne.mlane = hopMirLane(ne, -1); ne.mx = LANE_CENTERS[ne.mlane]; } } // L17: yansıması da dalar
   else if (cfg && cfg.spreader && Math.random() < cfg.spreader) { ne.spreader = true; ne.hp = ne.maxHp = 2; ne.canShoot = false; ne.sprT = Math.floor(Math.random() * 8); ne.sprCharge = 0; }
 }
 
@@ -2251,6 +2252,11 @@ function hazardWindows() {
   if (boss && boss.zone === 3 && boss.pulse) out.push({ lane: boss.pulse.lane, t0: CORE_PULSE_WARN - boss.pulse.t, t1: CORE_PULSE_WARN + CORE_PULSE_FIRE - boss.pulse.t }); // L15 boşluktan darbe
   if (press) pressHazards(out);
   if (crane) craneHazards(out);
+  if (currentLevel === 17) enemies.forEach(e => { // aynalı Rammer: gerçek + yansıma iki şeridi kapatır
+    if (!e.rammer || !e.mirror || e.mHit || (e.rState !== 'aim' && e.rState !== 'dash')) return;
+    const t = (e.rState === 'aim' ? e.rT : 0) + Math.max(0, py - e.y - 44) / 13, d = 88 / 13;
+    [e.ramLane, e.mlane].forEach(lane => out.push({ lane, t0: t - 4, t1: t + d }));
+  });
   corrupt.forEach(c => { const t = (py - c.y) / CORRUPT_SPD, d = (CORRUPT_H / 2 + 24) / CORRUPT_SPD; if (t + d > 0) out.push({ lane: c.lane, t0: t - d, t1: t + d }); });
   ringRows.forEach(r => { if (r.hit || r.band) return; const t = (py - r.y) / r.spd, d = (RING_H / 2 + 16) / r.spd; [0, 1, 2].forEach(l => { if (l !== r.end) out.push({ lane: l, t0: t - d, t1: t + d }); }); }); // L17 enkaz sırası
   return out;
@@ -3264,11 +3270,11 @@ const L17_MODE = 'hop'; // 2026-11-30: 'hop' = gemiler sürekli şerit değişti
 const L17_MIRROR = true; // 2026-11-30: false yazınca yansıma yok, sadece akıntı (kullanıcı ikinci olarak bunu da görecek)
 const MIRROR_WAVES = [ // side: orta şeritteki gemiyi yana alma ihtimali · swap: yer değiştiren gemi oranı (2026-11-30: kapalı, yerine akıntı)
   // MIRROR CURRENT (2026-11-30): mir: yansıma var mı · drift: akıntıya kapılan gemi oranı · vx: yana kayma (px/kare) · flip: akıntı yönünün dönme aralığı (kare)
-  { hop: [34, 50],  jump: 0.1,  side: 0.5,  swap: 0, mir: 0, drift: 0.8, vx: 0.4,  flip: 300, spd: 3.0, interval: 54, dbl: 0.2, hp2: 0.35, hp3: 0.05 }, // önce sadece akıntı
-  { hop: [28, 42],  jump: 0.2,  side: 0.7,  swap: 0, mir: 1, drift: 0.85, vx: 0.45, flip: 270, spd: 3.1, interval: 51, dbl: 0.22, hp2: 0.4,  hp3: 0.1 },
-  { hop: [24, 36],  jump: 0.3,  side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.55, flip: 240, spd: 3.2, interval: 49, dbl: 0.25, hp2: 0.4,  hp3: 0.15 },
-  { hop: [24, 38],  jump: 0.3,  side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.5,  flip: 210, spd: 3.1, interval: 57, dbl: 0.2,  hp2: 0.4,  hp3: 0.15 }, // nefes, yön sık döner
-  { hop: [18, 28],  jump: 0.35, side: 0.8,  swap: 0, mir: 1, drift: 1,   vx: 0.7,  flip: 190, spd: 3.3, interval: 46, dbl: 0.3,  hp2: 0.45, hp3: 0.2 },
+  { hop: [44, 64],  jump: 0.1,  side: 0.5,  swap: 0, mir: 1, drift: 0.8, vx: 0.4,  flip: 300, spd: 3.0, interval: 54, dbl: 0.2, ram: 0.08, hp2: 0.35, hp3: 0.05 }, // önce sadece akıntı
+  { hop: [36, 54],  jump: 0.2,  side: 0.7,  swap: 0, mir: 1, drift: 0.85, vx: 0.45, flip: 270, spd: 3.1, interval: 51, dbl: 0.22, ram: 0.11, hp2: 0.4,  hp3: 0.1 },
+  { hop: [31, 47],  jump: 0.3,  side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.55, flip: 240, spd: 3.2, interval: 49, dbl: 0.25, ram: 0.14, hp2: 0.4,  hp3: 0.15 },
+  { hop: [31, 49],  jump: 0.3,  side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.5,  flip: 210, spd: 3.1, interval: 57, dbl: 0.2, ram: 0.11, hp2: 0.4,  hp3: 0.15 }, // nefes, yön sık döner
+  { hop: [24, 36],  jump: 0.35, side: 0.8,  swap: 0, mir: 1, drift: 1,   vx: 0.7,  flip: 190, spd: 3.3, interval: 46, dbl: 0.3, ram: 0.18, hp2: 0.45, hp3: 0.2 },
 ];
 const MIRROR_WARN = 60; // yer değiştirmeden önce titreme (kare)
 let mirrorSeen = null;
@@ -3365,6 +3371,18 @@ function drawMirrors() {
     if (!e.mirror || e.hp <= 0 || e.y < -60) return;
     const sz = ENEMY_SIZES[e.maxHp] ?? { w: 80, h: 60 }, spr = getMirrorSprite(enemyImgs[e.maxHp], e.maxHp);
     if (!spr) return;
+    if (e.rammer && e.rState === 'aim' && !e.mHit) { // yansımanın dalacağı şerit: Rammer uyarısıyla aynı dil, camgöbeği
+      const k = 1 - e.rT / 36, lx = LANE_CENTERS[e.mlane], hw = 36, y0 = e.y + sz.h / 2, y1 = H;
+      ctx.save();
+      const g = ctx.createLinearGradient(lx - hw, 0, lx + hw, 0);
+      g.addColorStop(0, 'rgba(110,240,255,0)'); g.addColorStop(0.5, `rgba(255,60,110,${0.1 + 0.1 * k})`); g.addColorStop(1, 'rgba(110,240,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(lx - hw, y0, hw * 2, y1 - y0);
+      const gap = 38, off = (frameCount * (3 + 5 * k)) % gap;
+      ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(140,240,255,${0.45 + 0.45 * k})`;
+      ctx.beginPath(); for (let y = y0 + off; y < y1; y += gap) { ctx.moveTo(lx - 12, y - 6); ctx.lineTo(lx, y + 5); ctx.lineTo(lx + 12, y - 6); } ctx.stroke();
+      ctx.restore();
+    }
+    if (e.rammer && e.mHit) return; // yansıma çarptı: kırıldı
     const gx = mirX(e) + Math.sin(frameCount * 0.12 + e.y * 0.05) * 2.5;
     let a = (0.62 + 0.1 * Math.sin(frameCount * 0.2 + e.x)) * Math.min(1, 0.25 + Math.abs(e.x - gx) / 120); // ortada gerçek gemiyle üst üste: soluk
     if (e.swapWarn) a = frameCount % 6 < 3 ? 0.95 : 0.35; // yer değiştirecek: titrer, katılaşır
@@ -6561,14 +6579,15 @@ function updateBounce(S, ending) {
 // ===== L14 DATA HANDSHAKE (2026-11-29, ChatGPT'nin seçtiği; kullanıcı: Signal Bounce ile sırayla deneyip karşılaştıracak) =====
 // Numaralı sinyal düğümleri sırayla iner; her düğüm geminin hizasına geldiğinde onun şeridinde olmalısın. Dizi tamamlanınca LINK, bir düğüm kaçarsa dizi bozulur (can gitmez).
 const HS_WAVES = [ // n: düğüm sayısı · sp: düğümler arası kare · jump: iki şerit atlama olasılığı · gap: diziler arası kare · bias: düşmanın sıradaki düğümün şeridinde doğma olasılığı
-  { n: [2, 3], sp: 66, jump: 0.15, gap: 64, spd: 3.8, bias: 0, away: 0.6, interval: 72, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 }, // 2026-11-30: sık düğüm, daha çok atlama, kısa dizi arası
-  { n: [3, 3], sp: 60, jump: 0.3,  gap: 55, spd: 4.0, bias: 0, away: 0.7, interval: 62, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
-  { n: [3, 4], sp: 56, jump: 0.4,  gap: 49, spd: 4.15, bias: 0, away: 0.75, interval: 56, dblE: 0.15, hp2: 0.4,  hp3: 0.1,  espd: 3.1 },
-  { n: [2, 3], sp: 62, jump: 0.25, gap: 76, spd: 3.9, bias: 0, away: 0.7, interval: 88, dblE: 0.05, hp2: 0.3,  hp3: 0.05, espd: 2.8, priority: true }, // nefes + sonda altın öncelikli uzun dizi
-  { n: [4, 4], sp: 50, jump: 0.5,  gap: 44, spd: 4.5, bias: 0, away: 0.8, interval: 52, dblE: 0.18, hp2: 0.4,  hp3: 0.15, espd: 3.2 },
+  { n: [2, 3], sp: 48, jump: 0.15, gap: 64, spd: 3.8, bias: 0, away: 0.6, interval: 72, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 }, // 2026-11-30: sık düğüm, daha çok atlama, kısa dizi arası
+  { n: [3, 3], sp: 43, jump: 0.3,  gap: 55, spd: 4.0, bias: 0, away: 0.7, interval: 62, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
+  { n: [3, 4], sp: 39, jump: 0.4,  gap: 49, spd: 4.15, bias: 0, away: 0.75, interval: 56, dblE: 0.15, hp2: 0.4,  hp3: 0.1,  espd: 3.1 },
+  { n: [2, 3], sp: 45, jump: 0.25, gap: 76, spd: 3.9, bias: 0, away: 0.7, interval: 88, dblE: 0.05, hp2: 0.3,  hp3: 0.05, espd: 2.8, priority: true }, // nefes + sonda altın öncelikli uzun dizi
+  { n: [4, 4], sp: 35, jump: 0.5,  gap: 44, spd: 4.5, bias: 0, away: 0.8, interval: 52, dblE: 0.18, hp2: 0.4,  hp3: 0.15, espd: 3.2 },
 ];
+const HS_SEQ_GAP = 40; // 2026-12-01 (kullanıcı: iki zincir aynı anda geldi): yeni zincirin ilk düğümü, öncekilerin son düğümünden en az bu kadar kare sonra varır
 const HS_SHOT_PAD = 20, HS_HOLD = 75; // düğüm şeridinde mermisiz pencere: önceki düğümden (ilk düğümde varıştan HS_HOLD önce) varıştan HS_SHOT_PAD sonrasına
-const HS_NEED = 10; // 2026-12-01: düğüm arası uzadı (gemiyi vurup dönme payı), bölümde ~12 bağlantı → 10 · %100 için gereken dizi (öncelikli dizi 2 sayılır)
+const HS_NEED = 12; // 2026-12-01: düğüm arası kısaldı, bölümde ~15 bağlantı → 12 · %100 için gereken dizi (öncelikli dizi 2 sayılır)
 let hsSeqs = [], hsT = 0, hsDone = 0, hsFx = [], hsPri = 0;
 const hsOn = () => currentLevel === 14 && L14_TRY === 'handshake';
 function hsNextLane() { // sıradaki karşılanacak düğümün şeridi (düşman da oraya doğsun)
@@ -6624,8 +6643,10 @@ function updateHandshake(S, ending) {
     const wt = gameSec() % WAVE_SEC;
     const pri = S.priority && wt > 1.2 && !hsPri;
     let seq = null;
-    for (let k = 0; k < 8 && !seq; k++) { const c = spawnHsSeq(S, pri, true); if (hsShipsOkWith(c)) seq = c; }
-    if (!seq) hsT = 8; // ekrandaki gemi bu zincirle vurulamaz olacak: biraz bekle
+    const last = hsPending().reduce((m, n) => Math.max(m, n.ta), -1e9), first = (player.y - (HUD_H + 4)) / S.spd;
+    if (first < last + HS_SEQ_GAP) hsT = 4; // önceki zincir bitmeden yenisi gelmesin (altın zincir ya da dalga hızı değişince üst üste biniyordu)
+    else for (let k = 0; k < 8 && !seq; k++) { const c = spawnHsSeq(S, pri, true); if (hsShipsOkWith(c)) seq = c; }
+    if (!seq) { if (hsT <= 0) hsT = 8; } // ekrandaki gemi bu zincirle vurulamaz olacak: biraz bekle
     else {
       if (pri) { hsPri = 1; showToast('PRIORITY LINK', '#ffd27a', 80); }
       hsSeqs.push(seq);
@@ -6657,36 +6678,73 @@ function updateHandshake(S, ending) {
   hsFx = hsFx.filter(f => ++f.t < 30);
   inStream = false;
 }
+// 2026-12-01 (kullanıcı: numara olmasın, veri akışı gibi olsun; 1'ler 0'lar aksın, düğümlerde veri yoğunlaşsın)
+const hsBitSpr = {};
+function hsBit(ch, col, big) { // önceden çizilmiş 0 / 1 (her kare yüzlerce fillText olmasın)
+  const k = ch + col + (big ? 'b' : ''); if (hsBitSpr[k]) return hsBitSpr[k];
+  const fs = big ? 13 : 10, c = document.createElement('canvas'); c.width = Math.ceil(fs * 0.9 * DPR); c.height = Math.ceil(fs * 1.2 * DPR);
+  const g = c.getContext('2d'); g.scale(DPR, DPR); g.font = `700 ${fs}px ${MONO_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = `rgb(${col})`; g.fillText(ch, fs * 0.45, fs * 0.6);
+  return hsBitSpr[k] = { c, w: fs * 0.9, h: fs * 1.2 };
+}
+const hsHash = n => { n = (n * 2654435761) >>> 0; return (n ^ (n >>> 13)) & 255; };
+function hsDrawBit(ch, col, x, y, a, big) { const b = hsBit(ch, col, big); ctx.globalAlpha = a; ctx.drawImage(b.c, x - b.w / 2, y - b.h / 2, b.w, b.h); }
 function drawHandshake() {
   ctx.save();
-  hsSeqs.forEach(q => {
+  const t = frameCount;
+  hsSeqs.forEach((q, qi) => {
     const fadeA = q.broken || q.done ? Math.max(0, 1 - q.fade / 40) : 1;
     const base = q.broken ? '150,150,160' : q.pri ? '255,210,122' : '93,255,176';
+    const hot = q.broken ? '200,200,210' : q.pri ? '255,240,200' : '200,255,228';
     const next = q.broken || q.done ? null : q.nodes.find(d => !d.hit);
-    // bağlantı çizgileri (sıra)
-    ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -frameCount * 0.8;
+    // düğümler arası akış: 0 / 1 yukarıdaki düğümden aşağıdakine akar
     for (let i = 1; i < q.nodes.length; i++) {
-      const a = q.nodes[i - 1], b = q.nodes[i];
-      if (a.hit && b.hit) continue;
-      ctx.strokeStyle = `rgba(${base},${0.45 * fadeA})`;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    q.nodes.forEach(d => {
-      if (d.hit || d.y < HUD_H - 30 || d.y > H + 30) return;
-      const isNext = d === next, pul = isNext ? 1 + Math.sin(frameCount * 0.25) * 0.12 : 1, r = (q.pri ? 17 : 15) * pul;
-      ctx.save(); ctx.translate(d.x, d.y);
-      ctx.globalCompositeOperation = 'lighter';
-      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2); gr.addColorStop(0, `rgba(${base},${(isNext ? 0.5 : 0.25) * fadeA})`); gr.addColorStop(1, `rgba(${base},0)`);
-      ctx.fillStyle = gr; ctx.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4);
+      const lo = q.nodes[i - 1], hi = q.nodes[i];
+      if (lo.hit && hi.hit) continue;
+      const a0 = lo.hit ? { x: LANE_CENTERS[lo.lane], y: Math.min(lo.y, player.y) } : lo;
+      if (hi.y > H + 30 || a0.y < HUD_H - 30) continue;
+      const dx = a0.x - hi.x, dy = a0.y - hi.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+      // 2026-12-01 (kullanıcı: daha yoğun akış, tek zincir değil): yumuşak parlayan bant + yan yana 5 bit kolonu, farklı hız ve aralıkla
+      ctx.globalAlpha = 0.5 * fadeA; ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(${base},0.10)`; ctx.lineWidth = 26; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hi.x, hi.y); ctx.lineTo(a0.x, a0.y); ctx.stroke();
+      ctx.strokeStyle = `rgba(${base},0.16)`; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(hi.x, hi.y); ctx.lineTo(a0.x, a0.y); ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
-      ctx.beginPath(); for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } ctx.closePath();
-      ctx.fillStyle = `rgba(6,24,20,${0.85 * fadeA})`; ctx.fill();
-      ctx.strokeStyle = `rgba(${base},${fadeA})`; ctx.lineWidth = isNext ? 3 : 2; ctx.stroke();
-      ctx.fillStyle = `rgba(${q.broken ? '190,190,200' : '255,255,255'},${fadeA})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `800 ${q.pri ? 15 : 14}px ${UI_FONT}`; ctx.fillText(String(d.k), 0, 1);
-      ctx.restore();
+      for (let st = 0; st < 5; st++) {
+        const lat = (st - 2) * 5.5, sp = 1.8 + ((st * 7) % 5) * 0.45, STEP = 10 + (st % 3) * 2, off = (t * sp + st * 3.7) % STEP;
+        for (let s = off; s < L; s += STEP) {
+          const k = s / L, id = Math.floor((t * sp - s) / STEP) + i * 97 + qi * 31 + st * 517, h = hsHash(id);
+          const wob = ((h & 7) - 3.5) * 0.5, x = hi.x + dx * k + nx * (lat + wob), y = hi.y + dy * k + ny * (lat + wob);
+          if (y < HUD_H - 10 || y > H + 10) continue;
+          const edge = Math.min(1, s / 18, (L - s) / 18); // düğüme yaklaşınca içine akıp kaybolur
+          const mid = st === 2 || (h & 31) === 0;
+          hsDrawBit(h & 1 ? '1' : '0', mid ? hot : base, x, y, (st === 2 ? 0.75 : 0.28 + (h & 3) * 0.1) * edge * fadeA, false);
+        }
+      }
+    }
+    // düğümler: yoğunlaşmış veri kümesi
+    q.nodes.forEach((d, di) => {
+      if (d.hit || d.y < HUD_H - 30 || d.y > H + 30) return;
+      const isNext = d === next, pul = isNext ? 1 + Math.sin(t * 0.25) * 0.12 : 1, R = (q.pri ? 22 : 18) * pul;
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, R * 2.1);
+      gr.addColorStop(0, `rgba(${base},${(isNext ? 0.55 : 0.32) * fadeA})`); gr.addColorStop(0.45, `rgba(${base},${(isNext ? 0.2 : 0.12) * fadeA})`); gr.addColorStop(1, `rgba(${base},0)`);
+      ctx.fillStyle = gr; ctx.fillRect(d.x - R * 2.1, d.y - R * 2.1, R * 4.2, R * 4.2);
+      ctx.globalCompositeOperation = 'source-over';
+      const N = q.pri ? 34 : 28; // dönen, içe çöken bit bulutu
+      for (let m = 0; m < N; m++) {
+        const h = hsHash(m * 13 + di * 7 + qi * 3 + Math.floor((t + m * 5) / 9));
+        const ring = m % 3, ang = m * 2.39996 + t * (0.03 + ring * 0.015) * (m & 1 ? 1 : -1);
+        const rr = R * (0.25 + ring * 0.33) * (1 - ((t * 0.7 + m * 11) % 40) / 160);
+        hsDrawBit(h & 1 ? '1' : '0', ring === 0 ? hot : base, d.x + Math.cos(ang) * rr, d.y + Math.sin(ang) * rr * 0.9, (ring === 0 ? 0.95 : 0.55 + (h & 3) * 0.1) * fadeA, ring === 0);
+      }
+      if (isNext) { // sıradaki: ince dönen çerçeve
+        ctx.globalAlpha = 0.7 * fadeA; ctx.strokeStyle = `rgb(${base})`; ctx.lineWidth = 1.5;
+        for (let qd = 0; qd < 3; qd++) { const an = t * 0.06 + qd * Math.PI * 2 / 3; ctx.beginPath(); ctx.arc(d.x, d.y, R + 4, an, an + 1.1); ctx.stroke(); }
+      }
     });
+    ctx.globalAlpha = 1;
     if (next && next.y > player.y - 150) { // sıradaki düğüm yaklaşınca geminin hizasında işaret
       const k = Math.min(1, (next.y - (player.y - 150)) / 150), x = LANE_CENTERS[next.lane], r = 30 - 10 * k;
       ctx.strokeStyle = `rgba(${base},${0.3 + 0.5 * k})`; ctx.lineWidth = 2.5;
@@ -6697,6 +6755,8 @@ function drawHandshake() {
     const k = f.t / 30, a = 1 - k, col = f.k === 'fail' ? '255,106,122' : f.pri ? '255,210,122' : '93,255,176';
     ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = f.k === 'link' ? 3.5 : 2;
     ctx.beginPath(); ctx.arc(f.x, f.y, (f.k === 'link' ? 20 : 10) + k * (f.k === 'link' ? 60 : 24), 0, Math.PI * 2); ctx.stroke();
+    if (f.k !== 'fail') for (let m = 0; m < 6; m++) { const an = m * 1.047 + f.t * 0.05, rr = 8 + k * 40; hsDrawBit(m & 1 ? '1' : '0', col, f.x + Math.cos(an) * rr, f.y + Math.sin(an) * rr, a * 0.8, false); }
+    ctx.globalAlpha = 1;
   });
   ctx.restore();
 }
@@ -8105,13 +8165,13 @@ const LEVEL_BRIEFS = [
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula blinds your sensors. Ships and mines stay hidden.', tips: ['Each radar ping shows them for a moment.'] },
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Tap to switch between blue (+) and orange (−). Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
-  L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'stream', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Be in each node\'s lane as it reaches you: 1, then 2, then 3.', 'Miss a node and only that chain breaks.', 'A gold chain counts twice.'] }
+  L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'stream', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Be in each data node\'s lane as it reaches you, in order.', 'Miss a node and only that chain breaks.', 'A gold chain counts twice.'] }
   : L14_TRY === 'bounce' ? { title: 'SIGNAL BOUNCE', vis: 'stream', line: 'Their orders travel through the nebula. Catch their signals to find their command center.', tips: ['Signals bounce off the edges. Be in the lane where they land.', 'Red signals are jammed. Shoot the ship holding them first.'] }
   : { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap anywhere to dash through a gate while the beam is off.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
   // 2026-11-29 (kullanıcı): sektör 4 kartları merkeze yaklaşmayı anlatır (lider merkezde, 3→4 geçişinde öğrenildi)
   { title: 'TIME RIFT',       vis: 'rift',      line: 'You enter the black hole. Their leader waits at its center.', tips: ['Time bends here. You cannot avoid the rifts.', 'Blue slows time, orange speeds it up, purple flips space.'] },
-  { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'Deeper in, the black hole bends light. Their ships cast reflections.', tips: ['They switch lanes fast. Chase the real ship!', 'The glassy reflection can\'t be hit, but its shots are real.', 'Destroy the real ship to shatter its reflection.'] },
+  { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'Deeper in, the black hole bends light. Their ships cast reflections.', tips: ['They switch lanes fast. Chase the real ship!', 'The glassy reflection can\'t be hit, but its shots are real.', 'Destroy the real ship to shatter its reflection.', 'A Rammer\'s reflection dives too. Find the free lane!'] },
   { title: 'DEBRIS RING',     vis: 'ring',      line: 'Halfway to the center. Wreckage circles the black hole here.', tips: ['Each row has one gap, and it slides as the ring turns.', 'Debris cannot be shot. Be in the gap when it reaches you!', 'In thick rings, follow the tunnel as it winds.'] },
   { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The center is close. The spinning black hole drags space itself.', tips: ['The current pulls you sideways.', 'Swipe against the current to hold your lane.'] },
   { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
@@ -9975,7 +10035,20 @@ function update() {
       }
     }
     if (e.rammer) {
-      if (e.rState === 'fall' && e.y > e.ramAt && !sweepActive) { e.rState = 'aim'; e.rT = 36; e.lane = e.ramLane = playerLaneNow(); } // süpürmede bekler
+      if (e.rState === 'fall' && e.y > e.ramAt && !sweepActive) {
+        const rl = playerLaneNow();
+        let ml = -1;
+        if (e.mirror && !e.mHit) { // L17: yansıma başka şeride dalar; kenardaysan karşı kenara (boş şerit hep yanında). Boş kalacak şeritte mermi / tehlike olmamalı
+          const tEnd = 36 + Math.max(0, player.y - e.y) / 13 + 12, hw = hazardWindows();
+          const opts = (rl === 1 ? [0, 2].sort(() => Math.random() - 0.5) : [2 - rl]).filter(m => { const f = 3 - rl - m; return !hw.some(h => h.lane === f && h.t1 > -4 && h.t0 < tEnd); });
+          if (opts.length) ml = opts[0];
+          else if (e.y < H * 0.3) ml = -2; // biraz bekle, temiz an gelsin
+          else { e.mHit = true; spawnExplosion(mirX(e), e.y, false); } // temiz an gelmedi: yansıma kırılır, Rammer tek dalar
+        }
+        if (ml !== -2) { e.rState = 'aim'; e.rT = 36; e.lane = e.ramLane = rl; if (ml >= 0) e.mlane = ml; }
+      } // süpürmede bekler
+      if (e.mirror) e.mx += (LANE_CENTERS[e.mlane] - e.mx) * 0.18;
+      if (e.mirror && e.rState === 'dash' && !e.mHit && !player.dead && Math.abs(e.mx - player.x) < 30 && Math.abs(e.y - player.y) < 44) { e.mHit = true; spawnExplosion(e.mx, e.y, false); damagePlayer('Rammed by the reflection!'); }
       else if (e.rState === 'aim') { // durmaz: sırasıyla inmeye devam eder, hedef şeride hızlı kayar
         e.x += (LANE_CENTERS[e.ramLane] - e.x) * 0.18;
         if (--e.rT <= 0) { e.rState = 'dash'; e.speed = 13; e.dashY0 = e.y; }

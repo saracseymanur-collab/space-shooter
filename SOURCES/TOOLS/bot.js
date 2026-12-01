@@ -67,7 +67,7 @@ function laneDanger(l, horizon, blind) { // isabet edecek mermi/kaya/lazer: kesi
     if (a.dig && a.type === 'normal') continue; // L8: kırılır kaya vurulur, kaçılmaz
     const xAt = a.x + (a.vx || 0) * Math.max(0, t); // kaya parçaları çapraz kayar
     if (Math.abs(xAt - lx) < a.size * 0.9 + 26) d += 1e5 / (1 + Math.max(0, t)); }
-  for (const e of enemies) if (e.rammer && (e.rState === 'aim' || e.rState === 'dash') && e.ramLane === l && e.y < player.y + 30)
+  for (const e of enemies) if (e.rammer && (e.rState === 'aim' || e.rState === 'dash') && (e.ramLane === l || (e.mirror && !e.mHit && e.mlane === l)) && e.y < player.y + 30) // L17: yansıma da dalar
     d += 1e5 / (1 + Math.max(0, (player.y - e.y) / 13 - (e.rState === 'aim' ? 0 : 0))); // dalacak kamikaze
   return d;
 }
