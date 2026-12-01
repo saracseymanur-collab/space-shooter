@@ -9229,54 +9229,35 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // sessizlik, karanlıkta boss'a özel bir "eşik" belirir, boss'un adı yavaşça gelir, en son START. Bosslar ilerledikçe çerçeve yok olur:
 // L5 tam çerçeve · L10 çatlak · L15 parazitli / titreyen · L20 hiç yok (ve uyarı sesi yok).
 const BOSS_CARD_T = { dark: 18, presence: 40, title: 75, text: 100, start: 122 };
-function drawBossBriefing(B) {
+function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam ekran
   const t = ++briefAnimT, z = currentZone, T = BOSS_CARD_T;
   if (t === 2 && z < 4) Sound.sfx.rumble && Sound.sfx.rumble();
   const fade = (a, d) => Math.max(0, Math.min(1, (t - a) / d));
   ctx.save();
   ctx.fillStyle = `rgba(0,0,0,${0.2 + 0.78 * fade(0, T.dark)})`; ctx.fillRect(0, 0, W, H);
-  const cw = W - 48, cx = 24;
-  ctx.font = `600 15px ${TEXT_FONT}`;
-  const lines = [B.line, ...B.tips].flatMap((q, i) => [...(i ? [''] : []), ...wrapText(q, cw - 50).map(r => r.text)]);
-  const lineH = 21, ch = 92 + 190 + lines.length * lineH + 22 + 48 + 24, cy = Math.max(HUD_H + 10, H * 0.47 - ch / 2);
-  briefCard = { x: cx, y: cy, w: cw, h: ch };
+  const tw = W - 60;
+  ctx.font = `600 16px ${TEXT_FONT}`;
+  const lines = [B.line, ...B.tips].flatMap((q, i) => [...(i ? [''] : []), ...wrapText(q, tw).map(r => r.text)]);
+  const lineH = 23;
+  briefCard = { x: 0, y: 64, w: W, h: H - 64 }; // MAP (sol üst) dışında her yer kartın içi
   const acc = ['', '255,80,200', '255,150,60', '120,220,255', '255,70,70'][z]; // boss'un tek renk vurgusu
-  // MAP (dönüş)
   if (t > T.start) { chamferPath(12, 13, 34, 34, 7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#cfd8e0'; ctx.textBaseline = 'middle'; drawSpaced('MAP', 29, 30, 9, 700, UI_FONT, 0.5); }
-  // çerçeve: bosslar ilerledikçe dağılır
-  const fa = fade(T.presence, 30);
-  if (z < 4 && fa > 0) {
-    ctx.save(); ctx.globalAlpha = fa * (z === 3 && Math.random() < 0.08 ? 0.3 : 1);
-    ctx.strokeStyle = `rgba(${acc},0.55)`; ctx.lineWidth = 1.5;
-    if (z === 1) { chamferPath(cx, cy, cw, ch, 18); ctx.stroke(); }
-    else if (z === 2) { // çatlak çerçeve: kırık parçalar + çatlak çizgileri
-      ctx.setLineDash([120, 26, 60, 40, 200, 18]); chamferPath(cx, cy, cw, ch, 18); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = `rgba(${acc},0.35)`; ctx.lineWidth = 1;
-      [[cx + cw * 0.3, cy], [cx + cw, cy + ch * 0.4], [cx + cw * 0.7, cy + ch]].forEach(([x, y], i) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (i - 1) * 8 + 6, y + (y === cy ? 14 : y === cy + ch ? -16 : 0) + (i === 1 ? 6 : 0)); ctx.lineTo(x + (i - 1) * 14 - 4, y + (y === cy ? 26 : y === cy + ch ? -30 : 12)); ctx.stroke(); });
-    } else { // parazit: parçalar yana kayar
-      for (let k = 0; k < 6; k++) { const yy = cy + (ch / 6) * k, off = Math.random() < 0.15 ? (Math.random() - 0.5) * 14 : 0; ctx.save(); ctx.beginPath(); ctx.rect(0, yy, W, ch / 6); ctx.clip(); ctx.translate(off, 0); chamferPath(cx, cy, cw, ch, 18); ctx.stroke(); ctx.restore(); }
-    }
-    ctx.restore();
-  }
-  // üst etiket
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
-  drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
-  // eşik görseli
+  drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, H * 0.13, 11, 600, MONO_FONT, 2.5);
+  // eşik görseli: büyük, ekranın üst yarısında
+  const vy = H * 0.34;
   ctx.globalAlpha = fade(T.dark, 40);
-  drawBossThreshold(z, W / 2, cy + 92 + 72, t, acc);
+  ctx.save(); ctx.translate(W / 2, vy); ctx.scale(1.5, 1.5); drawBossThreshold(z, 0, 0, t, acc); ctx.restore();
   ctx.globalAlpha = 1;
-  // boss'un adı: yavaşça belirir
   const ta = fade(T.title, 26);
-  if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 16 * ta; drawSpaced(BOSS_NAMES[z], W / 2, cy + 64, 24, 700, UI_FONT, 6 - 2 * ta, cw - 30); ctx.shadowBlur = 0; }
-  // metin
-  const xa = fade(T.text, 20);
-  if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 15px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, cy + 92 + 190 + lineH / 2 + k * lineH)); }
-  // START
+  if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 18 * ta; drawSpaced(BOSS_NAMES[z], W / 2, H * 0.19, 28, 700, UI_FONT, 7 - 2 * ta, W - 24); ctx.shadowBlur = 0; }
+  const xa = fade(T.text, 20), ty = H * 0.56;
+  if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 16px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, ty + k * lineH)); }
   const sa = fade(T.start, 16);
   briefBtn = null;
   if (sa > 0) {
-    const bw = 200, bh = 48, bx = W / 2 - bw / 2, by = cy + ch - 24 - bh;
+    const bw = 210, bh = 50, bx = W / 2 - bw / 2, by = Math.max(ty + lines.length * lineH + 20, H * 0.84);
     if (sa >= 1) briefBtn = { x: bx, y: by, w: bw, h: bh };
     ctx.globalAlpha = sa; chamferPath(bx, by, bw, bh, 14); ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fill();
     const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
@@ -9287,8 +9268,24 @@ function drawBossBriefing(B) {
 }
 function drawBossThreshold(z, cx, cy, t, acc) { // boss değil, onunla aranızdaki son eşik
   ctx.save();
-  if (z === 1) { // Void Vanguard: karanlıkta pembe ışıklar + önünde aralanan enerji bariyeri
-    drawBriefVisual('eyes', cx, cy, '#ff40c8');
+  if (z === 1) { // Void Vanguard: karşıdan (2026-12-01, kullanıcı: tepeden değil) karanlıkta silüet, sırayla yanan pembe ışıklar + aralanan enerji bariyeri
+    const sc = 0.92 + 0.08 * Math.min(1, t / 160), bob = Math.sin(t * 0.03) * 2;
+    ctx.save(); ctx.translate(cx, cy - 4 + bob); ctx.scale(sc, sc);
+    const hull = () => { ctx.beginPath();
+      ctx.moveTo(-8, -50); ctx.lineTo(8, -50); ctx.lineTo(12, -34); ctx.lineTo(32, -32); ctx.lineTo(50, 6); ctx.lineTo(118, 16); ctx.lineTo(122, 26); ctx.lineTo(48, 24); ctx.lineTo(28, 34);
+      ctx.lineTo(-28, 34); ctx.lineTo(-48, 24); ctx.lineTo(-122, 26); ctx.lineTo(-118, 16); ctx.lineTo(-50, 6); ctx.lineTo(-32, -32); ctx.lineTo(-12, -34); ctx.closePath(); };
+    hull(); const hg = ctx.createLinearGradient(0, -50, 0, 34); hg.addColorStop(0, '#1a1020'); hg.addColorStop(1, '#07040a'); ctx.fillStyle = hg; ctx.fill();
+    ctx.strokeStyle = `rgba(${acc},0.22)`; ctx.lineWidth = 1.2; ctx.stroke(); // kenar ışığı
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; [[-30, -30, -44, 20], [30, -30, 44, 20], [-50, 8, -116, 20], [50, 8, 116, 20]].forEach(([a, b, c, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }); // plaka çizgileri
+    ctx.fillStyle = '#05030a'; [-18, 18].forEach(x => { ctx.beginPath(); ctx.arc(x, 26, 6, 0, Math.PI * 2); ctx.fill(); }); // namlu ağızları
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,200,240,${a})`); g.addColorStop(0.35, `rgba(${acc},${a * 0.7})`); g.addColorStop(1, `rgba(${acc},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+    const on = (i) => Math.max(0, Math.min(1, (t - 18 - i * 7) / 6)) * ((t + i * 13) % 160 < 5 ? 0.2 : 1); // sırayla yanar, ara ara söner
+    const ck = on(0); ctx.fillStyle = `rgba(255,150,225,${0.9 * ck})`; ctx.fillRect(-14, -20, 28, 4); glow(0, -18, 22, 0.5 * ck); // kokpit şeridi
+    [-62, 62].forEach((x, i) => { const k = on(1 + i) * (0.75 + 0.25 * Math.sin(t * 0.12)); glow(x, 14, 30, 0.9 * k); ctx.fillStyle = `rgba(255,230,250,${k})`; ctx.beginPath(); ctx.arc(x, 14, 5, 0, Math.PI * 2); ctx.fill(); }); // pembe ateş topu küreleri
+    [-100, -80, 80, 100, -38, 38].forEach((x, i) => { const k = on(3 + i); glow(x, x * x > 4000 ? 20 : 2, 8, k); }); // kanat ve gövde ışıkları
+    [-18, 18].forEach((x, i) => glow(x, 26, 10, 0.6 * on(9 + i))); // namlular ısınır
+    ctx.restore();
     const k = Math.min(1, Math.max(0, (t - 50) / 90)), gap = 6 + 40 * k;
     ctx.globalCompositeOperation = 'lighter';
     [-1, 1].forEach(sd => {
