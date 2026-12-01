@@ -736,6 +736,7 @@ function baseLevelConfig() {
       const base = { speed: () => 3.5, hp: () => Math.random() < 0.35 ? 2 : 1, canShoot: true, zigzag: false, fireMul: 1.5, l10: lw };
       // 2026-11-29 (kullanıcı: özet değil yeni mekanik; maden rayı fikri): maden üç galeriye bölünür, galeri değiştirmek sadece duvardaki yarıklardan (updateGallery)
       const G = GAL_WAVES[lw - 1];
+      if (L10_PRE === 'gallery' && lw >= 3 && L10_DEMO) { const D = DEMO_WAVES[lw - 3]; return { ...base, interval: D.ship, doubleChance: D.dbl, speed: () => CAVE_SPD, canShoot: true, fireMul: 1.6, mini: D.mini, demo: D }; } // 2026-12-01: patlatma odası (fıçılar) + savunma taretleri
       if (L10_PRE === 'gallery' && lw >= 4) { const C = CAVE_WAVES[lw - 4]; return { ...base, interval: C.ship, doubleChance: C.dbl, speed: () => CAVE_SPD, canShoot: true, fireMul: 1.6, mini: C.mini, cave: C }; } // 2026-12-01: duvarlar yıkıldı, açık mağara
       if (L10_PRE === 'gallery') return { ...base, interval: G.ship, doubleChance: G.shipDbl, speed: () => G.spd, canShoot: false, mini: G.mini, gal: G };
       if (lw === 1) return { ...base, interval: 999, doubleChance: 0, slalom: SLALOM_WAVES[1] };
@@ -1193,7 +1194,7 @@ function startLevel(level) {
   bullets = []; eBullets = []; enemies = []; explosions = []; shards = []; powerups = [];
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
-  galOps = []; maze = null; galDrills = []; galDrillT = 0; caveFalls = []; caveT = 0; caveClaw = null; caveClawT = 0; titanShade = 0; titanStepT = 0; caveDust = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
+  galOps = []; maze = null; galDrills = []; galDrillT = 0; barrels = []; barrelT = 0; blasts = []; turrets = []; turretT = 0; caveFalls = []; caveT = 0; caveClaw = null; caveClawT = 0; titanShade = 0; titanStepT = 0; caveDust = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
   asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
@@ -1233,7 +1234,7 @@ function spawnEnemy(yOffset = 0) {
   if (currentLevel === 14 && L14_TRY === 'stream' && free.includes(streamLane) && Math.random() < (getLevelConfig().stream || {}).bias) lane = streamLane; // düşman da akışı sever
   if (hsOn()) { const nl = hsNextLane(), hc = getLevelConfig().hs; if (nl >= 0 && free.includes(nl) && hc && Math.random() < hc.bias) lane = nl; } // L14 handshake: düşman sıradaki düğümün şeridinde (vurmak ile bağlanmak çatışmasın)
   const cfg  = getLevelConfig();
-  if (currentLevel === 10 && maze && cfg && cfg.gal && cfg.gal.maze) { // L10 dalga 2 tünel: gemi sadece tünelin içinde, önünde (altında) 260 px düz yol varken doğar
+  if (currentLevel === 10 && maze && ((cfg && cfg.gal && cfg.gal.maze) || mazeActive())) { // L10 dalga 2 tünel (tünelin sonu dalga 3'e taşarken de): gemi sadece tünelin içinde, önünde (altında) 260 px düz yol varken doğar
     const s0 = galScroll + 40 + yOffset, ok = free.filter(l => { for (let d = -30; d <= 260; d += 20) { const q = s0 - d; if (!mazeOpen(l, q)) return false; if (maze.segs.some(g => g.lane < 0 && q >= g.s0 && q <= g.s1)) { const nx = maze.segs.filter(g => g.lane >= 0 && g.s0 > q).sort((a, b) => a.s0 - b.s0)[0]; if (nx && nx.lane !== l) return false; } } return true; }); // gemi dünyayla iner: kendi yüksekliğinde ve altında yol açık olmalı; açık alanda sadece sıradaki tünelin ağzının şeridinde
     if (!ok.length) return;
     if (!ok.includes(lane)) lane = ok[Math.floor(Math.random() * ok.length)];
@@ -2260,6 +2261,7 @@ function hazardWindows() {
   if (crane) craneHazards(out);
   if (galDrills.length) galDrillHazards(out); // L10 dalga 3: duvardan matkap
   if (caveFalls.length || caveClaw) caveFallWindows(out); // L10 dalga 4-5: düşecek kaya + pençe
+  if (barrels.length || turrets.length) demoHazards(out); // L10 dalga 3-5: fıçı + taret
   if (currentLevel === 17) enemies.forEach(e => { // aynalı Rammer: gerçek + yansıma iki şeridi kapatır
     if (!e.rammer || !e.mirror || e.mHit || (e.rState !== 'aim' && e.rState !== 'dash')) return;
     const t = (e.rState === 'aim' ? e.rT : 0) + Math.max(0, py - e.y - 44) / 13, d = 88 / 13;
@@ -4928,6 +4930,142 @@ function trySpawnFall(C, lane) {
   if (rockWouldWall(lane, landY, size, CAVE_SPD) || caveFalls.some(f => f.lane === lane && Math.abs(f.y - y0) < 120)) return false;
   caveFalls.push({ lane, x: LANE_CENTERS[lane] + (Math.random() - 0.5) * 8, y: y0, t: 0, warn: C.warn, size }); return true;
 }
+// --- L10 dalga 3-5 (2026-12-01, kullanıcı: ChatGPT setlerinden Claude önerisi — Set 3 + Set 5 finali): tünelden patlatma odasına çıkılır.
+// 3 DEMOLITION CHAMBER: sarı-siyah patlayıcı fıçılar iner; vurunca fitil yanar, patlayınca etrafındaki gemileri yok eder (onlar da bomba düşürür).
+// Fıçı sana ulaşırsa patlar, can gider. 4 CHAIN REACTION: fıçılar küme halinde, biri patlayınca yakındakiler de patlar. 5 LAST DEFENSE:
+// iki yandaki taretler nişan çizgisi gösterip yatay atış yapar (atış sadece işaretli şeritte senin hizana denk gelir); dalga bitince hangar kapısı açılır.
+const L10_DEMO = true; // false: eski çöken duvar / tavan / Titan gölgesi dalgaları
+const DEMO_WAVES = [
+  { ship: 62, dbl: 0.2,  mini: 0.25, barrel: 92,  cluster: 0 },
+  { ship: 58, dbl: 0.22, mini: 0.3,  barrel: 150, cluster: 1 },
+  { ship: 64, dbl: 0.18, mini: 0.35, barrel: 0, turret: 92 },
+];
+const BARREL_R = 100, BARREL_FUSE = 16, BOLT_V = 15, TURRET_WARN = 46;
+let barrels = [], barrelT = 0, blasts = [], turrets = [], turretT = 0, turretSide = 0;
+function spawnBarrel(lane, y) { barrels.push({ lane, x: LANE_CENTERS[lane] + (Math.random() - 0.5) * 10, y, fuse: -1, rot: (Math.random() - 0.5) * 0.4 }); }
+function blowBarrel(q) {
+  blasts.push({ x: q.x, y: q.y, t: 0 }); Sound.sfx.blast ? Sound.sfx.blast() : Sound.sfx.shipBoom(2); stormShake = Math.max(stormShake, 8);
+  spawnExplosion(q.x, q.y, true);
+  let n = 0;
+  enemies = enemies.filter(e => { if (e.runner || Math.hypot(e.x - q.x, e.y - q.y) > BARREL_R) return true; spawnShipDeath(e); dropTitanBomb(e); n++; return false; });
+  if (n >= 2) addFloat(q.x, q.y - 30, n + ' DOWN!', '#ffcf5a', false);
+  barrels.forEach(o => { if (o !== q && o.fuse < 0 && Math.hypot(o.x - q.x, o.y - q.y) < BARREL_R) o.fuse = 7; }); // zincirleme
+}
+function updateDemo(cfg, ending) {
+  const D = cfg && cfg.demo;
+  if (D && !ending && D.barrel && ++barrelT >= D.barrel) {
+    barrelT = 0;
+    const ok = [0, 1, 2].filter(l => !enemies.some(e => e.lane === l && e.y < 110) && !barrels.some(b => b.lane === l && b.y < 90));
+    if (ok.length) {
+      const l = ok[Math.floor(Math.random() * ok.length)];
+      if (D.cluster && ok.length >= 2) { const l2 = l === 2 ? 1 : l + 1; spawnBarrel(l, -40); spawnBarrel(l2, -40); spawnBarrel(Math.random() < 0.5 ? l : l2, -112); } // küme: üç fıçı yan yana + arkada
+      else spawnBarrel(l, -40);
+    }
+  }
+  barrels = barrels.filter(q => {
+    q.y += CAVE_SPD;
+    if (q.fuse < 0) { // mermi değdi mi
+      const bi = bullets.findIndex(b => Math.abs(b.x - q.x) < 22 && Math.abs(b.y - q.y) < 26 && q.y > 0);
+      if (bi >= 0) { bullets.splice(bi, 1); q.fuse = BARREL_FUSE; Sound.sfx.click(); }
+    }
+    if (q.fuse >= 0 && --q.fuse <= 0) { blowBarrel(q); return false; }
+    if (!player.dead && Math.abs(q.x - player.x) < 30 && Math.abs(q.y - player.y) < 36) { blowBarrel(q); if (!(player.invuln > 0)) damagePlayer('A barrel blew up on you!'); return false; }
+    return q.y < H + 40;
+  });
+  blasts = blasts.filter(b => ++b.t < 26);
+  // taretler
+  if (D && D.turret && !ending && ++turretT >= D.turret) {
+    turretT = 0;
+    const cur = playerLaneNow(), side = turretSide = 1 - turretSide, x0 = side === 0 ? 14 : W - 14;
+    const opts = [cur, ...[0, 1, 2].filter(l => l !== cur).sort(() => Math.random() - 0.5)];
+    for (const L of (Math.random() < 0.6 ? opts : opts.slice(1).concat(cur))) {
+      const tc = TURRET_WARN + Math.abs(LANE_CENTERS[L] - x0) / BOLT_V;
+      if (wouldWall(L, tc - 6, tc + 6)) continue;
+      turrets.push({ side, lane: L, x0, y: player.y - CAVE_SPD * tc, t: 0, bx: null, hit: false }); Sound.sfx.laserWarn && Sound.sfx.laserWarn(); break;
+    }
+  }
+  turrets = turrets.filter(T => {
+    T.y += CAVE_SPD; T.t++;
+    if (T.t === TURRET_WARN) { T.bx = T.x0; Sound.sfx.whoosh(); }
+    if (T.bx != null) {
+      T.bx += (T.side === 0 ? 1 : -1) * BOLT_V;
+      enemies = enemies.filter(e => { if (e.runner || Math.abs(e.x - T.bx) > 26 || Math.abs(e.y - T.y) > 28) return true; spawnShipDeath(e); return false; });
+      if (!T.hit && !player.dead && !(player.invuln > 0) && Math.abs(T.bx - player.x) < 24 && Math.abs(T.y - player.y) < 26) { T.hit = true; damagePlayer('Hit by turret fire!'); }
+      return T.bx > -40 && T.bx < W + 40;
+    }
+    return true;
+  });
+}
+function demoHazards(out) {
+  const py = player.y;
+  barrels.forEach(q => { if (q.fuse >= 0) return; const t = (py - q.y) / CAVE_SPD, d = 40 / CAVE_SPD; if (t + d > 0) out.push({ lane: q.lane, t0: t - d, t1: t + d }); });
+  turrets.forEach(T => { const tc = TURRET_WARN + Math.abs(LANE_CENTERS[T.lane] - T.x0) / BOLT_V - T.t; if (tc > -4) out.push({ lane: T.lane, t0: tc - 6, t1: tc + 6 }); });
+}
+function drawBarrel(q) {
+  const lit = q.fuse >= 0, blink = lit ? Math.floor(frameCount / 2) % 2 : Math.floor(frameCount / 14) % 2;
+  if (q.y > HUD_H && q.y < player.y) { // patlama alanı: kesikli turuncu halka (fitil yanınca parlak)
+    ctx.strokeStyle = `rgba(255,150,50,${lit ? 0.85 : 0.18})`; ctx.lineWidth = lit ? 2.5 : 1.5; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -frameCount;
+    ctx.beginPath(); ctx.arc(q.x, q.y, BARREL_R * (lit ? 1 - q.fuse / BARREL_FUSE * 0.2 : 1), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+  const w = 30, h = 38;
+  const g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, '#5a4210'); g.addColorStop(0.4, '#e0a72a'); g.addColorStop(1, '#4a340c');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w, h, 5) : ctx.rect(-w / 2, -h / 2, w, h); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, -6, w, 12); ctx.clip(); ctx.fillStyle = '#1a1408'; // sarı-siyah tehlike bandı
+  for (let x = -w; x < w; x += 9) { ctx.beginPath(); ctx.moveTo(x, -6); ctx.lineTo(x + 5, -6); ctx.lineTo(x + 1, 6); ctx.lineTo(x - 4, 6); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  ctx.fillStyle = '#2a2214'; ctx.fillRect(-w / 2, -h / 2, w, 4); ctx.fillRect(-w / 2, h / 2 - 4, w, 4); // halkalar
+  ctx.fillStyle = blink ? (lit ? '#fff3c0' : '#ff5030') : '#6a1a10'; ctx.beginPath(); ctx.arc(0, -h / 2 - 3, 4, 0, Math.PI * 2); ctx.fill(); // ışık: fitilde hızlı
+  if (lit) { ctx.globalCompositeOperation = 'lighter'; const r = ctx.createRadialGradient(0, 0, 2, 0, 0, 30); r.addColorStop(0, 'rgba(255,200,80,0.6)'); r.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = r; ctx.fillRect(-30, -30, 60, 60); }
+  ctx.restore();
+}
+function drawDemo() {
+  ctx.save();
+  barrels.forEach(drawBarrel);
+  blasts.forEach(b => { const k = b.t / 26; ctx.strokeStyle = `rgba(255,190,90,${1 - k})`; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(b.x, b.y, BARREL_R * (0.3 + 0.8 * k), 0, Math.PI * 2); ctx.stroke(); });
+  turrets.forEach(T => {
+    const dir = T.side === 0 ? 1 : -1, warn = T.bx == null, blink = Math.floor(frameCount / 4) % 2;
+    if (warn) { // nişan çizgisi + hedef işareti
+      ctx.strokeStyle = `rgba(255,70,70,${blink ? 0.75 : 0.35})`; ctx.lineWidth = 2; ctx.setLineDash([10, 7]); ctx.lineDashOffset = -frameCount * 2 * dir;
+      ctx.beginPath(); ctx.moveTo(T.x0, T.y); ctx.lineTo(T.side === 0 ? W : 0, T.y); ctx.stroke(); ctx.setLineDash([]);
+      const tx = LANE_CENTERS[T.lane], k = T.t / TURRET_WARN;
+      ctx.strokeStyle = `rgba(255,90,90,${0.5 + 0.5 * blink})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(tx, T.y, 26 - 10 * k, 0, Math.PI * 2); ctx.stroke();
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(tx + dx * 8, T.y + dy * 8); ctx.lineTo(tx + dx * 18, T.y + dy * 18); ctx.stroke(); });
+    }
+    // taret gövdesi (duvarda)
+    ctx.save(); ctx.translate(T.side === 0 ? 0 : W, T.y); ctx.scale(dir, 1);
+    ctx.fillStyle = '#2e2724'; ctx.fillRect(0, -16, 22, 32); ctx.fillStyle = '#5b504a'; ctx.fillRect(0, -16, 22, 4);
+    ctx.fillStyle = '#7a6e64'; ctx.fillRect(16, -5, 18, 10); // namlu
+    ctx.fillStyle = warn ? (blink ? '#ff4030' : '#601010') : '#ffcc80'; ctx.beginPath(); ctx.arc(9, 0, 4, 0, Math.PI * 2); ctx.fill();
+    if (warn && T.t > TURRET_WARN - 14) { ctx.globalCompositeOperation = 'lighter'; const r = ctx.createRadialGradient(34, 0, 1, 34, 0, 18); r.addColorStop(0, 'rgba(255,160,90,0.9)'); r.addColorStop(1, 'rgba(255,80,40,0)'); ctx.fillStyle = r; ctx.fillRect(16, -18, 36, 36); }
+    ctx.restore();
+    if (!warn) { // atış: parlak uzun mermi + iz
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(T.bx - dir * 60, 0, T.bx, 0); g.addColorStop(0, 'rgba(255,80,40,0)'); g.addColorStop(1, 'rgba(255,200,120,0.95)');
+      ctx.fillStyle = g; ctx.fillRect(Math.min(T.bx, T.bx - dir * 60), T.y - 5, 60, 10);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(T.bx, T.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  });
+  ctx.restore();
+}
+function drawHangarDoors(e) { // L10 girişi: Titan'ın hangarının kapıları ayrılır
+  const k = Math.max(0, Math.min(1, (e - 50) / 130)), ease = k * k * (3 - 2 * k), hh = H * 0.5;
+  if (ease >= 1) return;
+  ctx.save();
+  [0, 1].forEach(sd => {
+    const w = W / 2 * (1 - ease), x = sd === 0 ? 0 : W - w;
+    const g = ctx.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, '#2a2420'); g.addColorStop(1, '#4a3e34');
+    ctx.fillStyle = g; ctx.fillRect(x, 0, w, hh);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; for (let y = 30; y < hh; y += 60) ctx.fillRect(x, y, w, 4); // panel çizgileri
+    ctx.save(); ctx.beginPath(); ctx.rect(x, hh - 22, w, 22); ctx.clip(); ctx.fillStyle = '#e0a020'; ctx.fillRect(x, hh - 22, w, 22); // tehlike bandı
+    ctx.fillStyle = '#1a1410'; for (let xx = -40; xx < W + 40; xx += 26) { ctx.beginPath(); ctx.moveTo(xx, hh - 22); ctx.lineTo(xx + 13, hh - 22); ctx.lineTo(xx + 1, hh); ctx.lineTo(xx - 12, hh); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    const ex = sd === 0 ? x + w : x; // kapı kenarı: kıvılcımlı ışık
+    ctx.fillStyle = `rgba(255,150,60,${0.5 + 0.4 * Math.sin(frameCount * 0.4)})`; ctx.fillRect(ex - 2, 0, 4, hh);
+  });
+  ctx.restore();
+}
 function updateCave(cfg, ending) {
   const C = cfg && cfg.cave;
   titanShade += ((C && C.claw && !ending ? 1 : 0) - titanShade) * 0.02;
@@ -5535,6 +5673,7 @@ function drawTitanIntro(b) { // karanlık + dökülen taşlar + ışıklar (draw
   ctx.save();
   ctx.fillStyle = `rgba(4,2,0,${dark})`; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#5a4a40'; titanDust.forEach(d => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.fillRect(-d.s / 2, -d.s / 2, d.s, d.s * 0.7); ctx.restore(); });
+  if (L10_DEMO && bossWarn > 0) { drawHangarDoors(e); ctx.globalAlpha = 1; }
   if (e >= TITAN_DARK && e < TITAN_REVEAL && titanImg.complete && titanImg.naturalWidth) { // karanlıkta Titan'ın ışıkları
     const w = TITAN_IMG_W, h = w * titanImg.naturalHeight / titanImg.naturalWidth, x = b.x - w / 2, y = b.y + 4 - h * TITAN_CORE_FY;
     const k = Math.min(1, (e - TITAN_DARK) / 40), lm = getTitanLightMask();
@@ -5574,7 +5713,7 @@ function updateTitan() {
   if (bossWarn > 0) { // 2026-11-24 sinematik giriş: deprem + tavandan dökülen kaya → karanlıkta ışıklar belirir, iner → patlayarak açılır
     b.shielded = true; const e = bossWarnMax - bossWarn;
     if (stormShake > 0) stormShake--;
-    if (e === 4) { showToast('THE MINE IS COLLAPSING', '#ffb347', 90); Sound.sfx.rumble(); }
+    if (e === 4) { showToast(L10_DEMO ? 'THE HANGAR DOORS OPEN' : 'THE MINE IS COLLAPSING', '#ffb347', 90); Sound.sfx.rumble(); barrels = []; turrets = []; }
     if (e < TITAN_DARK) { stormShake = Math.max(stormShake, 5 + e * 0.08); if (e % 40 === 20) Sound.sfx.rumble(); b.y = -140; }
     else b.y += (TITAN_Y - b.y) * 0.045;
     if (e % 3 === 0 && e < TITAN_REVEAL) titanDust.push({ x: Math.random() * W, y: HUD_H - 10, vy: 3 + Math.random() * 5, s: 2 + Math.random() * 5, rot: Math.random() * 6 });
@@ -5725,7 +5864,7 @@ function dropTitanBomb(e) {
   if (titanBombs + bombDrops.length + bombShots.length >= TITAN_BOMB_NEED) return;
   if (!boss) { // dalga başına en fazla 3: hepsi ilk dalgada düşmesin
     const lw = Math.min(currentLevel === 10 ? 5 : 3, getWave() - (currentLevel - 1) * 5);
-    if (bombsDropped >= (currentLevel === 10 ? Math.max(0, (lw - 2) * 3) : lw * 3)) return; // L10 (2026-12-01, kullanıcı): galeride (dalga 1-2) bomba yok, 3-5. dalgada 3'er
+    if (bombsDropped >= (currentLevel === 10 ? Math.max(0, (lw - 2) * 4) : lw * 3)) return; // L10 (2026-12-01, kullanıcı): galeride (dalga 1-2) bomba yok, 3-5. dalgada 4'er (toplam 12: birkaçı kaçsa da 9 toplanabilsin; elde en fazla 9)
   }
   const chance = boss ? (currentLevel === 15 ? 0.65 : 0.4) : e.mini ? 0.8 : currentLevel === 10 ? 0.42 : 0.3; // L10: galeride daha az gemi doğuyor (ulaşılmaz şeride gemi yok), 9 bomba yine dolsun
   if (GAL_FAIR && galBombOn()) { // galeri: alınamayacaksa düşmez, hak sıradakine geçer
@@ -8450,7 +8589,7 @@ const LEVEL_BRIEFS = [
   { title: 'DRILL LINE',      vis: 'drills',    line: 'Giant drills punch out of the walls. Weapons are back online!', tips: ['The wall cracks and glows right before a drill comes out.', 'Shoot every ship before it gets past you!'] },
   // 2026-11-29 (kullanıcı: kapsüldekilerin zorla çalıştırılanlar olduğu söylenmeli; Astra adı L10 amblemine kadar geçmez)
   { title: 'HOLD FIRE',       vis: 'holdfire',  line: 'The pods carry prisoners, forced to work in their mines. Save them!', tips: ['Tap anywhere on the screen to hold fire, tap again to shoot.', 'Hit the ships, but a pod hit costs a life.', 'Red charges blow up the whole screen. Never touch or shoot them!'] },
-  { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: ['Walls split the tunnels. Cross only where the wall opens.', 'A glowing crack means a drill is coming. Switch tunnels!', 'A growing shadow means a rock is falling. Get out from under it!', "Deeper in, ships drop bombs. Collect them, you'll need them."] },
+  { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: ['Cross the walls only where they open.', 'Shoot the barrels. Their blast takes out nearby ships.', "Collect the bombs ships drop. You'll need them."] },
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula blinds your sensors. Ships and mines stay hidden.', tips: ['Each radar ping shows them for a moment.'] },
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Tap to switch between blue (+) and orange (−). Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
@@ -9722,7 +9861,7 @@ function update() {
       else showToast(`WAVE ${lastWaveSeen} CLEAR`, null, 90);
       Sound.sfx.wave(); lastWaveSeen = lvWaveNow;
       if (currentLevel === 15 && lvWaveNow >= 4) showToast(lvWaveNow === 4 ? 'SECURITY GRID · NO SHIPS, ONLY LASERS' : 'FINAL DEFENSES', '#ff6680', 120);
-      if (currentLevel === 10) showToast((L10_PRE === 'gallery' ? ['', '', 'A MAZE OF TUNNELS', 'THE WALLS ARE CRUMBLING', 'THE CEILING GIVES WAY', 'SOMETHING STIRS BELOW'] : ['', '', 'ENTERING THE MINE', 'DEEPER INTO THE MINE', 'HEAVY MACHINERY', 'SOMETHING STIRS BELOW'])[lvWaveNow], '#ffb347', 110); // L10: madene iniş
+      if (currentLevel === 10) showToast((L10_PRE === 'gallery' ? ['', '', 'A MAZE OF TUNNELS', 'THE DEMOLITION CHAMBER', 'CHAIN REACTION', 'LAST DEFENSE'] : ['', '', 'ENTERING THE MINE', 'DEEPER INTO THE MINE', 'HEAVY MACHINERY', 'SOMETHING STIRS BELOW'])[lvWaveNow], '#ffb347', 110); // L10: madene iniş
     }
   }
 
@@ -9991,6 +10130,7 @@ function update() {
     const preEnd = !!boss || getWave() > (currentLevel - 1) * 5 + bossPreWaves();
     updateGallery(boss ? null : _zcfg, preEnd);
     if (currentLevel === 10 && !boss) updateCave(_zcfg, preEnd);
+    if (currentLevel === 10 && !boss) updateDemo(_zcfg, preEnd);
     if (L10_EXTRA === 'heat') { updateMineHeat(); updatePress(boss ? null : _zcfg, preEnd); }
     else updateCrane(boss ? null : _zcfg, preEnd);
   }
@@ -10009,7 +10149,7 @@ function update() {
     if (currentLevel === 10) updateTitanBombs();
     if (currentZone === 2 && !boss && !levelEnd && _zcfg && _zcfg.slalom) updateSlalom(_zcfg.slalom);
     else if (currentZone === 2 && !boss && !levelEnd && _zcfg && _zcfg.stealth) updateStealth(_zcfg.stealth);
-    else if (currentZone === 2 && !boss && _zcfg && (_zcfg.drills || _zcfg.convoy || _zcfg.gal)) { /* L8: kaya üretimi kendi fonksiyonunda */ }
+    else if (currentZone === 2 && !boss && _zcfg && (_zcfg.drills || _zcfg.convoy || _zcfg.gal || _zcfg.demo || _zcfg.cave)) { /* L8: kaya üretimi kendi fonksiyonunda · L10 dalga 3-5 (fıçı / taret): rastgele kaya yok */ }
     else if (currentZone === 2 && !boss && !levelEnd) {
       asteroidSpawnTimer++;
       const astLvl = Math.min(5, currentLevel - 5); // 1-5: L6-L10
@@ -11117,6 +11257,7 @@ function render() {
   if (currentLevel === 10 && maze) drawMaze();
   if (currentLevel === 10 && galSeen) drawGallery();
   if (currentLevel === 10 && !boss) drawCaveBack();
+  if (currentLevel === 10 && !boss && (barrels.length || turrets.length || blasts.length)) drawDemo();
   if (currentLevel === 12 && state !== 'levelcomplete') drawStormDark(); // her şeyin altında
   if (currentLevel === 15 && !boss && state !== 'levelcomplete') drawCorridor();
   asteroids.forEach(drawAsteroid);
