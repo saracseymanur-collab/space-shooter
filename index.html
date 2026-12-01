@@ -823,7 +823,7 @@ function baseLevelConfig() {
       const lw = Math.min(5, Math.max(1, getWave() - (currentLevel - 1) * 5)), R = RING_WAVES[lw - 1];
       return {
         interval: R.interval, doubleChance: R.dbl2,
-        speed: () => 3.0 + Math.random() * 0.3,
+        speed: () => R.spd, // halkayla aynı hız: üst üste binmesinler
         hp: () => { const r = Math.random(); return r < R.hp3 ? 3 : r < R.hp3 + R.hp2 ? 2 : 1; },
         canShoot: true, zigzag: false, ring: R,
       };
@@ -1242,6 +1242,14 @@ function spawnEnemy(yOffset = 0) {
   const speed = cfg ? cfg.speed() : getEnemySpeed();
   const canShoot = cfg ? cfg.canShoot : true;
   const zigzag   = cfg ? cfg.zigzag   : false;
+  if (hsOn()) { // L14: zinciri bozmadan vurulabilecek şeride doğ
+    const pend = hsPending(), ok = free.filter(l => hsShipOk(l, -40 - yOffset, speed, hp, pend));
+    if (!ok.length) return;
+    if (!ok.includes(lane)) lane = ok[Math.floor(Math.random() * ok.length)];
+    // 2026-12-01 (kullanıcı: gideceğim yerde düşman olması kolay; iki düğüm arasında önce gemiyi vurup sonra veriye dönelim): gemi tercihen sıradaki düğümün şeridinde değil
+    const nl = hsNextLane(), hc = cfg && cfg.hs, away = ok.filter(l => l !== nl);
+    if (hc && nl >= 0 && away.length && Math.random() < (hc.away || 0)) lane = away.includes(lane) ? lane : away[Math.floor(Math.random() * away.length)];
+  }
   const fireRate = Math.round((hp === 3 ? 180 : hp === 2 ? 110 : 140) * (cfg && cfg.fireMul || 1)); // fireMul<1: daha sık ateş
   // Black Hole: çekim düşmanı yolun ortasında komşu şeride savurur
   let shiftAt = null, shiftTo = lane;
@@ -1563,6 +1571,7 @@ function getRunnerSprite() {
   return runnerSprite;
 }
 function spawnRunner() {
+  if (bandBlocksSpawn()) return false; // L18: halka / tünel girerken kargo da gelmez
   const pl = playerLaneNow();
   const free = [0, 1, 2].filter(l => !enemies.some(e => e.lane === l && (e.y < 70 || e.burster))); // üst üste binmesin; Burster şeridine girmesin
   const opts = free.filter(l => l !== pl).length ? free.filter(l => l !== pl) : free;   // tercihen oyuncunun olmadığı şerit
@@ -1571,7 +1580,7 @@ function spawnRunner() {
   const r = Math.random(), drop = currentLevel % 5 === 0 ? 'heart' : r < 0.35 ? 'shield' : r < 0.65 ? 'triple' : r < 0.9 ? 'double' : 'bomb'; // boss bölümlerinde kargo kalp taşır
   enemies.push({
     lane, x: LANE_CENTERS[lane], y: -40, w: 38, h: 44,
-    hp: 2, maxHp: 2, speed: 5, flash: 0,
+    hp: 2, maxHp: 2, speed: currentLevel === 18 ? ((getLevelConfig() || {}).ring || RING_WAVES[0]).spd : 5, flash: 0, // L18: halkayla aynı hız (halkanın arkasında kalmasın)
     fireTimer: 0, fireRate: 999, canShoot: false,
     zigzag: false, zigzagPhase: 0, phantom: false, cloakCfg: { vis: 90, inv: 40 }, cloakT: 0, alpha: 1,
     shiftAt: null, shiftTo: lane, curveShots: false, shift2: 0,
@@ -3255,11 +3264,11 @@ const L17_MODE = 'hop'; // 2026-11-30: 'hop' = gemiler sürekli şerit değişti
 const L17_MIRROR = true; // 2026-11-30: false yazınca yansıma yok, sadece akıntı (kullanıcı ikinci olarak bunu da görecek)
 const MIRROR_WAVES = [ // side: orta şeritteki gemiyi yana alma ihtimali · swap: yer değiştiren gemi oranı (2026-11-30: kapalı, yerine akıntı)
   // MIRROR CURRENT (2026-11-30): mir: yansıma var mı · drift: akıntıya kapılan gemi oranı · vx: yana kayma (px/kare) · flip: akıntı yönünün dönme aralığı (kare)
-  { hop: [80, 120], jump: 0,    side: 0.5,  swap: 0, mir: 0, drift: 0.8, vx: 0.4,  flip: 300, spd: 3.0, interval: 62, dbl: 0.15, hp2: 0.35, hp3: 0.05 }, // önce sadece akıntı
-  { hop: [64, 96],  jump: 0.1,  side: 0.7,  swap: 0, mir: 1, drift: 0.85, vx: 0.45, flip: 270, spd: 3.1, interval: 60, dbl: 0.18, hp2: 0.4,  hp3: 0.1 },
-  { hop: [54, 82],  jump: 0.2,  side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.55, flip: 240, spd: 3.2, interval: 58, dbl: 0.2,  hp2: 0.4,  hp3: 0.15 },
-  { hop: [50, 76],  jump: 0.25, side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.5,  flip: 210, spd: 3.1, interval: 66, dbl: 0.15, hp2: 0.4,  hp3: 0.15 }, // nefes, yön sık döner
-  { hop: [40, 64],  jump: 0.3,  side: 0.8,  swap: 0, mir: 1, drift: 1,   vx: 0.7,  flip: 190, spd: 3.3, interval: 54, dbl: 0.25, hp2: 0.45, hp3: 0.2 },
+  { hop: [34, 50],  jump: 0.1,  side: 0.5,  swap: 0, mir: 0, drift: 0.8, vx: 0.4,  flip: 300, spd: 3.0, interval: 54, dbl: 0.2, hp2: 0.35, hp3: 0.05 }, // önce sadece akıntı
+  { hop: [28, 42],  jump: 0.2,  side: 0.7,  swap: 0, mir: 1, drift: 0.85, vx: 0.45, flip: 270, spd: 3.1, interval: 51, dbl: 0.22, hp2: 0.4,  hp3: 0.1 },
+  { hop: [24, 36],  jump: 0.3,  side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.55, flip: 240, spd: 3.2, interval: 49, dbl: 0.25, hp2: 0.4,  hp3: 0.15 },
+  { hop: [24, 38],  jump: 0.3,  side: 0.75, swap: 0, mir: 1, drift: 0.9, vx: 0.5,  flip: 210, spd: 3.1, interval: 57, dbl: 0.2,  hp2: 0.4,  hp3: 0.15 }, // nefes, yön sık döner
+  { hop: [18, 28],  jump: 0.35, side: 0.8,  swap: 0, mir: 1, drift: 1,   vx: 0.7,  flip: 190, spd: 3.3, interval: 46, dbl: 0.3,  hp2: 0.45, hp3: 0.2 },
 ];
 const MIRROR_WARN = 60; // yer değiştirmeden önce titreme (kare)
 let mirrorSeen = null;
@@ -3288,7 +3297,8 @@ let curDir = 1, curT = 0, curSeen = null;
 const curFlipSoon = M => M && curT > M.flip - CUR_WARN;
 // --- L17 HOP MIRROR (2026-11-30, kullanıcı fikri): gemiler oyuncu gibi sürekli şerit değiştirir; her geminin yansıması
 // gemi olmayan iki şeritten birinde durur, gemi her yer değiştirdiğinde yansıma da başka şeride geçer. Gerçek gemiyi kovala.
-const HOP_SETTLE = 150, HOP_SLIDE = 0.3; // geminin bu kadar üstünde şerit değiştirmeyi bırakır (kaçmadan vurulabilsin) · kayma hızı
+const HOP_SETTLE = 150, HOP_SLIDE = 0.4; // 2026-12-01 (kullanıcı: çok çok daha hızlı yer değiştirsin, biraz daha çok gemi): hop ~2.3× sık, kayma 0.3 → 0.4, gemi ~%15 çok
+// geminin bu kadar üstünde şerit değiştirmeyi bırakır (kaçmadan vurulabilsin) · kayma hızı
 const mirX = e => e.mx != null ? e.mx : W - e.x;
 const mirLane = e => e.mlane != null ? e.mlane : 2 - e.lane;
 function hopMirLane(e, prev) { // yansıma: geminin olmadığı şerit; öncekinden farklı ve hizasında gerçek gemi olmayanı seç
@@ -3373,11 +3383,13 @@ function drawMirrors() {
 const RING_WAVES = [ // every: sıra aralığı · spd: iniş · travel: boşluğun yol boyunca kaydığı şerit sayısı · dbl: ardından ikinci sıra
   // 2026-11-30: bekçi gemi (guard) ve geri dönen boşluk (rev) kullanıcı tarafından beğenilmedi, 0 (kod duruyor).
   // band: kalın halka (tünel) gelme oranı · segs: tünelde boşluğun durduğu şerit sayısı · seg: her şeritte kalınan boy (px)
-  { every: 230, spd: 3.2, travel: [1, 2],     dbl: 0,    guard: 0, rev: 0, band: 0,    segs: [2, 2], seg: [125, 150], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // tanıdık
-  { every: 210, spd: 3.3, travel: [1.5, 2.5], dbl: 0,    guard: 0, rev: 0, band: 0.55, segs: [3, 4], seg: [105, 125], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tüneller
-  { every: 170, spd: 3.4, travel: [2, 3],     dbl: 0.2,  guard: 0, rev: 0, band: 0.5,  segs: [4, 5], seg: [92, 110], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık sıra + tünel
-  { every: 200, spd: 3.3, travel: [2, 3],     dbl: 0,    guard: 0, rev: 0, band: 0.75, segs: [5, 6], seg: [86, 104], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes: çoğu tünel
-  { every: 160, spd: 3.6, travel: [2.5, 3.5], dbl: 0.25, guard: 0, rev: 0, band: 0.6,  segs: [6, 7], seg: [76, 94],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // uzun, kıvrımlı tüneller
+  // 2026-12-01 (kullanıcı: tünel az, halka çok + sık + hızlı, daha zor): every ~%30 kısa, spd +0.4, ikinci sıra (dbl) arttı, band oranı yarıya indi.
+  // Gemiler halkayla aynı hızda iner (spd): halka / tünel gemiyi geçip üstünü örtmesin (kullanıcı: kayaların arkasında kalıyordu).
+  { every: 160, spd: 3.6, travel: [1, 2],     dbl: 0.15, guard: 0, rev: 0, band: 0,    segs: [2, 2], seg: [125, 150], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // tanıdık
+  { every: 145, spd: 3.7, travel: [1.5, 2.5], dbl: 0.25, guard: 0, rev: 0, band: 0.25, segs: [3, 4], seg: [105, 125], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tünel
+  { every: 125, spd: 3.8, travel: [2, 3],     dbl: 0.4,  guard: 0, rev: 0, band: 0.2,  segs: [4, 5], seg: [92, 110], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık halka
+  { every: 145, spd: 3.7, travel: [2, 3],     dbl: 0.25, guard: 0, rev: 0, band: 0.35, segs: [5, 6], seg: [86, 104], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes
+  { every: 112, spd: 4.0, travel: [2.5, 3.5], dbl: 0.45, guard: 0, rev: 0, band: 0.25, segs: [6, 7], seg: [76, 94],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // en sık, en hızlı
 ];
 const RING_H = 44, LANE_SP = LANE_CENTERS[1] - LANE_CENTERS[0];
 let ringRows = [], ringT = 0, ringSeen = null;
@@ -3413,7 +3425,7 @@ function spawnRingBand(R, y) {
     if (i > 0) { const o = [0, 1, 2].filter(l => Math.abs(l - lane) === 1); lane = o[Math.floor(Math.random() * o.length)]; }
     segs.push({ lane, len: R.seg[0] + Math.random() * (R.seg[1] - R.seg[0]) });
   }
-  const len = segs.reduce((a, g) => a + g.len, 0), band = { y, band: true, segs, len, spd: R.spd + 0.32, t: 0, hitOnce: false, chunks: [] };
+  const len = segs.reduce((a, g) => a + g.len, 0), band = { y, band: true, segs, len, spd: R.spd, t: 0, hitOnce: false, chunks: [] }; // 2026-12-01: gemilerle aynı hız (önce +0.32: tünel gemilere yetişip üstlerini örtüyordu)
   ringRows.push(band);
   return len;
 }
@@ -3427,14 +3439,15 @@ function bandU(b, d) { // önden (alt kenar) d px içeride tünelin şerit koord
   return b.segs[b.segs.length - 1].lane;
 }
 const bandOn = () => ringRows.some(r => r.band && r.y - r.len < player.y + 40 && r.y > -40) ;
-const bandBlocksSpawn = () => currentLevel === 18 && ringRows.some(r => r.band && r.y - r.len < HUD_H + 60);
+const bandBlocksSpawn = () => currentLevel === 18 && ringRows.some(r => r.band ? r.y - r.len < HUD_H + 60 : r.y - RING_H < HUD_H + 70); // halka / tünel girerken gemi doğmaz
+const ringSpawnBusy = () => enemies.some(e => e.hp > 0 && e.y < HUD_H + 70); // üstte gemi varken halka / tünel inmez (gemi kayaların içinde kalmasın)
 function updateRing(R, ending) {
   if (!ending && ++ringT >= R.every) {
     ringT = 0;
-    if (Math.random() < (R.band || 0) && enemies.some(e => e.y < 140 && e.hp > 0)) ringT = R.every - 12; // tünel üstteki geminin üstüne inmesin: biraz bekle
+    if (ringSpawnBusy()) ringT = R.every - 8; // üstteki geminin üstüne inmesin: biraz bekle
     else if (Math.random() < (R.band || 0)) { const L = spawnRingBand(R, HUD_H - 10); ringT = -Math.round(L / R.spd); } // tünel: boyu kadar sonraki sıra gecikir
     else { spawnRingRow(R, HUD_H - RING_H);
-    if (Math.random() < R.dbl) spawnRingRow(R, HUD_H - RING_H - 230); } // hemen arkasından ikinci sıra
+    if (Math.random() < R.dbl) spawnRingRow(R, HUD_H - RING_H - 210); } // hemen arkasından ikinci sıra
   }
   ringRows = ringRows.filter(r => {
     r.t++; r.y += r.spd;
@@ -3559,9 +3572,50 @@ function drawRingBand(r) {
   }
   ctx.restore();
 }
+// 2026-12-01 (kullanıcı: tüneldeki kayalar güzel, aynı görsel dil halkada da olsun): halka bir kez ön-çizilir (6 çeşit havuz),
+// boşluk halka koordinatı 0'da; bir tur = ekran genişliği, kayarken iki kopya yan yana çizilir.
+const RING_CV_H = 130, ringCvPool = [];
+function buildRingCanvas() {
+  if (!ROCK_CLASSES.every(cl => rockImgs[cl].every(im => im.complete && im.naturalWidth))) return null;
+  const Wc = 3 * LANE_SP, cv = document.createElement('canvas');
+  cv.width = Math.round(Wc * DPR); cv.height = Math.round(RING_CV_H * DPR);
+  const g = cv.getContext('2d'); g.scale(DPR, DPR);
+  const cy = RING_CV_H / 2, X = v => v * LANE_SP, inGap = (v, m) => v < 0.5 + m || v > 2.5 - m; // boşluk v=0 (=3) çevresinde
+  for (let i = 0; i < 26; i++) { // koyu toz
+    const v = 0.55 + Math.random() * 1.9, x = X(v), y = cy + (Math.random() - 0.5) * 40, rad = 22 + Math.random() * 30;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(38,28,44,0.34)'); gr.addColorStop(1, 'rgba(38,28,44,0)');
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  const rock = (v, y, sz, back) => {
+    const cls = sz > 34 ? 'large' : sz > 20 ? 'medium' : 'small', idx = Math.floor(Math.random() * 3), rot = Math.random() * 6.28;
+    g.save(); g.translate(X(v), y); g.rotate(rot);
+    const sh = rockFxSprite(cls, idx, 'shadow'), rim = rockFxSprite(cls, idx, 'rim'), body = bandRockSprite(cls, idx, back);
+    if (!back) {
+      g.save(); g.rotate(-rot); g.translate(sz * 0.12, sz * 0.18); g.rotate(rot); g.globalAlpha = 0.6; g.drawImage(sh, -sz / 2, -sz / 2, sz, sz); g.restore();
+      g.save(); g.rotate(-rot); g.translate(-1.2, -1.2); g.rotate(rot); g.globalAlpha = 0.38; g.drawImage(rim, -sz / 2, -sz / 2, sz, sz); g.restore();
+    }
+    g.globalAlpha = back ? 0.55 : 1; g.drawImage(body, -sz / 2, -sz / 2, sz, sz);
+    g.restore();
+  };
+  for (let v = 0.58; v < 2.42; v += 0.06 + Math.random() * 0.05) rock(v, cy + (Math.random() - 0.5) * 46, 12 + Math.random() * 12, true); // arka: küçük, soluk
+  for (let v = 0.68; v < 2.33; v += 0.13 + Math.random() * 0.06) { // ana kayalar: ortada iri, boşluğa yakın küçülür
+    const mid = 1 - Math.abs(v - 1.5) / 0.85;
+    rock(v, cy + (Math.random() - 0.5) * 24, 28 + mid * 16 + Math.random() * 10, false);
+  }
+  for (let k = 0; k < 7; k++) [0.6, 2.4].forEach(e => rock(e + (e < 1 ? 1 : -1) * Math.random() * 0.08, cy + (Math.random() - 0.5) * 44, 8 + Math.random() * 9, false)); // boşluk kenarı: çakıl
+  const glints = [];
+  for (let i = 0; i < 6; i++) glints.push({ x: X(0.7 + Math.random() * 1.6), dy: (Math.random() - 0.5) * 36, ph: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 });
+  return { cv, glints };
+}
+function ringCanvas(r) {
+  if (r.cvi == null) r.cvi = Math.floor(Math.random() * 6);
+  if (!ringCvPool[r.cvi]) ringCvPool[r.cvi] = buildRingCanvas();
+  return ringCvPool[r.cvi];
+}
 function drawRing() {
   ringRows.forEach(r => {
     if (r.band) { drawRingBand(r); return; }
+    if (ringCanvas(r)) { drawRingRocks(r); return; }
     const g = ringGap(r), gx = LANE_CENTERS[0] + g * LANE_SP;
     ctx.save();
     // halkanın parıltısı
@@ -3592,6 +3646,29 @@ function drawRing() {
     });
     ctx.restore();
   });
+}
+function drawRingRocks(r) { // tünelle aynı kaya dili; boşluk aydınlık + kayma yönü izi
+  const g = ringGap(r), gx = LANE_CENTERS[0] + g * LANE_SP, P = ringCanvas(r), Wc = 3 * LANE_SP, dir = ringDir(r);
+  ctx.save();
+  const lg = ctx.createLinearGradient(0, r.y - RING_H - 10, 0, r.y + RING_H + 10); // kara deliğin sıcak ışığı (tünelle aynı)
+  lg.addColorStop(0, 'rgba(255,140,80,0)'); lg.addColorStop(0.5, 'rgba(150,80,120,0.12)'); lg.addColorStop(1, 'rgba(255,140,80,0)');
+  ctx.fillStyle = lg; ctx.fillRect(0, r.y - RING_H - 10, W, RING_H * 2 + 20);
+  let ox = ((gx % Wc) + Wc) % Wc; // halka koordinatı 0 = boşluk merkezi
+  [ox - Wc, ox].forEach(x0 => ctx.drawImage(P.cv, x0, r.y - RING_CV_H / 2, Wc, RING_CV_H));
+  ctx.globalCompositeOperation = 'lighter';
+  const bg = ctx.createRadialGradient(gx, r.y, 4, gx, r.y, LANE_SP * 0.5);
+  bg.addColorStop(0, 'rgba(255,226,210,0.14)'); bg.addColorStop(1, 'rgba(255,226,210,0)');
+  ctx.fillStyle = bg; ctx.fillRect(gx - LANE_SP / 2, r.y - RING_H, LANE_SP, RING_H * 2);
+  ctx.strokeStyle = 'rgba(255,214,190,0.45)'; ctx.lineWidth = 2;
+  for (let k = 1; k <= 3; k++) { const x = gx - dir * (14 + k * 14); ctx.globalAlpha = 0.6 - k * 0.15; ctx.beginPath(); ctx.moveTo(x, r.y - RING_H * 0.5); ctx.lineTo(x, r.y + RING_H * 0.5); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  P.glints.forEach(q => { // buz parıltıları
+    const a = Math.max(0, Math.sin(frameCount * 0.09 + q.ph)) ** 6; if (a < 0.05) return;
+    let x = ox + q.x; if (x > W + 10) x -= Wc; const y = r.y + q.dy, L = 5 * q.s * a + 1;
+    ctx.strokeStyle = `rgba(255,236,220,${0.85 * a})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x - L, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y - L); ctx.lineTo(x, y + L); ctx.stroke();
+  });
+  ctx.restore();
 }
 // --- L19 TWISTED SPACE (2026-11-10, kullanıcı fikri: uzay-zaman sürüklenmesi + dikey uzama + aşırı bulanık dalgalanma):
 // dönen kara delik uzayı da döndürür: akıntı gemiyi sürekli yana sürükler, karşı koymazsan yan şeride kayarsın (kenarda
@@ -6484,14 +6561,14 @@ function updateBounce(S, ending) {
 // ===== L14 DATA HANDSHAKE (2026-11-29, ChatGPT'nin seçtiği; kullanıcı: Signal Bounce ile sırayla deneyip karşılaştıracak) =====
 // Numaralı sinyal düğümleri sırayla iner; her düğüm geminin hizasına geldiğinde onun şeridinde olmalısın. Dizi tamamlanınca LINK, bir düğüm kaçarsa dizi bozulur (can gitmez).
 const HS_WAVES = [ // n: düğüm sayısı · sp: düğümler arası kare · jump: iki şerit atlama olasılığı · gap: diziler arası kare · bias: düşmanın sıradaki düğümün şeridinde doğma olasılığı
-  { n: [2, 3], sp: 60, jump: 0.15, gap: 75, spd: 3.3, bias: 0.35, interval: 72, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 }, // 2026-11-30: sık düğüm, daha çok atlama, kısa dizi arası
-  { n: [3, 3], sp: 52, jump: 0.3,  gap: 65, spd: 3.5, bias: 0.4,  interval: 62, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
-  { n: [3, 4], sp: 46, jump: 0.4,  gap: 58, spd: 3.6, bias: 0.4,  interval: 56, dblE: 0.15, hp2: 0.4,  hp3: 0.1,  espd: 3.1 },
-  { n: [2, 3], sp: 56, jump: 0.25, gap: 90, spd: 3.4, bias: 0.4,  interval: 88, dblE: 0.05, hp2: 0.3,  hp3: 0.05, espd: 2.8, priority: true }, // nefes + sonda altın öncelikli uzun dizi
-  { n: [4, 4], sp: 40, jump: 0.5,  gap: 52, spd: 3.9, bias: 0.45, interval: 52, dblE: 0.18, hp2: 0.4,  hp3: 0.15, espd: 3.2 },
+  { n: [2, 3], sp: 66, jump: 0.15, gap: 64, spd: 3.8, bias: 0, away: 0.6, interval: 72, dblE: 0.08, hp2: 0.3,  hp3: 0,    espd: 2.8 }, // 2026-11-30: sık düğüm, daha çok atlama, kısa dizi arası
+  { n: [3, 3], sp: 60, jump: 0.3,  gap: 55, spd: 4.0, bias: 0, away: 0.7, interval: 62, dblE: 0.12, hp2: 0.35, hp3: 0.05, espd: 3.0 },
+  { n: [3, 4], sp: 56, jump: 0.4,  gap: 49, spd: 4.15, bias: 0, away: 0.75, interval: 56, dblE: 0.15, hp2: 0.4,  hp3: 0.1,  espd: 3.1 },
+  { n: [2, 3], sp: 62, jump: 0.25, gap: 76, spd: 3.9, bias: 0, away: 0.7, interval: 88, dblE: 0.05, hp2: 0.3,  hp3: 0.05, espd: 2.8, priority: true }, // nefes + sonda altın öncelikli uzun dizi
+  { n: [4, 4], sp: 50, jump: 0.5,  gap: 44, spd: 4.5, bias: 0, away: 0.8, interval: 52, dblE: 0.18, hp2: 0.4,  hp3: 0.15, espd: 3.2 },
 ];
 const HS_SHOT_PAD = 20, HS_HOLD = 75; // düğüm şeridinde mermisiz pencere: önceki düğümden (ilk düğümde varıştan HS_HOLD önce) varıştan HS_SHOT_PAD sonrasına
-const HS_NEED = 12; // %100 için gereken dizi (öncelikli dizi 2 sayılır) · 2026-11-30: diziler sıklaştı, 10 → 12
+const HS_NEED = 10; // 2026-12-01: düğüm arası uzadı (gemiyi vurup dönme payı), bölümde ~12 bağlantı → 10 · %100 için gereken dizi (öncelikli dizi 2 sayılır)
 let hsSeqs = [], hsT = 0, hsDone = 0, hsFx = [], hsPri = 0;
 const hsOn = () => currentLevel === 14 && L14_TRY === 'handshake';
 function hsNextLane() { // sıradaki karşılanacak düğümün şeridi (düşman da oraya doğsun)
@@ -6499,7 +6576,7 @@ function hsNextLane() { // sıradaki karşılanacak düğümün şeridi (düşma
   hsSeqs.forEach(q => { if (q.broken) return; const nd = q.nodes.find(d => !d.hit); if (nd && (!best || nd.y > best.y)) best = nd; });
   return best ? best.lane : -1;
 }
-function spawnHsSeq(S, pri) {
+function spawnHsSeq(S, pri, test) {
   const n = pri ? 5 : S.n[0] + Math.floor(Math.random() * (S.n[1] - S.n[0] + 1));
   const sp = pri ? Math.round(S.sp * 0.75) : S.sp;
   let lane = Math.floor(Math.random() * 3);
@@ -6512,15 +6589,48 @@ function spawnHsSeq(S, pri) {
     }
     nodes.push({ lane, x: LANE_CENTERS[lane], y: HUD_H + 4 - i * sp * S.spd, hit: false, k: i + 1 });
   }
-  hsSeqs.push({ nodes, spd: S.spd, broken: false, done: false, pri: !!pri, fade: 0 });
+  const seq = { nodes, spd: S.spd, broken: false, done: false, pri: !!pri, fade: 0 };
+  if (test) return seq;
+  hsSeqs.push(seq);
   return n * sp;
 }
+// 2026-12-01 (kullanıcı: gemiyi vurmak için zinciri bozmak gerekmesin): zincirin zorunlu kıldığı şerit anları dışında
+// gemiyi öldürecek kadar atış yapılabiliyor mu? Değilse gemi o şeride doğmaz / yeni zincir o gemiyi vurulamaz yapacaksa gelmez.
+const HS_MOVE = 12, HS_PRE = 16, HS_FIRE = 10; // şerit başına geçiş payı (kare) · oyuncunun atış aralığı
+function hsPending(extra) {
+  const out = [];
+  hsSeqs.concat(extra ? [extra] : []).forEach(q => { if (q.broken || q.done) return; q.nodes.forEach(d => { if (!d.hit) out.push({ lane: d.lane, ta: (player.y - d.y) / q.spd }); }); });
+  return out;
+}
+function hsShipOk(lane, y, spd, hp, pend) {
+  let hits = 0;
+  for (let t = 0; ; t += HS_FIRE) {
+    const ye = y + spd * t;
+    if (ye > player.y - 60) break;
+    const hy = ye + spd * (player.y - 28 - ye) / (10 + spd); // merminin gemiye değdiği yükseklik
+    if (hy < 30 || hy > player.y - 50) continue;
+    if (pend.some(n => n.lane !== lane && t > n.ta - HS_MOVE * Math.abs(lane - n.lane) - HS_PRE && t < n.ta + 4)) continue;
+    hits++;
+  }
+  return hits >= hp + 2; // pay: şeride gidip gelme, ilk mermi
+}
+function hsShipsOkWith(seq) {
+  const pend = hsPending(seq);
+  return enemies.every(e => e.dead || e.hp <= 0 || e.y > player.y - 60 || hsShipOk(nearestLane(e.x), e.y, e.speed, e.hp * (e.armor || 1), pend));
+}
 function updateHandshake(S, ending) {
+  if (S.priority && !hsPri && !ending && gameSec() % WAVE_SEC > 1.2 && hsT > 15) hsT = 15; // 2026-12-01: altın zincir dalga başında hemen gelsin
   if (!ending && hsT-- <= 0) {
     const wt = gameSec() % WAVE_SEC;
-    const pri = S.priority && wt > 5.5 && !hsPri;
-    if (pri) { hsPri = 1; showToast('PRIORITY LINK', '#ffd27a', 80); }
-    hsT = spawnHsSeq(S, pri) + S.gap;
+    const pri = S.priority && wt > 1.2 && !hsPri;
+    let seq = null;
+    for (let k = 0; k < 8 && !seq; k++) { const c = spawnHsSeq(S, pri, true); if (hsShipsOkWith(c)) seq = c; }
+    if (!seq) hsT = 8; // ekrandaki gemi bu zincirle vurulamaz olacak: biraz bekle
+    else {
+      if (pri) { hsPri = 1; showToast('PRIORITY LINK', '#ffd27a', 80); }
+      hsSeqs.push(seq);
+      hsT = seq.nodes.length * (pri ? Math.round(S.sp * 0.75) : S.sp) + S.gap;
+    }
   }
   if (!S.priority) hsPri = 0;
   hsSeqs.forEach(q => {
@@ -7995,13 +8105,13 @@ const LEVEL_BRIEFS = [
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula blinds your sensors. Ships and mines stay hidden.', tips: ['Each radar ping shows them for a moment.'] },
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['Tap to switch between blue (+) and orange (−). Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
-  L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'stream', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Meet the numbered nodes in order to complete a link.', 'A gold chain counts twice.'] }
+  L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'stream', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Be in each node\'s lane as it reaches you: 1, then 2, then 3.', 'Miss a node and only that chain breaks.', 'A gold chain counts twice.'] }
   : L14_TRY === 'bounce' ? { title: 'SIGNAL BOUNCE', vis: 'stream', line: 'Their orders travel through the nebula. Catch their signals to find their command center.', tips: ['Signals bounce off the edges. Be in the lane where they land.', 'Red signals are jammed. Shoot the ship holding them first.'] }
   : { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap anywhere to dash through a gate while the beam is off.', "Collect the bombs dropped by destroyed ships. You'll need them."] },
   // 2026-11-29 (kullanıcı): sektör 4 kartları merkeze yaklaşmayı anlatır (lider merkezde, 3→4 geçişinde öğrenildi)
   { title: 'TIME RIFT',       vis: 'rift',      line: 'You enter the black hole. Their leader waits at its center.', tips: ['Time bends here. You cannot avoid the rifts.', 'Blue slows time, orange speeds it up, purple flips space.'] },
-  { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'Deeper in, the black hole bends light. Their ships cast reflections.', tips: ['They keep switching lanes. Chase the real ship!', 'Reflections cannot be hit, but their shots are real.'] },
+  { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'Deeper in, the black hole bends light. Their ships cast reflections.', tips: ['They switch lanes fast. Chase the real ship!', 'The glassy reflection can\'t be hit, but its shots are real.', 'Destroy the real ship to shatter its reflection.'] },
   { title: 'DEBRIS RING',     vis: 'ring',      line: 'Halfway to the center. Wreckage circles the black hole here.', tips: ['Each row has one gap, and it slides as the ring turns.', 'Debris cannot be shot. Be in the gap when it reaches you!', 'In thick rings, follow the tunnel as it winds.'] },
   { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The center is close. The spinning black hole drags space itself.', tips: ['The current pulls you sideways.', 'Swipe against the current to hold your lane.'] },
   { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
@@ -8737,7 +8847,7 @@ function checkFirstSeen() {
   if (ringSeen) { want(ringSeen.key || 'ring', ringSeen.x, ringSeen.y); ringSeen = null; }
   if (photonSeen) { want('photon', photonSeen.x, photonSeen.y); photonSeen = null; }
   if (curSeen && L17_MODE !== 'hop') { want('current', curSeen.x, curSeen.y); curSeen = null; }
-  if (currentLevel === 17) { for (const e of enemies) if (e.mirror && vis(e.y)) want('mirror', mirX(e), e.y); if (mirrorSeen) { want(mirrorSeen.key, mirrorSeen.x, mirrorSeen.y); mirrorSeen = null; } }
+  // L17: bilgi bölüm başındaki kartta (2026-12-01, kullanıcı), oyun içi REFLECTION kartı kalktı
   for (const p of powerups) if (FIRST_SEEN[p.type] && vis(p.y)) want(p.type, p.x, p.y);
   for (const c of crystals) if (vis(c.y)) want('crystal', c.x, c.y);
   for (const d of bombDrops) if (vis(d.y)) want('titanBomb', d.x, d.y);
@@ -8757,7 +8867,6 @@ function checkFirstSeen() {
   if (crane && crane.st === 'warn' && crane.t > 4) want('crane', LANE_CENTERS[crane.lane], H * 0.45);
   if (press && press.t > 4 && press.t < PRESS_WARN - 20) want('press', LANE_CENTERS[press.open], player.y);
   for (const c of corrupt) if (c.y > HUD_H + 80 && c.y < H * 0.5) want('corrupt', c.x, c.y);
-  if (hsOn()) for (const q of hsSeqs) { const d = q.nodes[0]; if (d && d.y > HUD_H + 90 && d.y < H * 0.45) { want('handshake', d.x, d.y); break; } }
   for (const g of sigs) if (g.y > HUD_H + 90 && g.y < H * 0.5) { want(g.jam ? 'sigJam' : 'bounce', g.x, g.y); break; }
   for (const o of orbs) if (o.y > HUD_H + 60 && o.y < H * 0.55) want('orb', o.x, o.y);
   if (overdriveTimer > OVERDRIVE_TIME - 3) want('overdrive', player.x, player.y);
