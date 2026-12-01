@@ -3405,11 +3405,12 @@ const RING_WAVES = [ // every: sıra aralığı · spd: iniş · travel: boşlu�
   // 2026-12-01 (kullanıcı: tünel az, halka çok + sık + hızlı, daha zor): every ~%30 kısa, spd +0.4, ikinci sıra (dbl) arttı, band oranı yarıya indi.
   // Gemiler halkayla aynı hızda iner (spd): halka / tünel gemiyi geçip üstünü örtmesin (kullanıcı: kayaların arkasında kalıyordu).
   { every: 160, spd: 3.6, travel: [1.5, 3],   dbl: 0.25, guard: 0, rev: 0, band: 0,    segs: [2, 2], seg: [125, 150], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // tanıdık
-  { every: 145, spd: 3.7, travel: [2.5, 3.5], dbl: 0.4,  guard: 0, rev: 0, band: 0.25, segs: [3, 4], seg: [105, 125], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tünel
-  { every: 125, spd: 3.8, travel: [3, 4],     dbl: 0.55, guard: 0, rev: 0, band: 0.2,  segs: [4, 5], seg: [92, 110], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık halka
-  { every: 145, spd: 3.7, travel: [3, 4],     dbl: 0.4,  guard: 0, rev: 0, band: 0.35, segs: [5, 6], seg: [86, 104], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes
-  { every: 112, spd: 4.0, travel: [3.5, 4.5], dbl: 0.6,  guard: 0, rev: 0, band: 0.25, segs: [6, 7], seg: [76, 94],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // en sık, en hızlı
+  { every: 145, spd: 3.7, travel: [2.5, 3.5], dbl: 0.4,  guard: 0, rev: 0, band: 0.15, segs: [7, 8],   seg: [105, 125], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // ilk tünel
+  { every: 125, spd: 3.8, travel: [3, 4],     dbl: 0.55, guard: 0, rev: 0, band: 0.12, segs: [9, 10],  seg: [92, 110], interval: 92,  dbl2: 0.15, hp2: 0.4,  hp3: 0.1 },  // sık halka
+  { every: 145, spd: 3.7, travel: [3, 4],     dbl: 0.4,  guard: 0, rev: 0, band: 0.2,  segs: [10, 12], seg: [86, 104], interval: 100, dbl2: 0.1,  hp2: 0.4,  hp3: 0.1 },  // nefes
+  { every: 112, spd: 4.0, travel: [3.5, 4.5], dbl: 0.6,  guard: 0, rev: 0, band: 0.15, segs: [12, 14], seg: [76, 94],  interval: 84,  dbl2: 0.2,  hp2: 0.45, hp3: 0.15 }, // en sık, en hızlı
 ];
+// 2026-12-01 (kullanıcı): tünel sayısı az (band ~%40 düştü), boyu çok uzun (segs ~2×: 7-8 … 12-14 kıvrım)
 const RING_DBL_GAP = 165; // 2026-12-01 (kullanıcı: daha zor): çift halka arası 210 → 165 px, ikinci boşluk farklı şeritte
 const RING_H = 44, LANE_SP = LANE_CENTERS[1] - LANE_CENTERS[0];
 let ringRows = [], ringT = 0, ringSeen = null;
@@ -3438,6 +3439,7 @@ const ringDir = r => r.tr != null && r.t >= r.tr ? -Math.sign(r.v) : Math.sign(r
 const guardAlive = r => r.guard && r.guard.hp > 0 && enemies.includes(r.guard);
 // --- L18 kalın halka / tünel (2026-11-30, kullanıcı seçti): dikeyde uzun enkaz bandı; boşluk içinde tünel gibi şerit şerit kıvrılır.
 // İçindeyken tünelin şeridinde kalmalısın; kıvrımın tamamı önden görünür. Bant ekrandayken yeni gemi doğmaz, gemiler ateş etmez.
+const BAND_REHIT = 320; // uzun tünelde ikinci çarpma için en az bu kadar yol
 const BAND_TR = 50, BAND_HW = 0.36; // şerit değişiminin boyu (px) · tünelin yarı genişliği (şerit aralığı cinsinden)
 function spawnRingBand(R, y) {
   const n = R.segs[0] + Math.floor(Math.random() * (R.segs[1] - R.segs[0] + 1));
@@ -3475,9 +3477,9 @@ function updateRing(R, ending) {
     r.chunks.forEach(c => c.rot += c.vr);
     if (r.band) { // tünelin içindeyken şeridinde kal
       const d = r.y - player.y;
-      if (d >= 0 && d <= r.len && !r.hitOnce && !player.dead) {
+      if (d >= 0 && d <= r.len && !player.dead && (r.lastHit == null || d - r.lastHit > BAND_REHIT)) { // uzun tünel (2026-12-01): bir çarpmadan BAND_REHIT px sonra tekrar can gidebilir
         const u = bandU(r, d), ok = [Math.floor(u), Math.ceil(u)], pl = playerLaneNow();
-        if (!ok.includes(pl) && !(player.invuln > 0)) { r.hitOnce = true; spawnExplosion(player.x, player.y, true); damagePlayer('Hit by debris!'); }
+        if (!ok.includes(pl) && !(player.invuln > 0)) { r.hitOnce = true; r.lastHit = d; spawnExplosion(player.x, player.y, true); damagePlayer('Hit by debris!'); }
       }
       if (d > r.len && !r.cleared) { r.cleared = true; if (!r.hitOnce) addFloat(player.x, player.y - 50, 'CLEAR', '#c9a0ff', false); }
       return r.y - r.len < H + 60;
