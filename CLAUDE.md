@@ -30,6 +30,12 @@ Mobil (iPhone) için tek dosyalık canvas oyunu. Kullanıcı Türkçe konuşur; 
 - AMBLEM / CÜMLE KARARI (kullanıcı, 2026-11-30 hatırlattı): Astra amblemi tüm Astra'ya ait (kapsüller, Titan, ağabeyin koloni gemisi). "...see you among the stars" sadece iki kardeş arasındaki söz, koloni sloganı değil. 2→3 geçişinden cümle kaldırıldı (2026-11-30, kullanıcı: sektör 2'de ağabeyle bağı yok), sadece amblem kalıyor; cümle ilk kez L14'te. Açık sorun: ağabey finalden önce hiç tanıtılmıyor (girişte yok), cümle oyuncuya 2→3 / L14 / L19'da bir şey ifade etmiyor.
 - Açık kararlar: kardeş isimleri, zaman aralığı, ipuçlarının sunumu (metin paneli mi), ağabeyin teslim olmasının inandırıcılığı.
 
+## YENİ SOHBETE GEÇERKEN (2026-12-01)
+- Telefonda denenecek (2026-11-30 yapılanlar, hepsi yayında): L14 zorlaştırılmış Data Handshake · L17 HOP MIRROR · L18 hızlı / kıvrımlı tüneller + gerçekçi kaya bantları · L9 kapsül sayacı ve ödülü kalktı · L10 galeride vurulamaz gemi yok, bomba hızlı düşer ve sadece alınabilecekse düşer · 2→3 geçişinde yeni Titan enkazı görseli ("faded emblem", "see you among the stars" kalktı) · dört arka plan orijinal PNG'lerden temiz üretildi.
+- Kullanıcıdan karar bekleyen: ağabey girişte nasıl tanıtılsın (A: "Your brother went with them" + söz; B: sadece ağabey; Claude önerisi A). Küçük metin önerileri (henüz onaysız): Son B "The call was his." → "That last transmission was his."; L14 mesajına "kayıt yıllar önce" bilgisi.
+- Kullanıcı üretecek: Sektör 2 ve Nebula arka planları (yeniden, PNG / yüksek kalite; şimdiki temiz kopyalar yeterli olabilir), son panelleri, diğer geçiş görselleri (yeni sanat yönü). Referanslar `SOURCES/REFERENCES/` (yerel, git'te yok).
+- Sıradaki büyük işler: L20 final boss mekaniği (kullanıcı GELGİT'i sevmedi), ses tasarımı (not 18), mağaza hazırlığı. Eski açık notlar aşağıdaki KULLANICI NOTLARI listesinde.
+
 ## Oyunun yapısı
 - 4 bölge × 5 bölüm = 20 bölüm: Deep Space (1-5), Asteroid Belt (6-10), Nebula (11-15), Black Hole (16-20). Her bölgenin 5. bölümü boss.
 - Bölge renkleri `SECTOR_COLORS`; HUD rengi bölgeye göre (`HUD_COL`).
