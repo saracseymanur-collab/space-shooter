@@ -931,7 +931,7 @@ document.addEventListener('keydown', e => {
   }
   if (state === 'play' && archiveCard) { if (e.code === 'Enter' || e.code === 'Space') closeArchiveCard(); return; }
   if (state === 'play' && briefing) {
-    if (e.code === 'Enter' || e.code === 'Space') beginLevelPlay();
+    if (e.code === 'Enter' || e.code === 'Space') { const BB = LEVEL_BRIEFS[currentLevel]; if (BB && BB.mech && !bossStage) bossStage = 1; else beginLevelPlay(); }
     return;
   }
   if (state === 'play' && (e.code === 'Escape' || e.code === 'KeyP')) { state = 'paused'; return; }
@@ -1157,6 +1157,13 @@ canvas.addEventListener('click', e => {
   if (state === 'play' && archiveCard) { closeArchiveCard(); return; }
   if (state === 'play' && briefing) {
     // Talimat kartı: START başlatır; kartın dışı ve sol üstteki MAP haritaya döner
+    const BB = LEVEL_BRIEFS[currentLevel];
+    if (BB && BB.mech && !bossStage) { // iki aşamalı boss kartı, 1. aşama: dokunuş animasyonu tamamlar, sonra mekanik kartına geçer
+      if (briefCard && !inBtn(briefCard, mx, my)) { Sound.sfx.click(); briefing = false; state = 'map'; }
+      else if (briefAnimT < BOSS_CARD_T.start + 16) briefAnimT = BOSS_CARD_T.start + 16;
+      else { Sound.sfx.click(); bossStage = 1; briefBtn = null; }
+      return;
+    }
     if (briefBtn && inBtn(briefBtn, mx, my)) { Sound.sfx.click(); beginLevelPlay(); }
     else if (briefCard && !inBtn(briefCard, mx, my)) { Sound.sfx.click(); briefing = false; state = 'map'; }
     return;
@@ -1202,7 +1209,7 @@ function startLevel(level) {
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
-  briefing = !!LEVEL_BRIEFS[level]; briefAnimT = 0;
+  briefing = !!LEVEL_BRIEFS[level]; briefAnimT = 0; bossStage = 0;
   // Zone 3: sis bulutları ekranı baştan kaplasın
   const _cfg = getLevelConfig();
   ionClouds = []; ionTimer = 0;
@@ -8608,7 +8615,9 @@ const LEVEL_BRIEFS = [
   { title: 'RAMMERS',         vis: 'ram',       line: 'Red ships mark your lane, then ram straight down.', tips: ['Their shields stop your shots. Get out of the way!'] },
   { title: 'BURSTERS',        vis: 'burst',     line: 'Violet ships fire a rapid burst, then rest. Hit them between bursts!', tips: ['A glowing nose means a burst is coming.'] },
   // Boss bölümü: anlatım yok (her şey sektörde öğretildi), boss görünmez — sürpriz + esprili uğurlama
-  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [] },
+  // 2026-12-02 (kullanıcı fikri, deneme): iki aşama: önce atmosfer kartı (görsel + ad + kısa metin, CONTINUE), sonra normal bölüm kartı gibi mekanik kartı (mech: çizim + ipuçları + START)
+  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [],
+    mech: { title: 'THE ESCORT', vis: 'gauntlet', line: "Every ship you've faced comes back first.", tips: ['Splitters, Rammers and Bursters, together.', 'Shoot the white cargo ship to win an extra life.'] } },
   { title: 'ASTEROID RUN',    vis: 'slalom',    line: 'Weave through the asteroid field at full speed!', tips: ["Iron rocks can't be shot. Other rocks can."] },
   { title: 'STAY DARK',       vis: 'stealth',   line: "Weapons are offline. When the scan comes, hide in an iron rock's shadow!", tips: ['Caught in the light? You lose a life and a Rammer comes for you.'] },
   { title: 'DRILL LINE',      vis: 'drills',    line: 'Giant drills punch out of the walls. Weapons are back online!', tips: ['The wall cracks and glows right before a drill comes out.'] },
@@ -8629,7 +8638,7 @@ const LEVEL_BRIEFS = [
   { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The center is close. The spinning black hole drags space itself.', tips: ['The current pulls you sideways.', 'Swipe against the current to hold your lane.'] },
   { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
 ];
-let briefing = false, briefAnimT = 0;
+let briefing = false, briefAnimT = 0, bossStage = 0; // bossStage: iki aşamalı boss kartında 0 atmosfer, 1 mekanik
 let briefBtn = null, briefCard = null; // çizimde hesaplanır, dokunma için kullanılır
 
 // Küçük çizim yardımcıları (talimat kartı görselleri)
@@ -8693,6 +8702,7 @@ function getBossLightMask() { // Vanguard görselinin sadece pembe ışıklı pi
 }
 // Her mekanik için küçük, hareketli bir sahne (kart içinde ~280×88 alan)
 function drawBriefVisual(kind, cx, cy, zc) {
+  if (kind === 'gauntlet') kind = ['split', 'ram', 'burst'][Math.floor(frameCount / 150) % 3]; // L5 mekanik kartı: sektörün üç düşmanı sırayla
   const t = frameCount * 0.04, L = [-70, 0, 70];
   ctx.save();
   // şerit çizgileri: her sahnede ortak zemin
@@ -9406,7 +9416,7 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
     ctx.globalAlpha = sa; chamferPath(bx, by, bw, bh, 14); ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fill();
     const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
     ctx.strokeStyle = `rgba(${acc},${z === 4 ? 0.35 : 0.8})`; ctx.lineWidth = 1.5; ctx.shadowColor = `rgba(${acc},1)`; ctx.shadowBlur = z === 4 ? 0 : 6 + 6 * pulse; ctx.stroke(); ctx.shadowBlur = 0;
-    ctx.fillStyle = '#fff'; drawSpaced('START', W / 2, by + bh / 2 + 1, 16, 700, UI_FONT, 4);
+    ctx.fillStyle = '#fff'; drawSpaced(B.mech ? 'CONTINUE' : 'START', W / 2, by + bh / 2 + 1, 16, 700, UI_FONT, 4);
   }
   // MAP: baştan görünür ve görselin üstünde (2026-12-02, kullanıcı)
   ctx.globalAlpha = fade(T.dark, 20); ctx.textAlign = 'center'; chamferPath(12, 13, 34, 34, 7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#cfd8e0'; ctx.textBaseline = 'middle'; drawSpaced('MAP', 29, 30, 9, 700, UI_FONT, 0.5);
@@ -9486,9 +9496,10 @@ function drawBossThreshold(z, cx, cy, t, acc) { // boss değil, onunla aranızda
   ctx.restore();
 }
 function drawBriefing() {
-  const B = LEVEL_BRIEFS[currentLevel];
+  let B = LEVEL_BRIEFS[currentLevel];
   if (!B) { briefing = false; return; }
-  if (currentLevel % 5 === 0) { drawBossBriefing(B); return; }
+  if (currentLevel % 5 === 0 && !(B.mech && bossStage)) { drawBossBriefing(B); return; }
+  if (B.mech && bossStage) B = B.mech; // ikinci aşama: normal bölüm kartı düzeni
   const zc = SECTOR_COLORS[currentZone - 1];
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,12,0.62)';
