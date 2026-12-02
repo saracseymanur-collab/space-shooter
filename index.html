@@ -8617,7 +8617,7 @@ const LEVEL_BRIEFS = [
   // Boss bölümü: anlatım yok (her şey sektörde öğretildi), boss görünmez — sürpriz + esprili uğurlama
   // 2026-12-02 (kullanıcı): iki aşamalı boss kartı (atmosfer → mech: çizimli mekanik kartı); L5'te de kalıyor (kullanıcı)
   { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [],
-    mech: { title: 'THE ESCORT', vis: 'gauntlet', line: "Every ship you've faced comes back first.", tips: ['Splitters, Rammers and Bursters, together.', 'Shoot the white cargo ship to win an extra life.'] } },
+    mech: { title: 'THE ESCORT', vis: 'gauntlet', line: "Every ship you've faced comes back first.", tips: ['Splitters, then Rammers, then Bursters.', 'Shoot the white cargo ship to win an extra life.'] } },
   { title: 'ASTEROID RUN',    vis: 'slalom',    line: 'Weave through the asteroid field at full speed!', tips: ["Iron rocks can't be shot. Other rocks can."] },
   { title: 'STAY DARK',       vis: 'stealth',   line: "Weapons are offline. When the scan comes, hide in an iron rock's shadow!", tips: ['Caught in the light? You lose a life and a Rammer comes for you.'] },
   { title: 'DRILL LINE',      vis: 'drills',    line: 'Giant drills punch out of the walls. Weapons are back online!', tips: ['The wall cracks and glows right before a drill comes out.'] },
@@ -9371,8 +9371,10 @@ function drawBossArt(z, t, fadeIn) { // tam genişlik sahne: arka plan + aralana
   const push = 1 + 0.035 * Math.min(1, t / 240); // yavaş kamera yaklaşması
   const shake = t % 140 < 6 ? (Math.random() - 0.5) * 3 : 0;
   ctx.save(); ctx.globalAlpha = fadeIn;
+  ctx.translate(0, bossArtShift(oy + oh / 2)); // 2026-12-02 (kullanıcı): sahne yazıların üstündeki boşluğa dengeli yerleşir
   ctx.translate(cxo + shake, oy + oh / 2); ctx.scale(push, push); ctx.translate(-cxo, -(oy + oh / 2));
   ctx.drawImage(I.bg, 0, 0, W, h);
+  { const tg = ctx.createLinearGradient(0, 0, 0, 90); tg.addColorStop(0, '#000'); tg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = tg; ctx.fillRect(-20, -40, W + 40, 130); } // aşağı kayınca üst kenar sert görünmesin
   // açıklığın içi (çerçevenin içinde kırpılır: kanatlar çerçevenin arkasına kayıyor gibi)
   const gap = (3 + 13 * (0.5 + 0.5 * Math.sin(t * 0.035))) * Math.min(1, Math.max(0, (t - 40) / 60));
   ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, ow, oh); ctx.clip();
@@ -9412,26 +9414,26 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const lys = paraYs(lines, lineH);
   // 2026-12-02 (kullanıcı: ad-metin ve metin-START boşlukları eşit değildi): yazılar alttan yukarı, görünen kenarlar arası eşit boşluk (BOSS_GAP)
-  const BOSS_GAP = 30, art = bossArtReady(z), artBtnY = H - 74, artTy = artBtnY - BOSS_GAP - 8 - (lys.total - lineH); // metnin son satırının alt kenarı START'tan BOSS_GAP yukarıda
-  const titY = art ? artTy - 8 - BOSS_GAP - 10 : H * 0.19, labY = art ? titY - 30 : H * 0.13; // başlığın alt kenarı (büyük harf ~10 px) metnin üst kenarından BOSS_GAP yukarıda
+  const BOSS_GAP = 30, art = bossArtReady(z), artBtnY = H - 118, artTy = artBtnY - BOSS_GAP - 8 - (lys.total - lineH); // metnin son satırının alt kenarı START'tan BOSS_GAP yukarıda
+  const titY = artTy - 8 - BOSS_GAP - 10, labY = titY - 30; // görselli / görselsiz aynı düzen (2026-12-02) // başlığın alt kenarı (büyük harf ~10 px) metnin üst kenarından BOSS_GAP yukarıda
   bossArtTop = labY - 14; // ışıklı / çekirdekli sahne üstteki boşluğun ortasına yerleşir
   if (art) { drawBossArt(z, t, fade(T.dark, 50)); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; }
   ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
   drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, labY, 11, 600, MONO_FONT, 2.5);
-  if (!art) { // eşik görseli: büyük, ekranın üst yarısında
-    const vy = H * 0.34;
+  if (!art) { // eşik görseli: büyük, yazıların üstündeki boşluğun ortasında
+    const vy = (64 + bossArtTop) / 2;
     ctx.globalAlpha = fade(T.dark, 40);
     ctx.save(); ctx.translate(W / 2, vy); ctx.scale(1.5, 1.5); drawBossThreshold(z, 0, 0, t, acc); ctx.restore();
   }
   ctx.globalAlpha = 1;
   const ta = fade(T.title, 26);
   if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 18 * ta; drawSpaced(BOSS_NAMES[z], W / 2, titY, 28, 700, UI_FONT, 7 - 2 * ta, W - 24); ctx.shadowBlur = 0; }
-  const xa = fade(T.text, 20), ty = art ? artTy : H * 0.56;
+  const xa = fade(T.text, 20), ty = artTy;
   if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 16px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, ty + lys[k])); }
   const sa = fade(T.start, 16);
   briefBtn = null;
   if (sa > 0) {
-    const bw = 210, bh = 50, bx = W / 2 - bw / 2, by = art ? artBtnY : Math.min(H - 64, Math.max(ty + lys.total + 20, H * 0.84));
+    const bw = 210, bh = 50, bx = W / 2 - bw / 2, by = artBtnY;
     if (sa >= 1) briefBtn = { x: bx, y: by, w: bw, h: bh };
     ctx.globalAlpha = sa; chamferPath(bx, by, bw, bh, 14); ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fill();
     const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
