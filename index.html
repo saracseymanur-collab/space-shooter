@@ -392,6 +392,9 @@ const Sound = (() => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) Sound.init(); });
 
 // --- Metin sarma: her cümle yeni satırdan başlar, satır sonunda tek kelime kalmaz ---
+// kart paragrafları arası boşluk (boş satır) tam satırdan kısa (2026-12-02, kullanıcı)
+const PARA_GAP = 0.45;
+function paraYs(lines, lineH) { let y = 0; const ys = lines.map(q => { const r = y; y += q === '' ? lineH * PARA_GAP : lineH; return r; }); ys.total = y; return ys; }
 function wrapText(text, maxWidth) {
   const sentences = (text.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || [text]).map(t => t.trim()).filter(Boolean);
   const lines = []; // { text, gap } — gap: yeni cümlenin ilk satırı
@@ -9278,9 +9281,9 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   const lineH = 23;
   briefCard = { x: 0, y: 64, w: W, h: H - 64 }; // MAP (sol üst) dışında her yer kartın içi
   const acc = ['', '255,80,200', '255,150,60', '120,220,255', '255,70,70'][z]; // boss'un tek renk vurgusu
-  if (t > T.start) { chamferPath(12, 13, 34, 34, 7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#cfd8e0'; ctx.textBaseline = 'middle'; drawSpaced('MAP', 29, 30, 9, 700, UI_FONT, 0.5); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  const art = bossArtReady(z), artBtnY = H - 74, artTy = Math.min(H * 0.72, artBtnY - 18 - lines.length * lineH + lineH / 2); // 2026-12-02: START ekrandan taşıyordu, yazılar alttan yukarı yerleşir
+  const lys = paraYs(lines, lineH);
+  const art = bossArtReady(z), artBtnY = H - 74, artTy = Math.min(H * 0.72, artBtnY - 18 - lys.total + lineH / 2); // 2026-12-02: START ekrandan taşıyordu, yazılar alttan yukarı yerleşir
   const titY = art ? Math.min(H * 0.655, artTy - 46) : H * 0.19, labY = art ? titY - 32 : H * 0.13; // gerçekçi sahne varsa üstte, yazılar altında
   if (art) { drawBossArt(z, t, fade(T.dark, 50)); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; }
   ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
@@ -9294,17 +9297,19 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   const ta = fade(T.title, 26);
   if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 18 * ta; drawSpaced(BOSS_NAMES[z], W / 2, titY, 28, 700, UI_FONT, 7 - 2 * ta, W - 24); ctx.shadowBlur = 0; }
   const xa = fade(T.text, 20), ty = art ? artTy : H * 0.56;
-  if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 16px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, ty + k * lineH)); }
+  if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 16px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, ty + lys[k])); }
   const sa = fade(T.start, 16);
   briefBtn = null;
   if (sa > 0) {
-    const bw = 210, bh = 50, bx = W / 2 - bw / 2, by = art ? artBtnY : Math.min(H - 64, Math.max(ty + lines.length * lineH + 20, H * 0.84));
+    const bw = 210, bh = 50, bx = W / 2 - bw / 2, by = art ? artBtnY : Math.min(H - 64, Math.max(ty + lys.total + 20, H * 0.84));
     if (sa >= 1) briefBtn = { x: bx, y: by, w: bw, h: bh };
     ctx.globalAlpha = sa; chamferPath(bx, by, bw, bh, 14); ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fill();
     const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
     ctx.strokeStyle = `rgba(${acc},${z === 4 ? 0.35 : 0.8})`; ctx.lineWidth = 1.5; ctx.shadowColor = `rgba(${acc},1)`; ctx.shadowBlur = z === 4 ? 0 : 6 + 6 * pulse; ctx.stroke(); ctx.shadowBlur = 0;
     ctx.fillStyle = '#fff'; drawSpaced('START', W / 2, by + bh / 2 + 1, 16, 700, UI_FONT, 4);
   }
+  // MAP: baştan görünür ve görselin üstünde (2026-12-02, kullanıcı)
+  ctx.globalAlpha = fade(T.dark, 20); ctx.textAlign = 'center'; chamferPath(12, 13, 34, 34, 7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#cfd8e0'; ctx.textBaseline = 'middle'; drawSpaced('MAP', 29, 30, 9, 700, UI_FONT, 0.5);
   ctx.restore();
 }
 function drawBossThreshold(z, cx, cy, t, acc) { // boss değil, onunla aranızdaki son eşik
@@ -9394,7 +9399,8 @@ function drawBriefing() {
   // Ana cümle + ipuçları; boş satır araya boşluk koyar
   const lines = [B.line, ...B.tips].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
   const lineH = 21;
-  const ch = 92 + 100 + lines.length * lineH + 22 + 48 + 24;
+  const lys = paraYs(lines, lineH);
+  const ch = 92 + 100 + lys.total + 22 + 48 + 24;
   const cy = Math.max(HUD_H + 20, H * 0.46 - ch / 2);
   briefCard = { x: cx, y: cy, w: cw, h: ch };
 
@@ -9423,7 +9429,7 @@ function drawBriefing() {
 
   // Tek temel mekanik
   ctx.font = `600 15px ${TEXT_FONT}`; ctx.fillStyle = '#e8f3ff'; ctx.textAlign = 'center';
-  lines.forEach((t, k) => ctx.fillText(t, W / 2, cy + 92 + 100 + lineH / 2 + k * lineH));
+  lines.forEach((t, k) => ctx.fillText(t, W / 2, cy + 92 + 100 + lineH / 2 + lys[k]));
 
   // START butonu
   const bw = 200, bh = 48, bx = W / 2 - bw / 2, by = cy + ch - 24 - bh;
