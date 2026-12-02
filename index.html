@@ -3849,6 +3849,12 @@ const ENDING_B_PANELS = [
   "THE END",
 ];
 const isEndingPanels = p => p === ENDING_A_PANELS || p === ENDING_B_PANELS;
+// Son görselleri (2026-12-02, kullanıcıyla 8 görsellik plan): ortak görseller iki sonda da kullanılır; henüz gelmeyenler yıldızlı arka planla gösterilir.
+// g1 karşılaşma · g2 söz anısı · g3 silahlar iner · g4 Astra bulundu · g5 birlikte dönüş · g6 düşüş · g7 yalnız · g8 iki gezegen
+const ENDING_IMG_FILES = { g1: 'ending-g1-v1', g3: 'ending-g3-v1' };
+const ENDING_IMGS = Object.fromEntries(Object.entries(ENDING_IMG_FILES).map(([k, f]) => { const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return [k, im]; }));
+const ENDING_A_IMG = ['g1', 'g1', 'g1', 'g2', 'g3', 'g3', 'g4', 'g5', 'g8', null]; // panel sırasıyla (son: THE END)
+const ENDING_B_IMG = ['g1', 'g6', 'g6', 'g1', 'g2', 'g2', 'g4', 'g7', 'g8', null];
 let finalChoice = null; // { t, pick: null | 'answer' | 'ignore', ft }
 const FINAL_BTNS = { answer: { x: W / 2 - 148, y: H * 0.62, w: 140, h: 52 }, ignore: { x: W / 2 + 8, y: H * 0.62, w: 140, h: 52 } }; // ignore = WEAPONS ON
 function startFinalChoice() {
@@ -7738,7 +7744,8 @@ function drawZoneTransition() {
 function drawIntro() {
   ctx.fillStyle = '#000008';
   ctx.fillRect(0, 0, W, H);
-  const pImg = cinePanels === INTRO_PANELS ? INTRO_IMGS[introPanelIdx] : null;
+  const endKey = cinePanels === ENDING_A_PANELS ? ENDING_A_IMG[introPanelIdx] : cinePanels === ENDING_B_PANELS ? ENDING_B_IMG[introPanelIdx] : null;
+  const pImg = cinePanels === INTRO_PANELS ? INTRO_IMGS[introPanelIdx] : endKey ? ENDING_IMGS[endKey] : null;
   const hasImg = pImg && pImg.complete && pImg.naturalWidth > 0;
   if (hasImg) { // görsel panelle birlikte kararıp açılır; alt kısım metin için koyulaşır
     ctx.globalAlpha = introAlpha; ctx.drawImage(pImg, 0, 0, W, H); ctx.globalAlpha = 1;
