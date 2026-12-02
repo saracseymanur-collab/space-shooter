@@ -7675,7 +7675,7 @@ const STORY_LINE_H = 30;
 // --- Draw: Zone Transition ---
 const ZONE_COLORS = ['', '#4af', '#ffaa55', '#d58cff', '#ff7a4a'];
 // 2026-11-24 (kullanıcı): sektör geçişlerine girişteki gibi tam ekran görsel (852×1846, alt kısım koyu); null: görsel yok (yıldızlı zemin)
-const ZONE_TRANS_IMG_FILES = ['trans-1-2-v1', 'trans-2-3-v2', 'trans-3-4-v1']; // 2026-11-30: 2→3 yeni tarz, amblem görselin içinde (eski trans-2-3-v1 kullanılmıyor) // 1→2, 2→3, 3→4
+const ZONE_TRANS_IMG_FILES = ['trans-1-2-v2', 'trans-2-3-v2', 'trans-3-4-v1']; // 2026-11-30: 2→3 yeni tarz, amblem görselin içinde (eski trans-2-3-v1 kullanılmıyor) // 1→2, 2→3, 3→4
 const ZONE_TRANS_IMGS = ZONE_TRANS_IMG_FILES.map(f => { if (!f) return null; const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return im; });
 function drawZoneTransition() {
   ctx.fillStyle = '#000008';
@@ -9242,7 +9242,7 @@ Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; Object.keys(A
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
 function drawBossLights(z, t, fadeIn) { // L5: karanlıkta sadece ışıklar, gövde neredeyse görünmez, önünde aralanan enerji bariyeri
   const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc, cy = h * A.cy, cx = W / 2;
-  ctx.save(); ctx.translate(0, H * 0.12); // yazılara yaklaştır (boşluk kalmasın)
+  ctx.save(); ctx.translate(0, bossArtShift(cy)); // 2026-12-02: sabit kaydırma (H×0.12) yerine yazıların üstündeki boşluğa ortalanır
   const push = 1 + 0.06 * Math.min(1, t / 300), bob = Math.sin(t * 0.025) * 2;
   ctx.save(); ctx.globalAlpha = fadeIn;
   ctx.translate(cx, cy + bob); ctx.scale(push, push); ctx.translate(-cx, -cy);
@@ -9278,13 +9278,15 @@ function drawBossLights(z, t, fadeIn) { // L5: karanlıkta sadece ışıklar, g�
   ctx.save(); for (let i = 0; i < 20; i++) { const x = (i * 97 + t * 0.15 * (1 + i % 3)) % W, y = (i * 53 + t * 0.2 * (1 + i % 2)) % (h * 0.75); ctx.fillStyle = `rgba(160,170,200,${(0.08 + 0.07 * Math.sin(t * 0.05 + i)) * fadeIn})`; ctx.fillRect(x, y, 1.2, 1.2); } ctx.restore(); // toz
   ctx.restore();
 }
+let bossArtTop = 0; // boss kartında etiketin üst kenarı (sahne bunun üstündeki boşluğa ortalanır)
+const bossArtShift = cy => bossArtTop > 0 ? (64 + bossArtTop) / 2 - cy : 0;
 function drawBossCore(z, t, fadeIn) { // L15: karanlıkta reaktör kalbi: küre nabız atar, arklar çakar, halkadaki 8 ışık sırayla yanar
   const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc, cx = W * A.cx, cy = h * A.cy, sr = W * A.sr;
   const ramp = (a, d) => Math.min(1, Math.max(0, (t - a) / d));
-  ctx.save(); ctx.translate(0, H * 0.14);
+  ctx.save(); ctx.translate(0, bossArtShift(cy)); // 2026-12-02: sabit kaydırma yerine boşluğa ortalanır
   const push = 1 + 0.06 * Math.min(1, t / 300), bob = Math.sin(t * 0.025) * 2;
   ctx.translate(cx, cy + bob); ctx.scale(push, push); ctx.translate(-cx, -cy);
-  ctx.globalAlpha = fadeIn * 0.32 * ramp(70, 120); // gövde hafif (2026-12-02: etrafı biraz görünsün)
+  ctx.globalAlpha = fadeIn * 0.5 * ramp(70, 120); // gövde hafif (2026-12-02: etrafı biraz görünsün, sonra biraz daha: 0.32 → 0.5)
   ctx.drawImage(I.body, 0, 0, W, h);
   ctx.globalCompositeOperation = 'lighter';
   const flick = (t % 190 < 3) || (t % 260 > 256) ? 0.35 : 1;
@@ -9372,8 +9374,10 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   const acc = ['', '255,80,200', '255,150,60', '120,220,255', '255,70,70'][z]; // boss'un tek renk vurgusu
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const lys = paraYs(lines, lineH);
-  const art = bossArtReady(z), artBtnY = H - 74, artTy = Math.min(H * 0.72, artBtnY - 18 - lys.total + lineH / 2); // 2026-12-02: START ekrandan taşıyordu, yazılar alttan yukarı yerleşir
-  const titY = art ? Math.min(H * 0.655, artTy - 46) : H * 0.19, labY = art ? titY - 32 : H * 0.13; // gerçekçi sahne varsa üstte, yazılar altında
+  // 2026-12-02 (kullanıcı: ad-metin ve metin-START boşlukları eşit değildi): yazılar alttan yukarı, görünen kenarlar arası eşit boşluk (BOSS_GAP)
+  const BOSS_GAP = 30, art = bossArtReady(z), artBtnY = H - 74, artTy = artBtnY - BOSS_GAP - 8 - (lys.total - lineH); // metnin son satırının alt kenarı START'tan BOSS_GAP yukarıda
+  const titY = art ? artTy - 8 - BOSS_GAP - 10 : H * 0.19, labY = art ? titY - 30 : H * 0.13; // başlığın alt kenarı (büyük harf ~10 px) metnin üst kenarından BOSS_GAP yukarıda
+  bossArtTop = labY - 14; // ışıklı / çekirdekli sahne üstteki boşluğun ortasına yerleşir
   if (art) { drawBossArt(z, t, fade(T.dark, 50)); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; }
   ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
   drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, labY, 11, 600, MONO_FONT, 2.5);
