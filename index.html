@@ -9235,7 +9235,8 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // v2 (2026-12-02): kapalı kapılı tek sahne, prolog tarzı renk işlemi (soluk, koyu, vinyet, gren); kanatlar aynı görselden kesildi (birebir uyum). v1: hangar + ayrı kanatlar.
 // v3b (2026-12-02, kullanıcı seçti): başka araçla üretilen kapı, v2 yerleşimine kırpıldı (üstte koyu pay), hafif renk işlemi (yarı güç). v2: önceki.
 // L5 (2026-12-02, kullanıcı: boss görünmesin, ışıkları görünsün, gövde çok hafif): karşıdan Vanguard görselinden ayıklanan pembe ışıklar + çok soluk gövde.
-const BOSS_ART = { 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
+// L15 (2026-12-02): sadece çekirdek (gövde sürpriz): küre + halkadaki 8 ışık ayrı katman, arklar kodla.
+const BOSS_ART = { 3: { kind: 'core', body: 'l15-body-v1.jpg', sphere: 'l15-sphere-v1.jpg', slots: 'l15-slots-v1.jpg', cx: 0.503, cy: 0.37, sr: 0.1326, src: [1720, 2287] }, 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
 const bossArtImg = {};
 Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; Object.keys(A).filter(k => typeof A[k] === 'string' && /\.(jpg|png)$/.test(A[k])).forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
@@ -9277,9 +9278,56 @@ function drawBossLights(z, t, fadeIn) { // L5: karanlıkta sadece ışıklar, g�
   ctx.save(); for (let i = 0; i < 20; i++) { const x = (i * 97 + t * 0.15 * (1 + i % 3)) % W, y = (i * 53 + t * 0.2 * (1 + i % 2)) % (h * 0.75); ctx.fillStyle = `rgba(160,170,200,${(0.08 + 0.07 * Math.sin(t * 0.05 + i)) * fadeIn})`; ctx.fillRect(x, y, 1.2, 1.2); } ctx.restore(); // toz
   ctx.restore();
 }
+function drawBossCore(z, t, fadeIn) { // L15: karanlıkta reaktör kalbi: küre nabız atar, arklar çakar, halkadaki 8 ışık sırayla yanar
+  const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc, cx = W * A.cx, cy = h * A.cy, sr = W * A.sr;
+  const ramp = (a, d) => Math.min(1, Math.max(0, (t - a) / d));
+  ctx.save(); ctx.translate(0, H * 0.2);
+  const push = 1 + 0.06 * Math.min(1, t / 300), bob = Math.sin(t * 0.025) * 2;
+  ctx.translate(cx, cy + bob); ctx.scale(push, push); ctx.translate(-cx, -cy);
+  ctx.globalAlpha = fadeIn * 0.17 * ramp(70, 120); // gövde çok hafif
+  ctx.drawImage(I.body, 0, 0, W, h);
+  ctx.globalCompositeOperation = 'lighter';
+  const flick = (t % 190 < 3) || (t % 260 > 256) ? 0.35 : 1;
+  // halkadaki 8 ışık: tepeden saat yönünde sırayla yanar, sonra etrafında dönen bir parıltı dolaşır
+  for (let k = 0; k < 8; k++) {
+    const ang = -Math.PI / 2 + k * Math.PI / 4, on = ramp(40 + k * 9, 6);
+    if (on <= 0) continue;
+    const chase = 0.7 + 0.3 * Math.sin(t * 0.09 - k * Math.PI / 4);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, sr * 3, ang - 0.39, ang + 0.39); ctx.closePath(); ctx.clip();
+    ctx.globalAlpha = fadeIn * flick * on * (on < 1 ? 1.4 : chase);
+    ctx.drawImage(I.slots, 0, 0, W, h); ctx.restore();
+  }
+  // küre: önce sönük kıvılcım, sonra dolup nabız gibi atar
+  const k1 = ramp(18, 60), pulse = 0.85 + 0.15 * Math.sin(t * 0.08), br = 1 + 0.025 * Math.sin(t * 0.08);
+  if (k1 > 0) {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(br, br); ctx.translate(-cx, -cy);
+    ctx.globalAlpha = fadeIn * flick * k1 * pulse; ctx.drawImage(I.sphere, 0, 0, W, h);
+    ctx.globalAlpha = fadeIn * flick * k1 * 0.3 * (0.5 + 0.5 * Math.sin(t * 0.08)); ctx.drawImage(I.sphere, -W * 0.015, -h * 0.015, W * 1.03, h * 1.03);
+    const hg = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr * 0.9); // ortadaki beyaz sıcak nokta
+    hg.addColorStop(0, 'rgba(255,255,255,0.95)'); hg.addColorStop(0.35, 'rgba(200,245,255,0.45)'); hg.addColorStop(1, 'rgba(120,210,255,0)');
+    ctx.globalAlpha = fadeIn * flick * k1 * pulse; ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(cx, cy, sr * 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // arklar: kürenin içinde merkezden kenara çakan kırık çizgiler
+    const seed = Math.floor(t / 5), rnd = i => { const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const n = 2 + Math.floor(rnd(0) * 3);
+    for (let j = 0; j < n; j++) {
+      const a0 = rnd(j + 1) * Math.PI * 2, len = sr * (0.55 + 0.4 * rnd(j + 9));
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      for (let q = 1; q <= 12; q++) { const u = q / 12, aa = a0 + (rnd(j * 13 + q + 20) - 0.5) * 0.35, rr = len * u * (0.92 + 0.16 * rnd(j * 5 + q + 60)); ctx.lineTo(cx + Math.cos(aa) * rr, cy + Math.sin(aa) * rr); }
+      const life = 1 - (t % 5) / 5;
+      ctx.globalAlpha = fadeIn * k1 * life * 0.25; ctx.strokeStyle = 'rgb(120,220,255)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.globalAlpha = fadeIn * k1 * life * 0.75; ctx.strokeStyle = 'rgb(235,250,255)'; ctx.lineWidth = 0.7; ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 20; i++) { const x = (i * 97 + t * 0.15 * (1 + i % 3)) % W, y = (i * 53 + t * 0.2 * (1 + i % 2)) % (h * 0.75); ctx.globalAlpha = 1; ctx.fillStyle = `rgba(150,200,220,${(0.08 + 0.07 * Math.sin(t * 0.05 + i)) * fadeIn})`; ctx.fillRect(x, y, 1.2, 1.2); } // toz
+  ctx.restore();
+}
 function drawBossArt(z, t, fadeIn) { // tam genişlik sahne: arka plan + aralanan kapılar + aradan sızan ışık + toz / kıvılcım
   const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc;
   if (A.kind === 'lights') return drawBossLights(z, t, fadeIn);
+  if (A.kind === 'core') return drawBossCore(z, t, fadeIn);
   const ox = A.open[0] * sc, oy = A.open[1] * sc, ow = (A.open[2] - A.open[0]) * sc, oh = (A.open[3] - A.open[1]) * sc, cxo = ox + ow / 2;
   const push = 1 + 0.035 * Math.min(1, t / 240); // yavaş kamera yaklaşması
   const shake = t % 140 < 6 ? (Math.random() - 0.5) * 3 : 0;
