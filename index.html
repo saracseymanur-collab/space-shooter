@@ -9228,6 +9228,42 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // --- Boss kartı (2026-12-01, ChatGPT önerisi 1+5 + Claude: kullanıcı onayladı): normal kartın arayüzü bozulur. Ekran kararır,
 // sessizlik, karanlıkta boss'a özel bir "eşik" belirir, boss'un adı yavaşça gelir, en son START. Bosslar ilerledikçe çerçeve yok olur:
 // L5 tam çerçeve · L10 çatlak · L15 parazitli / titreyen · L20 hiç yok (ve uyarı sesi yok).
+// 2026-12-02 (kullanıcı): boss kartlarına gerçekçi katmanlı görsel (deneme: L10 hangar). Görseller yüklenmezse kodla çizilen eşik kalır.
+const BOSS_ART = { 2: { bg: 'l10-hangar-v1.jpg', l: 'l10-door-l-v1.jpg', r: 'l10-door-r-v1.jpg', light: 'l10-light-v1.jpg', open: [195, 355, 760, 955], src: [941, 1672] } };
+const bossArtImg = {};
+Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; ['bg', 'l', 'r', 'light'].forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
+const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
+function drawBossArt(z, t, fadeIn) { // tam genişlik sahne: arka plan + aralanan kapılar + aradan sızan ışık + toz / kıvılcım
+  const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc;
+  const ox = A.open[0] * sc, oy = A.open[1] * sc, ow = (A.open[2] - A.open[0]) * sc, oh = (A.open[3] - A.open[1]) * sc, cxo = ox + ow / 2;
+  const push = 1 + 0.035 * Math.min(1, t / 240); // yavaş kamera yaklaşması
+  const shake = t % 140 < 6 ? (Math.random() - 0.5) * 3 : 0;
+  ctx.save(); ctx.globalAlpha = fadeIn;
+  ctx.translate(cxo + shake, oy + oh / 2); ctx.scale(push, push); ctx.translate(-cxo, -(oy + oh / 2));
+  ctx.drawImage(I.bg, 0, 0, W, h);
+  // açıklığın içi (çerçevenin içinde kırpılır: kanatlar çerçevenin arkasına kayıyor gibi)
+  const gap = (3 + 13 * (0.5 + 0.5 * Math.sin(t * 0.035))) * Math.min(1, Math.max(0, (t - 40) / 60));
+  ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, ow, oh); ctx.clip();
+  ctx.fillStyle = '#000'; ctx.fillRect(ox, oy, ow, oh);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fadeIn * (0.75 + 0.25 * Math.sin(t * 0.21));
+  const lw = oh * 0.55; ctx.drawImage(I.light, cxo - lw / 2, oy - oh * 0.05, lw, lw * I.light.naturalHeight / I.light.naturalWidth * 0.55);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fadeIn;
+  const dw = ow / 2; // kapı kanatları açıklığın içinde kayar
+  ctx.drawImage(I.l, ox - gap / 2, oy, dw, oh);
+  ctx.drawImage(I.r, cxo + gap / 2, oy, dw, oh);
+  ctx.restore();
+  // aralıktan dışarı taşan ışık + kıvılcım + toz
+  ctx.globalCompositeOperation = 'lighter';
+  const gk = Math.min(1, gap / 8);
+  const sg = ctx.createLinearGradient(cxo - 40, 0, cxo + 40, 0); sg.addColorStop(0, 'rgba(255,130,40,0)'); sg.addColorStop(0.5, 'rgba(255,170,80,' + (0.35 * gk) + ')'); sg.addColorStop(1, 'rgba(255,130,40,0)');
+  ctx.fillStyle = sg; ctx.fillRect(cxo - 40, oy, 80, oh + 30);
+  const fl = ctx.createRadialGradient(cxo, oy + oh, 2, cxo, oy + oh, 90); fl.addColorStop(0, 'rgba(255,150,60,' + (0.3 * gk) + ')'); fl.addColorStop(1, 'rgba(255,120,40,0)'); // zemine düşen ışık
+  ctx.fillStyle = fl; ctx.fillRect(cxo - 90, oy + oh - 30, 180, 120);
+  for (let i = 0; i < 14; i++) { const q = (t * 1.3 + i * 37) % 120, x = cxo + Math.sin(i * 2.3 + t * 0.03) * (6 + q * 0.5), y = oy + oh * 0.2 + q * 2.2; ctx.fillStyle = 'rgba(255,200,120,' + ((1 - q / 120) * Math.min(1, gap / 6)) + ')'; ctx.fillRect(x, y, 1.6, 1.6); }
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 24; i++) { const x = (i * 97 + t * 0.15 * (1 + i % 3)) % W, y = (i * 53 + t * 0.25 * (1 + i % 2)) % (h * 0.8); ctx.fillStyle = 'rgba(160,170,190,' + (0.12 + 0.1 * Math.sin(t * 0.05 + i)) + ')'; ctx.fillRect(x, y, 1.2, 1.2); } // havada toz
+  ctx.restore();
+}
 const BOSS_CARD_T = { dark: 18, presence: 40, title: 75, text: 100, start: 122 };
 function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam ekran
   const t = ++briefAnimT, z = currentZone, T = BOSS_CARD_T;
@@ -9243,16 +9279,19 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   const acc = ['', '255,80,200', '255,150,60', '120,220,255', '255,70,70'][z]; // boss'un tek renk vurgusu
   if (t > T.start) { chamferPath(12, 13, 34, 34, 7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#cfd8e0'; ctx.textBaseline = 'middle'; drawSpaced('MAP', 29, 30, 9, 700, UI_FONT, 0.5); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const art = bossArtReady(z), labY = art ? H * 0.6 : H * 0.13, titY = art ? H * 0.655 : H * 0.19; // gerçekçi sahne varsa üstte, yazılar altında
+  if (art) { drawBossArt(z, t, fade(T.dark, 50)); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; }
   ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
-  drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, H * 0.13, 11, 600, MONO_FONT, 2.5);
-  // eşik görseli: büyük, ekranın üst yarısında
-  const vy = H * 0.34;
-  ctx.globalAlpha = fade(T.dark, 40);
-  ctx.save(); ctx.translate(W / 2, vy); ctx.scale(1.5, 1.5); drawBossThreshold(z, 0, 0, t, acc); ctx.restore();
+  drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, labY, 11, 600, MONO_FONT, 2.5);
+  if (!art) { // eşik görseli: büyük, ekranın üst yarısında
+    const vy = H * 0.34;
+    ctx.globalAlpha = fade(T.dark, 40);
+    ctx.save(); ctx.translate(W / 2, vy); ctx.scale(1.5, 1.5); drawBossThreshold(z, 0, 0, t, acc); ctx.restore();
+  }
   ctx.globalAlpha = 1;
   const ta = fade(T.title, 26);
-  if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 18 * ta; drawSpaced(BOSS_NAMES[z], W / 2, H * 0.19, 28, 700, UI_FONT, 7 - 2 * ta, W - 24); ctx.shadowBlur = 0; }
-  const xa = fade(T.text, 20), ty = H * 0.56;
+  if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 18 * ta; drawSpaced(BOSS_NAMES[z], W / 2, titY, 28, 700, UI_FONT, 7 - 2 * ta, W - 24); ctx.shadowBlur = 0; }
+  const xa = fade(T.text, 20), ty = art ? H * 0.72 : H * 0.56;
   if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 16px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, ty + k * lineH)); }
   const sa = fade(T.start, 16);
   briefBtn = null;
