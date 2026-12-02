@@ -9234,12 +9234,52 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // 2026-12-02 (kullanıcı): boss kartlarına gerçekçi katmanlı görsel (deneme: L10 hangar). Görseller yüklenmezse kodla çizilen eşik kalır.
 // v2 (2026-12-02): kapalı kapılı tek sahne, prolog tarzı renk işlemi (soluk, koyu, vinyet, gren); kanatlar aynı görselden kesildi (birebir uyum). v1: hangar + ayrı kanatlar.
 // v3b (2026-12-02, kullanıcı seçti): başka araçla üretilen kapı, v2 yerleşimine kırpıldı (üstte koyu pay), hafif renk işlemi (yarı güç). v2: önceki.
-const BOSS_ART = { 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
+// L5 (2026-12-02, kullanıcı: boss görünmesin, ışıkları görünsün, gövde çok hafif): karşıdan Vanguard görselinden ayıklanan pembe ışıklar + çok soluk gövde.
+const BOSS_ART = { 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
 const bossArtImg = {};
-Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; ['bg', 'l', 'r', 'light'].forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
+Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; Object.keys(A).filter(k => typeof A[k] === 'string' && /\.(jpg|png)$/.test(A[k])).forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
+function drawBossLights(z, t, fadeIn) { // L5: karanlıkta sadece ışıklar, gövde neredeyse görünmez, önünde aralanan enerji bariyeri
+  const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc, cy = h * A.cy, cx = W / 2;
+  ctx.save(); ctx.translate(0, H * 0.12); // yazılara yaklaştır (boşluk kalmasın)
+  const push = 1 + 0.06 * Math.min(1, t / 300), bob = Math.sin(t * 0.025) * 2;
+  ctx.save(); ctx.globalAlpha = fadeIn;
+  ctx.translate(cx, cy + bob); ctx.scale(push, push); ctx.translate(-cx, -cy);
+  ctx.globalAlpha = fadeIn * 0.17 * Math.min(1, Math.max(0, (t - 60) / 120)); // gövde: çok hafif, ışıklardan sonra belli belirsiz
+  ctx.drawImage(I.body, 0, 0, W, h);
+  ctx.globalCompositeOperation = 'lighter';
+  const r = W * 0.75 * Math.min(1, Math.max(0, (t - 22) / 70)); // ışıklar ortadan (gözler) dışa doğru yanar
+  const flick = (t % 170 < 4) || (t % 230 > 226) ? 0.25 : 1;
+  if (r > 0) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    ctx.globalAlpha = fadeIn * flick * (0.82 + 0.18 * Math.sin(t * 0.09));
+    ctx.drawImage(I.glow, 0, 0, W, h);
+    ctx.globalAlpha = fadeIn * flick * 0.35 * (0.5 + 0.5 * Math.sin(t * 0.09)); // nabızda hafif büyüyen hale
+    ctx.drawImage(I.glow, -W * 0.01, -h * 0.01, W * 1.02, h * 1.02);
+    ctx.restore();
+  }
+  ctx.restore();
+  // enerji bariyeri kaldırıldı (2026-12-02, kullanıcı: sadece ışıklar)
+  if (false) { ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const k = Math.min(1, Math.max(0, (t - 70) / 110)), gap = W * 0.04 + W * 0.5 * k * k, top = cy - h * 0.2, bh = h * 0.42;
+  const prof = y => { const u = (y - top) / bh; return Math.max(0, Math.sin(Math.PI * u)) ** 1.6; }; // dikeyde yumuşak sönme
+  [-1, 1].forEach(sd => {
+    const x0 = cx + sd * gap / 2, x1 = cx + sd * (gap / 2 + W * 0.6), xa = Math.min(x0, x1), xw = Math.abs(x1 - x0);
+    const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(255,80,200,1)'); g.addColorStop(0.12, 'rgba(255,80,200,0.3)'); g.addColorStop(1, 'rgba(255,80,200,0)');
+    ctx.fillStyle = g;
+    for (let y = top; y < top + bh; y += 3) { const wv = Math.sin(y * 0.05 + t * 0.06) * 3 * sd; ctx.globalAlpha = 0.2 * fadeIn * prof(y) * (0.85 + 0.15 * Math.sin(y * 0.4 + t * 0.25)); ctx.fillRect(xa + wv, y, xw, 3); } // dalgalanan perde
+    for (let y = top; y < top + bh; y += 2) { const wv = Math.sin(y * 0.05 + t * 0.06) * 3 * sd; ctx.globalAlpha = 0.7 * fadeIn * prof(y); ctx.fillStyle = 'rgba(255,175,235,1)'; ctx.fillRect(x0 + wv - (sd < 0 ? 1.4 : 0), y, 1.4, 2); } // parlayan kenar
+    ctx.globalAlpha = fadeIn;
+    for (let i = 0; i < 7; i++) { const yy = top + ((i * 61 + t * (1.5 + i % 3)) % bh), xx = x0 + sd * ((i * 37 + t) % 40); ctx.fillStyle = `rgba(255,190,240,${0.6 * prof(yy)})`; ctx.fillRect(xx, yy, 2, 2); } // kıvılcım
+  });
+  ctx.restore();
+  }
+  ctx.save(); for (let i = 0; i < 20; i++) { const x = (i * 97 + t * 0.15 * (1 + i % 3)) % W, y = (i * 53 + t * 0.2 * (1 + i % 2)) % (h * 0.75); ctx.fillStyle = `rgba(160,170,200,${(0.08 + 0.07 * Math.sin(t * 0.05 + i)) * fadeIn})`; ctx.fillRect(x, y, 1.2, 1.2); } ctx.restore(); // toz
+  ctx.restore();
+}
 function drawBossArt(z, t, fadeIn) { // tam genişlik sahne: arka plan + aralanan kapılar + aradan sızan ışık + toz / kıvılcım
   const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc;
+  if (A.kind === 'lights') return drawBossLights(z, t, fadeIn);
   const ox = A.open[0] * sc, oy = A.open[1] * sc, ow = (A.open[2] - A.open[0]) * sc, oh = (A.open[3] - A.open[1]) * sc, cxo = ox + ow / 2;
   const push = 1 + 0.035 * Math.min(1, t / 240); // yavaş kamera yaklaşması
   const shake = t % 140 < 6 ? (Math.random() - 0.5) * 3 : 0;
