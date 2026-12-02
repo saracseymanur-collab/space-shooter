@@ -8615,8 +8615,9 @@ const LEVEL_BRIEFS = [
   { title: 'RAMMERS',         vis: 'ram',       line: 'Red ships mark your lane, then ram straight down.', tips: ['Their shields stop your shots. Get out of the way!'] },
   { title: 'BURSTERS',        vis: 'burst',     line: 'Violet ships fire a rapid burst, then rest. Hit them between bursts!', tips: ['A glowing nose means a burst is coming.'] },
   // Boss bölümü: anlatım yok (her şey sektörde öğretildi), boss görünmez — sürpriz + esprili uğurlama
-  // 2026-12-02 (kullanıcı): iki aşamalı boss kartı (atmosfer → mech: çizimli mekanik kartı); L5'te ikinci kart gereksiz bulundu (öncü dalgalar zaten sektörde öğretildi)
-  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [] },
+  // 2026-12-02 (kullanıcı): iki aşamalı boss kartı (atmosfer → mech: çizimli mekanik kartı); L5'te de kalıyor (kullanıcı)
+  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [],
+    mech: { title: 'THE ESCORT', vis: 'gauntlet', line: "Every ship you've faced comes back first.", tips: ['Splitters, Rammers and Bursters, together.', 'Shoot the white cargo ship to win an extra life.'] } },
   { title: 'ASTEROID RUN',    vis: 'slalom',    line: 'Weave through the asteroid field at full speed!', tips: ["Iron rocks can't be shot. Other rocks can."] },
   { title: 'STAY DARK',       vis: 'stealth',   line: "Weapons are offline. When the scan comes, hide in an iron rock's shadow!", tips: ['Caught in the light? You lose a life and a Rammer comes for you.'] },
   { title: 'DRILL LINE',      vis: 'drills',    line: 'Giant drills punch out of the walls. Weapons are back online!', tips: ['The wall cracks and glows right before a drill comes out.'] },
@@ -8704,6 +8705,7 @@ function getBossLightMask() { // Vanguard görselinin sadece pembe ışıklı pi
 }
 // Her mekanik için küçük, hareketli bir sahne (kart içinde ~280×88 alan)
 function drawBriefVisual(kind, cx, cy, zc) {
+  if (kind === 'gauntlet') kind = ['split', 'ram', 'burst'][Math.floor(frameCount / 150) % 3]; // L5 mekanik kartı: sektörün üç düşmanı sırayla
   const t = frameCount * 0.04, L = [-70, 0, 70];
   ctx.save();
   // şerit çizgileri: her sahnede ortak zemin
