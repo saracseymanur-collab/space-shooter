@@ -9233,7 +9233,8 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // L5 tam çerçeve · L10 çatlak · L15 parazitli / titreyen · L20 hiç yok (ve uyarı sesi yok).
 // 2026-12-02 (kullanıcı): boss kartlarına gerçekçi katmanlı görsel (deneme: L10 hangar). Görseller yüklenmezse kodla çizilen eşik kalır.
 // v2 (2026-12-02): kapalı kapılı tek sahne, prolog tarzı renk işlemi (soluk, koyu, vinyet, gren); kanatlar aynı görselden kesildi (birebir uyum). v1: hangar + ayrı kanatlar.
-const BOSS_ART = { 2: { bg: 'l10-scene-v2.jpg', l: 'l10-door-l-v2.jpg', r: 'l10-door-r-v2.jpg', light: 'l10-light-v1.jpg', open: [145, 330, 800, 940], seam: 470, src: [941, 1672] } };
+// v3b (2026-12-02, kullanıcı seçti): başka araçla üretilen kapı, v2 yerleşimine kırpıldı (üstte koyu pay), hafif renk işlemi (yarı güç). v2: önceki.
+const BOSS_ART = { 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
 const bossArtImg = {};
 Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; ['bg', 'l', 'r', 'light'].forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
