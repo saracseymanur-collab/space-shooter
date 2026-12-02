@@ -9281,10 +9281,10 @@ function drawBossLights(z, t, fadeIn) { // L5: karanlıkta sadece ışıklar, g�
 function drawBossCore(z, t, fadeIn) { // L15: karanlıkta reaktör kalbi: küre nabız atar, arklar çakar, halkadaki 8 ışık sırayla yanar
   const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc, cx = W * A.cx, cy = h * A.cy, sr = W * A.sr;
   const ramp = (a, d) => Math.min(1, Math.max(0, (t - a) / d));
-  ctx.save(); ctx.translate(0, H * 0.2);
+  ctx.save(); ctx.translate(0, H * 0.14);
   const push = 1 + 0.06 * Math.min(1, t / 300), bob = Math.sin(t * 0.025) * 2;
   ctx.translate(cx, cy + bob); ctx.scale(push, push); ctx.translate(-cx, -cy);
-  ctx.globalAlpha = fadeIn * 0.17 * ramp(70, 120); // gövde çok hafif
+  ctx.globalAlpha = fadeIn * 0.32 * ramp(70, 120); // gövde hafif (2026-12-02: etrafı biraz görünsün)
   ctx.drawImage(I.body, 0, 0, W, h);
   ctx.globalCompositeOperation = 'lighter';
   const flick = (t % 190 < 3) || (t % 260 > 256) ? 0.35 : 1;
@@ -9301,10 +9301,10 @@ function drawBossCore(z, t, fadeIn) { // L15: karanlıkta reaktör kalbi: küre 
   const k1 = ramp(18, 60), pulse = 0.85 + 0.15 * Math.sin(t * 0.08), br = 1 + 0.025 * Math.sin(t * 0.08);
   if (k1 > 0) {
     ctx.save(); ctx.translate(cx, cy); ctx.scale(br, br); ctx.translate(-cx, -cy);
-    ctx.globalAlpha = fadeIn * flick * k1 * pulse; ctx.drawImage(I.sphere, 0, 0, W, h);
-    ctx.globalAlpha = fadeIn * flick * k1 * 0.3 * (0.5 + 0.5 * Math.sin(t * 0.08)); ctx.drawImage(I.sphere, -W * 0.015, -h * 0.015, W * 1.03, h * 1.03);
+    ctx.globalAlpha = fadeIn * flick * k1 * pulse * 0.75; ctx.drawImage(I.sphere, 0, 0, W, h);
+    ctx.globalAlpha = fadeIn * flick * k1 * 0.15 * (0.5 + 0.5 * Math.sin(t * 0.08)); ctx.drawImage(I.sphere, -W * 0.015, -h * 0.015, W * 1.03, h * 1.03);
     const hg = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr * 0.9); // ortadaki beyaz sıcak nokta
-    hg.addColorStop(0, 'rgba(255,255,255,0.95)'); hg.addColorStop(0.35, 'rgba(200,245,255,0.45)'); hg.addColorStop(1, 'rgba(120,210,255,0)');
+    hg.addColorStop(0, 'rgba(255,255,255,0.3)'); hg.addColorStop(0.35, 'rgba(200,245,255,0.12)'); hg.addColorStop(1, 'rgba(120,210,255,0)');
     ctx.globalAlpha = fadeIn * flick * k1 * pulse; ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(cx, cy, sr * 0.9, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     // arklar: kürenin içinde merkezden kenara çakan kırık çizgiler
