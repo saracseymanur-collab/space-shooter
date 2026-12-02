@@ -9236,7 +9236,7 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // v3b (2026-12-02, kullanıcı seçti): başka araçla üretilen kapı, v2 yerleşimine kırpıldı (üstte koyu pay), hafif renk işlemi (yarı güç). v2: önceki.
 // L5 (2026-12-02, kullanıcı: boss görünmesin, ışıkları görünsün, gövde çok hafif): karşıdan Vanguard görselinden ayıklanan pembe ışıklar + çok soluk gövde.
 // L15 (2026-12-02): sadece çekirdek (gövde sürpriz): küre + halkadaki 8 ışık ayrı katman, arklar kodla.
-const BOSS_ART = { 3: { kind: 'core', body: 'l15-body-v1.jpg', sphere: 'l15-sphere-v1.jpg', slots: 'l15-slots-v1.jpg', cx: 0.503, cy: 0.37, sr: 0.1326, src: [1720, 2287] }, 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
+const BOSS_ART = { 3: { kind: 'core', body: 'l15-body-v1.jpg', sphere: 'l15-sphere-v2.jpg', slots: 'l15-slots-v1.jpg', cx: 0.503, cy: 0.37, sr: 0.1326, src: [1720, 2287] }, 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
 const bossArtImg = {};
 Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; Object.keys(A).filter(k => typeof A[k] === 'string' && /\.(jpg|png)$/.test(A[k])).forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
@@ -9301,11 +9301,11 @@ function drawBossCore(z, t, fadeIn) { // L15: karanlıkta reaktör kalbi: küre 
   const k1 = ramp(18, 60), pulse = 0.85 + 0.15 * Math.sin(t * 0.08), br = 1 + 0.025 * Math.sin(t * 0.08);
   if (k1 > 0) {
     ctx.save(); ctx.translate(cx, cy); ctx.scale(br, br); ctx.translate(-cx, -cy);
-    ctx.globalAlpha = fadeIn * flick * k1 * pulse * 0.75; ctx.drawImage(I.sphere, 0, 0, W, h);
-    ctx.globalAlpha = fadeIn * flick * k1 * 0.15 * (0.5 + 0.5 * Math.sin(t * 0.08)); ctx.drawImage(I.sphere, -W * 0.015, -h * 0.015, W * 1.03, h * 1.03);
+    ctx.globalAlpha = fadeIn * flick * k1 * (0.88 + 0.12 * Math.sin(t * 0.08)); ctx.drawImage(I.sphere, 0, 0, W, h); // görseldeki gibi (üstüne parlama yok)
+    ctx.globalAlpha = 0 * fadeIn * flick * k1 * 0.15 * (0.5 + 0.5 * Math.sin(t * 0.08)); if (false) ctx.drawImage(I.sphere, -W * 0.015, -h * 0.015, W * 1.03, h * 1.03);
     const hg = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr * 0.9); // ortadaki beyaz sıcak nokta
     hg.addColorStop(0, 'rgba(255,255,255,0.3)'); hg.addColorStop(0.35, 'rgba(200,245,255,0.12)'); hg.addColorStop(1, 'rgba(120,210,255,0)');
-    ctx.globalAlpha = fadeIn * flick * k1 * pulse; ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(cx, cy, sr * 0.9, 0, Math.PI * 2); ctx.fill();
+    // beyaz sıcak nokta kaldırıldı (2026-12-02, kullanıcı: çekirdek beyaza boğuluyordu)
     ctx.restore();
     // arklar: kürenin içinde merkezden kenara çakan kırık çizgiler
     const seed = Math.floor(t / 5), rnd = i => { const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
