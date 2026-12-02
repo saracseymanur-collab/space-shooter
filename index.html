@@ -9229,7 +9229,8 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // sessizlik, karanlıkta boss'a özel bir "eşik" belirir, boss'un adı yavaşça gelir, en son START. Bosslar ilerledikçe çerçeve yok olur:
 // L5 tam çerçeve · L10 çatlak · L15 parazitli / titreyen · L20 hiç yok (ve uyarı sesi yok).
 // 2026-12-02 (kullanıcı): boss kartlarına gerçekçi katmanlı görsel (deneme: L10 hangar). Görseller yüklenmezse kodla çizilen eşik kalır.
-const BOSS_ART = { 2: { bg: 'l10-hangar-v1.jpg', l: 'l10-door-l-v1.jpg', r: 'l10-door-r-v1.jpg', light: 'l10-light-v1.jpg', open: [195, 355, 760, 955], src: [941, 1672] } };
+// v2 (2026-12-02): kapalı kapılı tek sahne, prolog tarzı renk işlemi (soluk, koyu, vinyet, gren); kanatlar aynı görselden kesildi (birebir uyum). v1: hangar + ayrı kanatlar.
+const BOSS_ART = { 2: { bg: 'l10-scene-v2.jpg', l: 'l10-door-l-v2.jpg', r: 'l10-door-r-v2.jpg', light: 'l10-light-v1.jpg', open: [145, 330, 800, 940], seam: 470, src: [941, 1672] } };
 const bossArtImg = {};
 Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; ['bg', 'l', 'r', 'light'].forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
@@ -9248,9 +9249,9 @@ function drawBossArt(z, t, fadeIn) { // tam genişlik sahne: arka plan + aralana
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fadeIn * (0.75 + 0.25 * Math.sin(t * 0.21));
   const lw = oh * 0.55; ctx.drawImage(I.light, cxo - lw / 2, oy - oh * 0.05, lw, lw * I.light.naturalHeight / I.light.naturalWidth * 0.55);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fadeIn;
-  const dw = ow / 2; // kapı kanatları açıklığın içinde kayar
-  ctx.drawImage(I.l, ox - gap / 2, oy, dw, oh);
-  ctx.drawImage(I.r, cxo + gap / 2, oy, dw, oh);
+  const sx = A.seam != null ? A.seam * sc : cxo, lw2 = sx - ox, rw2 = ox + ow - sx; // kapı kanatları açıklığın içinde kayar
+  ctx.drawImage(I.l, ox - gap / 2, oy, lw2, oh);
+  ctx.drawImage(I.r, sx + gap / 2, oy, rw2, oh);
   ctx.restore();
   // aralıktan dışarı taşan ışık + kıvılcım + toz
   ctx.globalCompositeOperation = 'lighter';
@@ -9279,7 +9280,8 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   const acc = ['', '255,80,200', '255,150,60', '120,220,255', '255,70,70'][z]; // boss'un tek renk vurgusu
   if (t > T.start) { chamferPath(12, 13, 34, 34, 7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#cfd8e0'; ctx.textBaseline = 'middle'; drawSpaced('MAP', 29, 30, 9, 700, UI_FONT, 0.5); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  const art = bossArtReady(z), labY = art ? H * 0.6 : H * 0.13, titY = art ? H * 0.655 : H * 0.19; // gerçekçi sahne varsa üstte, yazılar altında
+  const art = bossArtReady(z), artBtnY = H - 74, artTy = Math.min(H * 0.72, artBtnY - 18 - lines.length * lineH + lineH / 2); // 2026-12-02: START ekrandan taşıyordu, yazılar alttan yukarı yerleşir
+  const titY = art ? Math.min(H * 0.655, artTy - 46) : H * 0.19, labY = art ? titY - 32 : H * 0.13; // gerçekçi sahne varsa üstte, yazılar altında
   if (art) { drawBossArt(z, t, fade(T.dark, 50)); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; }
   ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
   drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, labY, 11, 600, MONO_FONT, 2.5);
@@ -9291,12 +9293,12 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   ctx.globalAlpha = 1;
   const ta = fade(T.title, 26);
   if (ta > 0) { ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.shadowColor = `rgba(${acc},0.8)`; ctx.shadowBlur = 18 * ta; drawSpaced(BOSS_NAMES[z], W / 2, titY, 28, 700, UI_FONT, 7 - 2 * ta, W - 24); ctx.shadowBlur = 0; }
-  const xa = fade(T.text, 20), ty = art ? H * 0.72 : H * 0.56;
+  const xa = fade(T.text, 20), ty = art ? artTy : H * 0.56;
   if (xa > 0) { ctx.globalAlpha = xa; ctx.font = `600 16px ${TEXT_FONT}`; ctx.fillStyle = '#d6e2ee'; lines.forEach((q, k) => ctx.fillText(q, W / 2, ty + k * lineH)); }
   const sa = fade(T.start, 16);
   briefBtn = null;
   if (sa > 0) {
-    const bw = 210, bh = 50, bx = W / 2 - bw / 2, by = Math.max(ty + lines.length * lineH + 20, H * 0.84);
+    const bw = 210, bh = 50, bx = W / 2 - bw / 2, by = art ? artBtnY : Math.min(H - 64, Math.max(ty + lines.length * lineH + 20, H * 0.84));
     if (sa >= 1) briefBtn = { x: bx, y: by, w: bw, h: bh };
     ctx.globalAlpha = sa; chamferPath(bx, by, bw, bh, 14); ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fill();
     const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
