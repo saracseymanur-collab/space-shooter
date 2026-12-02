@@ -8615,28 +8615,30 @@ const LEVEL_BRIEFS = [
   { title: 'RAMMERS',         vis: 'ram',       line: 'Red ships mark your lane, then ram straight down.', tips: ['Their shields stop your shots. Get out of the way!'] },
   { title: 'BURSTERS',        vis: 'burst',     line: 'Violet ships fire a rapid burst, then rest. Hit them between bursts!', tips: ['A glowing nose means a burst is coming.'] },
   // Boss bölümü: anlatım yok (her şey sektörde öğretildi), boss görünmez — sürpriz + esprili uğurlama
-  // 2026-12-02 (kullanıcı fikri, deneme): iki aşama: önce atmosfer kartı (görsel + ad + kısa metin, CONTINUE), sonra normal bölüm kartı gibi mekanik kartı (mech: çizim + ipuçları + START)
-  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [],
-    mech: { title: 'THE ESCORT', vis: 'gauntlet', line: "Every ship you've faced comes back first.", tips: ['Splitters, Rammers and Bursters, together.', 'Shoot the white cargo ship to win an extra life.'] } },
+  // 2026-12-02 (kullanıcı): iki aşamalı boss kartı (atmosfer → mech: çizimli mekanik kartı); L5'te ikinci kart gereksiz bulundu (öncü dalgalar zaten sektörde öğretildi)
+  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [] },
   { title: 'ASTEROID RUN',    vis: 'slalom',    line: 'Weave through the asteroid field at full speed!', tips: ["Iron rocks can't be shot. Other rocks can."] },
   { title: 'STAY DARK',       vis: 'stealth',   line: "Weapons are offline. When the scan comes, hide in an iron rock's shadow!", tips: ['Caught in the light? You lose a life and a Rammer comes for you.'] },
   { title: 'DRILL LINE',      vis: 'drills',    line: 'Giant drills punch out of the walls. Weapons are back online!', tips: ['The wall cracks and glows right before a drill comes out.'] },
   // 2026-11-29 (kullanıcı: kapsüldekilerin zorla çalıştırılanlar olduğu söylenmeli; Astra adı L10 amblemine kadar geçmez)
   { title: 'HOLD FIRE',       vis: 'holdfire',  line: 'The pods carry prisoners forced to work in their mines. Shooting a pod costs a life!', tips: ['Tap to hold fire. Tap again to shoot.', 'Never shoot or touch the red charges!'] },
-  { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: ['Cross the walls only where they open.', "Grab every bomb you see. You'll need them.", 'A red ring marks where a shell will land. Move out!'] },
+  { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: [],
+    mech: { title: 'THE MINE', vis: 'gallery', line: 'Its troops hold the mine tunnels.', tips: ['Cross the walls only where they open.', "Grab every bomb you see. You'll need them.", 'A red ring marks where a shell will land. Move out!'] } },
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula hides their ships and mines. Each radar ping shows them for a moment.', tips: ["Mines can't be shot. Remember where they were!"] },
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['A glowing cloud shows where it will strike.', 'Tap to switch between blue (+) and orange (−).', 'Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
   L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'stream', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Be in each data node\'s lane as it reaches you, in order.', 'Miss a node and only that chain breaks.', 'A gold chain counts twice.'] }
   : L14_TRY === 'bounce' ? { title: 'SIGNAL BOUNCE', vis: 'stream', line: 'Their orders travel through the nebula. Catch their signals to find their command center.', tips: ['Signals bounce off the edges. Be in the lane where they land.', 'Red signals are jammed. Shoot the ship holding them first.'] }
   : { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
-  { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Laser gates guard the way to its core.', tips: ['Tap to dash through a gate while its beam is off.', "Collect the bombs ships drop. You'll need them."] },
+  { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Its core is close.', tips: [],
+    mech: { title: 'LASER GATES', vis: 'gate', line: 'Laser gates guard the way to its core.', tips: ['Tap to dash through a gate while its beam is off.', "Collect the bombs ships drop. You'll need them."] } },
   // 2026-11-29 (kullanıcı): sektör 4 kartları merkeze yaklaşmayı anlatır (lider merkezde, 3→4 geçişinde öğrenildi)
   { title: 'TIME RIFT',       vis: 'rift',      line: 'You enter the black hole. Their leader waits at its center.', tips: ["You can't avoid the rifts.", 'Blue slows time, orange speeds it up, purple flips space.'] },
   { title: 'MIRROR FLEET',    vis: 'mirror',    line: 'Deeper in, the black hole bends light. Their ships cast reflections.', tips: ['They switch lanes fast. Chase the real ship!', 'The glassy copy can\'t be hit, but its shots are real.', 'A Rammer\'s copy dives too. Find the free lane!'] },
   { title: 'DEBRIS RING',     vis: 'ring',      line: 'Halfway to the center. Wreckage circles the black hole here.', tips: ['Each ring has one sliding gap. Be in it when it reaches you!', "Debris can't be shot.", 'In thick rings, follow the tunnel.'] },
   { title: 'TWISTED SPACE',   vis: 'twist',     line: 'The center is close. The spinning black hole drags space itself.', tips: ['The current pulls you sideways.', 'Swipe against the current to hold your lane.'] },
-  { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] },
+  { title: 'PHOTON SPHERE',   vis: 'photon',    line: 'You have reached the center. Their leader is waiting.', tips: [],
+    mech: { title: 'PHOTON SPHERE', vis: 'photon', line: 'Light orbits here, and so do your missed shots.', tips: ['They come back from below, in the same lane. Tap to hold fire.'] } },
 ];
 let briefing = false, briefAnimT = 0, bossStage = 0; // bossStage: iki aşamalı boss kartında 0 atmosfer, 1 mekanik
 let briefBtn = null, briefCard = null; // çizimde hesaplanır, dokunma için kullanılır
@@ -8702,7 +8704,6 @@ function getBossLightMask() { // Vanguard görselinin sadece pembe ışıklı pi
 }
 // Her mekanik için küçük, hareketli bir sahne (kart içinde ~280×88 alan)
 function drawBriefVisual(kind, cx, cy, zc) {
-  if (kind === 'gauntlet') kind = ['split', 'ram', 'burst'][Math.floor(frameCount / 150) % 3]; // L5 mekanik kartı: sektörün üç düşmanı sırayla
   const t = frameCount * 0.04, L = [-70, 0, 70];
   ctx.save();
   // şerit çizgileri: her sahnede ortak zemin
@@ -8964,6 +8965,23 @@ function drawBriefVisual(kind, cx, cy, zc) {
       ctx.translate(cx, cy + 40); if (k === 2 && (f % 70) > 40) ctx.rotate(Math.min(1, ((f % 70) - 40) / 16) * Math.PI);
       if (spaceshipImg.complete) ctx.drawImage(spaceshipImg, -16, -16, 32, 32);
       ctx.restore();
+      break;
+    }
+    case 'gallery': { // L10 maden galerileri: duvar yarığı aşağı akar, gemi yarıktan yan galeriye geçer, yolda bomba alır
+      const P = 180, f = frameCount % P, half = f < 90 ? 0 : 1, k = f % 90, sy = cy + 22, gy = cy - 70 + k * 1.55;
+      const mv = Math.max(0, Math.min(1, (k - 55) / 8)), q = mv * mv * (3 - 2 * mv), lane = half === 0 ? q : 1 - q;
+      ctx.save(); ctx.beginPath(); ctx.rect(cx - 110, cy - 46, 220, 92); ctx.clip();
+      [-35, 35].forEach(wx => {
+        const hasGap = wx > 0, top = cy - 46, bot = cy + 46, g0 = gy - 17, g1 = gy + 17;
+        ctx.fillStyle = '#4a3a2c';
+        if (hasGap) { if (g0 > top) ctx.fillRect(cx + wx - 4, top, 8, g0 - top); if (g1 < bot) ctx.fillRect(cx + wx - 4, g1, 8, bot - g1); }
+        else ctx.fillRect(cx + wx - 4, top, 8, bot - top);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; for (let y = top + ((frameCount * 1.55) % 14); y < bot; y += 14) if (!hasGap || y < g0 || y > g1) ctx.fillRect(cx + wx - 4, y, 8, 2); // akan kaya dokusu
+        if (hasGap) { const near = Math.abs(gy - sy) < 26; ctx.fillStyle = near ? '#7dff9a' : '#ffa040'; [g0 - 3, g1 + 3].forEach(y => { ctx.beginPath(); ctx.arc(cx + wx, y, 2.5, 0, Math.PI * 2); ctx.fill(); }); } // yarık lambaları
+      });
+      if (half === 0 && titanBombImg.complete) { const by = cy - 70 + (k - 25) * 1.55; if (k > 25 && by < sy - 4) ctx.drawImage(titanBombImg, cx + 70 - 10, by - 10, 20, 20); } // sağ galeride bomba
+      ctx.restore();
+      if (spaceshipImg.complete) ctx.drawImage(spaceshipImg, cx + lane * 70 - 18, sy - 18, 36, 36);
       break;
     }
     case 'gate': { // koridor: yanıp sönen lazer kapısı, gemi atılarak geçer
