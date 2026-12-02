@@ -917,7 +917,7 @@ document.addEventListener('keydown', e => {
     if (e.code === 'Escape') state = 'menu';
   }
   if (state === 'gameover') {
-    if (e.code === 'Space' || e.code === 'Enter') startLevel(currentLevel);
+    if (e.code === 'Space' || e.code === 'Enter') retryLevel();
     if (e.code === 'Escape') state = 'map';
     return;
   }
@@ -1073,7 +1073,7 @@ canvas.addEventListener('click', e => {
 
   if (state === 'gameover') {
     const b = GAMEOVER_BTNS.find(b => inBtn(b, mx, my));
-    if (b) { Sound.sfx.click(); if (b.act === 'retry') startLevel(currentLevel); else state = 'map'; }
+    if (b) { Sound.sfx.click(); if (b.act === 'retry') retryLevel(); else state = 'map'; }
     return;
   }
 
@@ -1082,7 +1082,7 @@ canvas.addEventListener('click', e => {
     if (!b) { Sound.sfx.click(); state = 'play'; return; } // düğmelerin dışına dokunmak = RESUME
     Sound.sfx.click();
     if (b.act === 'resume') state = 'play';
-    else if (b.act === 'retry') startLevel(currentLevel);
+    else if (b.act === 'retry') retryLevel();
     else if (b.act === 'map') state = 'map';
     else if (b.act === 'music') Sound.toggleMusic();
     else if (b.act === 'sfx') { Sound.toggleSfx(); Sound.sfx.click(); }
@@ -9735,6 +9735,8 @@ let lastWaveSeen = 1;
 let crystalFly = []; // HUD barına akan kristaller
 let crystalPulse = 0;
 function showToast(text, color, dur = 150) { toasts.push({ text, color: color || SECTOR_COLORS[currentZone - 1], t: 0, dur }); }
+// 2026-12-02 (kullanıcı): RETRY / RESTART bölüm kartlarını tekrar göstermez, doğrudan 3-2-1 ile başlar (haritadan girince kartlar yine çıkar)
+function retryLevel() { startLevel(currentLevel); if (briefing) beginLevelPlay(); }
 function beginLevelPlay() {
   briefing = false;
   countdown = 90; // 3 · 2 · 1 (her biri 0.5 sn), ardından GO
