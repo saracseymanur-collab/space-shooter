@@ -987,7 +987,14 @@ canvas.addEventListener('touchstart', e => {
   touchStartY = t.clientY;
   touchStartTime = Date.now();
   swipeFired = false;
+  // 2026-12-03 (kullanıcı: küreyi tam geri atamıyorum): L20 boss'ta geri çevirme parmak DEĞDİĞİ an (parmak kalkınca değil; kayan / uzun dokunuş da sayılır)
+  touchParried = false;
+  if (state === 'play' && !briefing && !introCard && currentLevel === 20 && boss && boss.orb) {
+    const rect = canvas.getBoundingClientRect(), mx = (t.clientX - rect.left) * (W / rect.width), my = (t.clientY - rect.top) * (H / rect.height);
+    if (!(mx < 48 && my < HUD_H)) { orbParry(); touchParried = true; }
+  }
 }, { passive: false });
+let touchParried = false;
 
 // Oyun içi swipe: parmak kalkmadan, 10px hareket eder etmez anında tetikle
 canvas.addEventListener('touchmove', e => {
@@ -1193,7 +1200,7 @@ canvas.addEventListener('click', e => {
     if (currentLevel === 10) { useTitanBomb(); return; } // L10: dokunuş bomba atar
     if (currentLevel === 12 && !boss) { togglePolarity(); return; } // L12: kutup değiştir
     if (currentLevel === 15) { if (boss) useTitanBomb(); else coreDash(); return; } // L15: koridorda atılma, boss'ta bomba
-    if (currentLevel === 20 && boss && boss.orb) { orbParry(); return; } // L20: küreyi geri çevir
+    if (currentLevel === 20 && boss && boss.orb) { if (touchParried) { touchParried = false; return; } orbParry(); return; } // L20: küreyi geri çevir (dokunmatikte touchstart'ta yapıldı)
   }
 
   if (state === 'map') {
@@ -4518,12 +4525,12 @@ function orbHitBoss(dmg) {
   if (b.hp <= 0) startBreakEnding();
 }
 function orbParry() {
-  if (!boss || !boss.orb || boss.ending || parryCD > 0) return;
+  if (!boss || !boss.orb || boss.ending) return; // 2026-12-03 (kullanıcı: hızlı hızlı dokununca da yanmamalı): erken dokunuş kilidi kalktı
   const o = obOrbs.find(orbParryable);
   if (o) {
     o.st = 'spin'; o.k = 0; o.a0 = Math.atan2(o.y - player.y, o.x - player.x); o.sd = Math.random() < 0.5 ? 1 : -1;
     parryFx = PARRY_SPIN + 6; Sound.sfx.shield(); addFloat(player.x, player.y - 56, 'SENT BACK!', '#e8d8ff');
-  } else if (obOrbs.some(q => q.st === 'in' && player.y - q.y < 260 && player.y - q.y > 0)) { parryCD = PARRY_MISS_CD; parryMiss = 18; } // erken / yanlış şerit: kısa bekleme
+  } else if (obOrbs.some(q => q.st === 'in' && player.y - q.y < 260 && player.y - q.y > 0)) { if (!parryFx) parryMiss = 18; } // erken / yanlış şerit: sadece kızıl halka, bekleme yok
 }
 function orbitBullet(q) { // oyuncu mermisi: sadece onun şeridinden, az hasar
   const b = boss;
