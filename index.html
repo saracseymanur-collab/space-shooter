@@ -4335,15 +4335,62 @@ const L20_BOSS = 'orbit';
 const ORBIT = { // shot: atış aralığı · tell: yol gösterimi · vy: hız · bulge: yörünge kavisi · both: iki yön · orb: küre aralığı · ovy: küre hızı · move: şerit değiştirme · two: art arda iki küre · y: boss yüksekliği (H oranı)
   // 2026-12-03 (kullanıcı: biraz zor, ateşlerden kaçmak bir tık kolay olsun): shot / tell / vy yumuşadı
   // 2026-12-03 (kullanıcı: 2. fazda yön değişince alışmak zor; fazlar aynı olsun, sadece sıklık / zorluk değişsin; 1. fazda küre yok): İKİ YÖN baştan beri (kullanıcı: elimiz baştan alışsın), kavis fazla artar 60 / 75 / 90, F1'de küre yok
-  1: { shot: 72, tell: 42, vy: 4.8, bulge: 60, both: true,  orb: 330, ovy: 3.2, move: 170, two: 0,   y: 0.17 },
-  2: { shot: 60, tell: 38, vy: 5.2, bulge: 75, both: true,  orb: 280, ovy: 3.4, move: 140, two: 0,   y: 0.25 },
-  3: { shot: 50, tell: 34, vy: 5.7, bulge: 90, both: true,  orb: 220, ovy: 3.8, move: 110, two: 0.4, y: 0.33 },
+  // 2026-12-03 (kullanıcı: zorluk güzel ama bir tık zor olsun; ilk halle şimdiki halin arası): hepsinde küçük artış
+  1: { shot: 67, tell: 38, vy: 5.0, bulge: 65, both: true,  orb: 330, ovy: 3.2, move: 170, two: 0,    y: 0.17 },
+  2: { shot: 55, tell: 34, vy: 5.5, bulge: 82, both: true,  orb: 275, ovy: 3.5, move: 135, two: 0,    y: 0.25 },
+  3: { shot: 46, tell: 30, vy: 6.0, bulge: 98, both: true,  orb: 220, ovy: 3.9, move: 105, two: 0.45, y: 0.33 },
 };
 const ORBIT_PH = [0.68, 0.35]; // 2026-12-03 (kullanıcı): küre 1. fazdan başlar
-const ORBIT_HP = 120, ORBIT_GUN = 0.35, ORBIT_PARRY = 12, ORB_TELL = 48, PARRY_NEAR = 14, PARRY_FAR = 145, ORB_HIT = 34, PARRY_SPIN = 22, PARRY_BACK = 26;
+const ORBIT_HP = 120, ORBIT_GUN = 0.35, ORBIT_PARRY = 12, ORB_TELL = 48, PARRY_NEAR = 16, PARRY_FAR = 135, ORB_HIT = 34, PARRY_SPIN = 22, PARRY_BACK = 26;
 let obAims = [], obShots = [], obOrbs = [], parryCD = 0, parryFx = 0, parryMiss = 0, orbSeen = 0;
 function obPath(q) { const s = Math.max(0, Math.min(1, (q.y - q.y0) / (q.yT - q.y0))); return q.x0 + (q.xT - q.x0) * s + q.dir * q.bulge * Math.sin(Math.PI * s); }
-const ORB_CLEAR = 70, ORB_LANE_SHOT = 0.3;
+const ORB_CLEAR = 70, ORB_LANE_SHOT = 0.4;
+// 2026-12-03 (kullanıcı: diğer boss'larda fazlar farklı, burada hep aynı şey oluyor; son karşılaşma çok basit): FAZ TAKTİKLERİ.
+// F2 SAPAN: boss ara ara senin etrafında yörünge turu atar (kesikli yol + iniş / çıkış şeritleri yanıp söner), bir şeritten dalar,
+// geminin altından geçer, başka şeritten çıkar; bir şerit hep güvenli. Turdan sonra sersemler: silahın ×SLING_STUN_GUN.
+// F3 RALLİ: geri yolladığın küreyi karşılar, etrafında döndürüp hızlanmış olarak sana yollar; bir kez daha geri yollarsan büyük hasar.
+// SON: yan şeritler kaybolmaz, iki gemi ekranın ortasına doğru yavaşça yaklaşıp burun buruna durur.
+// Önceki sürüm (taktiksiz, eski son) korunuyor: adrese ?orbit=old eklenince o oynar (kullanıcı ikisini karşılaştıracak).
+const L20_TACTICS = !/[?&]orbit=old/.test(location.search);
+const SLING_EVERY = { 2: 400, 3: 560 }, SLING_WARN = 66, SLING_SPD = 12, SLING_STUN = 100, SLING_STUN_GUN = 2.5, SLING_DIP = 92;
+const RALLY_SPIN = 30, RALLY_VY = 1.3, RALLY_DMG = 18;
+let slingSeen = 0, rallySeen = 0;
+function slingPath(b, dl, ul, yEnd) { // boss'un yörünge turu: dl şeridinden iner, geminin altından geçer, ul şeridinden çıkar
+  const pts = [], py = player.y, x1 = LANE_CENTERS[dl], x2 = LANE_CENTERS[ul];
+  for (let i = 0; i <= 20; i++) { const s = i / 20, e = s * s * (3 - 2 * s); pts.push({ x: b.x + (x1 - b.x) * e, y: b.y + (py - b.y) * s }); }
+  for (let i = 1; i <= 24; i++) { const a = Math.PI * i / 24; pts.push({ x: (x1 + x2) / 2 + (x1 - x2) / 2 * Math.cos(a), y: py + Math.sin(a) * SLING_DIP }); }
+  for (let i = 1; i <= 20; i++) { const s = i / 20; pts.push({ x: x2, y: py + (yEnd - py) * s }); }
+  let L = 0; pts[0].d = 0; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); pts[i].d = L; }
+  return pts;
+}
+function slingAt(pts, d) { let i = 1; while (i < pts.length - 1 && pts[i].d < d) i++; const A = pts[i - 1], B = pts[i], k = Math.max(0, Math.min(1, (d - A.d) / ((B.d - A.d) || 1))); return { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, a: Math.atan2(B.y - A.y, B.x - A.x) }; }
+function slingLaneTimes(S) { // boss'un geminin hizasından geçtiği anlar (kare, şimdiden)
+  const pre = S.st === 'warn' ? SLING_WARN - S.t : 0, cur = S.st === 'warn' ? 0 : S.d, out = [];
+  [[S.dl, 20], [S.ul, 44]].forEach(([lane, i]) => { const dd = S.pts[i].d - cur; if (dd > -60) out.push({ lane, t: pre + dd / SLING_SPD }); });
+  return out;
+}
+function startSling(b, E) {
+  const opts = [[0, 2], [2, 0], [0, 1], [1, 0], [1, 2], [2, 1]], pl = playerLaneNow();
+  const pick = Math.random() < 0.6 ? opts.filter(o => o[0] === pl || o[1] === pl) : opts; // çoğunlukla senin şeridinden geçer
+  const [dl, ul] = pick[Math.floor(Math.random() * pick.length)];
+  b.sling = { st: 'warn', t: 0, d: 0, dl, ul, yEnd: H * E.y, pts: slingPath(b, dl, ul, H * E.y), trail: [] };
+  Sound.sfx.laserWarn(); slingSeen++;
+  if (slingSeen === 1) addFloat(W / 2, H * 0.5, 'GET OUT OF HIS PATH!', '#ff9a8a', true);
+}
+function updateSling(b) { // true: boss bu karede turda (başka iş yapmaz)
+  const S = b.sling; if (!S) return false;
+  S.t++;
+  if (S.st === 'warn') { if (S.t >= SLING_WARN) { S.st = 'dive'; Sound.sfx.whoosh && Sound.sfx.whoosh(); } return true; }
+  if (S.st === 'dive') {
+    S.d += SLING_SPD; const P = slingAt(S.pts, S.d); b.x = P.x; b.y = P.y; b.slingAng = P.a;
+    S.trail.push({ x: P.x, y: P.y }); if (S.trail.length > 10) S.trail.shift();
+    if (!player.dead && !(player.invuln > 0) && Math.abs(b.x - player.x) < 34 && Math.abs(b.y - player.y) < 44) { damagePlayer('Caught in his slingshot!'); stormShake = 10; }
+    if (S.d >= S.pts[S.pts.length - 1].d) { S.st = 'stun'; S.t = 0; b.lane = S.ul; b.slingAng = null; S.trail = []; stormShake = 8; addFloat(b.x, b.y + 60, 'DIZZY! SHOOT HIM!', '#ffe08a', true); }
+    return true;
+  }
+  if (S.st === 'stun') { b.x = LANE_CENTERS[b.lane] + Math.sin(S.t * 0.5) * 5 * (1 - S.t / SLING_STUN); if (Math.random() < 0.3) wreckSparks(b.x + (Math.random() - 0.5) * 50, b.y, 1); if (S.t >= SLING_STUN) { b.sling = null; b.shotT = 30; } return true; }
+  return false;
+}
 function obLaneBusy(lane, tA, orbs) { // orbs: o şeritte küre var mı · değilse: o şeritte mermi var mı (tA civarında)
   const py = player.y, near = t => Math.abs(t - tA) < ORB_CLEAR;
   if (orbs) return obAims.some(a => a.heavy && a.lane === lane && near((a.tell - a.t) + (py - a.y0) / a.vy)) || obOrbs.some(o => o.st === 'in' && o.lane === lane && near((py - o.y) / o.vy));
@@ -4352,7 +4399,7 @@ function obLaneBusy(lane, tA, orbs) { // orbs: o şeritte küre var mı · deği
 function orbParryable(o) { return o.st === 'in' && nearestLane(o.x) === playerLaneNow() && player.y - o.y > PARRY_NEAR && player.y - o.y < PARRY_FAR; }
 function obAim(heavy, E) {
   const b = boss, pl = playerLaneNow(), y0 = b.y + 40;
-  let lane = heavy ? pl : (Math.random() < 0.45 ? pl : [0, 1, 2].filter(l => l !== pl)[Math.floor(Math.random() * 2)]);
+  let lane = heavy ? pl : (Math.random() < 0.5 ? pl : [0, 1, 2].filter(l => l !== pl)[Math.floor(Math.random() * 2)]);
   const dir = E.both ? (Math.random() < 0.5 ? 1 : -1) : 1, tell = heavy ? ORB_TELL : E.tell, vy = heavy ? E.ovy : E.vy, bulge = heavy ? E.bulge * 0.6 : E.bulge;
   const tA = tell + (player.y - y0) / vy, d = (heavy ? ORB_HIT + 10 : 40) / vy;
   // 2026-12-03 (kullanıcı: geri çevirirken o şeride düşman ateşi de geliyor): kürenin şeridine, varışından ORB_CLEAR kare önce / sonra mermi inmez
@@ -4370,7 +4417,7 @@ function updateOrbitBoss() {
   const b = boss;
   if (!b.orb) {
     b.form = 'break'; b.orb = true; b.shielded = false; b.crack = 0; b.oph = 1; b.pause = 70; b.maxHp = b.hp = ORBIT_HP; b.lane = 1; b.x = W / 2; b.y = H * 0.17;
-    b.shotT = 50; b.orbT = 70; b.orbT2 = 0; b.waitFirst = true; // ilk önce tek başına küre gelir (oyun durur, anlatılır), mermiler ondan sonra başlar
+    b.shotT = 50; b.orbT = 70; b.orbT2 = 0; b.waitFirst = true; b.sling = null; b.slingT = 0; slingSeen = 0; rallySeen = 0; // ilk önce tek başına küre gelir (oyun durur, anlatılır), mermiler ondan sonra başlar
     b.moveT = ORBIT[1].move; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; orbSeen = 0; bullets = [];
     showToast('WATCH WHERE HIS SHOTS LAND', '#ffb27a', 170);
   }
@@ -4380,12 +4427,13 @@ function updateOrbitBoss() {
   if (b.ending) { updateBreakEnding(); updateOrbitShots(); return; }
   const ph = b.hp > b.maxHp * ORBIT_PH[0] ? 1 : b.hp > b.maxHp * ORBIT_PH[1] ? 2 : 3, E = ORBIT[ph];
   if (ph !== b.oph) {
-    b.oph = ph; b.pause = 80; stormShake = 14; b.crack = 30; obAims = []; Sound.sfx.blast();
+    b.oph = ph; b.pause = 80; stormShake = 14; b.crack = 30; obAims = []; Sound.sfx.blast(); if (L20_TACTICS) { b.sling = null; b.slingAng = null; b.slingT = ph === 2 ? 150 : 260; }
     for (let i = 0; i < 8; i++) { spawnExplosion(b.x + (Math.random() - 0.5) * 110, b.y + (Math.random() - 0.5) * 60, true); wreckBit(b.x, b.y); }
-    showToast(ph === 2 ? 'HE IS GETTING FASTER' : 'HE IS COMING CLOSER', '#ff9a6a', 140);
+    showToast(L20_TACTICS ? (ph === 2 ? 'HE CHANGES HIS ORBIT' : 'HE SENDS IT BACK') : ph === 2 ? 'HE IS GETTING FASTER' : 'HE IS COMING CLOSER', '#ff9a6a', 140);
   }
   b.phase = ph;
   if (b.crack > 0) b.crack--;
+  if (L20_TACTICS && b.sling) { updateSling(b); obAims = obAims.filter(a => { if (++a.t < a.tell) return true; const q = { x0: a.x0, y0: a.y0, x: a.x0, y: a.y0, xT: LANE_CENTERS[a.lane], yT: player.y, dir: a.dir, bulge: a.bulge, vy: a.vy, lane: a.lane, t: 0 }; if (a.heavy) { q.st = 'in'; obOrbs.push(q); } else obShots.push(q); return false; }); updateOrbitShots(); return; }
   b.y += (H * E.y - b.y) * 0.02; // zırhı döküldükçe yaklaşır
   b.x += (LANE_CENTERS[b.lane] - b.x) * 0.08;
   const settled = Math.abs(b.x - LANE_CENTERS[b.lane]) < 4;
@@ -4395,8 +4443,13 @@ function updateOrbitBoss() {
     if (!obAims.length && --b.moveT <= 0) { b.moveT = Math.round(E.move * (0.8 + Math.random() * 0.4)); const o = [0, 1, 2].filter(l => l !== b.lane); b.lane = o[Math.floor(Math.random() * o.length)]; }
     if (settled) {
       if (b.waitFirst && orbSeen > 0 && !obAims.length && !obOrbs.length) { b.waitFirst = false; b.shotT = 40; }
-      if (!b.waitFirst && --b.shotT <= 0) { b.shotT = E.shot; obAim(false, E); }
-      if (E.orb && --b.orbT <= 0) { b.orbT = E.orb; obAim(true, E); if (E.two && Math.random() < E.two) b.orbT2 = 55; }
+      let hold = false;
+      if (L20_TACTICS && ph >= 2 && !b.waitFirst && --b.slingT <= 0) { // SAPAN: sahne boşalınca yörünge turu
+        if (!obAims.length && !obShots.length && !obOrbs.length && !b.rally) { b.slingT = Math.round(SLING_EVERY[ph] * (0.85 + Math.random() * 0.3)); startSling(b, E); b.nose = 0; updateOrbitShots(); return; }
+        b.slingT = 0; hold = true; // boşalmasını bekle: yeni atış yok
+      }
+      if (!hold && !b.waitFirst && !b.rally && --b.shotT <= 0) { b.shotT = E.shot; obAim(false, E); }
+      if (E.orb && !hold && !b.rally && --b.orbT <= 0) { b.orbT = E.orb; obAim(true, E); if (E.two && !L20_TACTICS && Math.random() < E.two) b.orbT2 = 55; }
       if (b.orbT2 > 0 && --b.orbT2 === 0) obAim(true, E);
     }
   }
@@ -4419,8 +4472,21 @@ function updateOrbitShots() {
     o.t++;
     if (o.st === 'in') {
       o.y += o.vy; o.x = obPath(o);
-      if (!player.dead && !(player.invuln > 0) && Math.abs(o.x - player.x) < 26 && Math.abs(o.y - player.y) < ORB_HIT) { damagePlayer('Crushed by his orb!'); spawnExplosion(o.x, o.y, true); return false; }
-      return o.y < H + 30;
+      if (!player.dead && !(player.invuln > 0) && Math.abs(o.x - player.x) < 26 && Math.abs(o.y - player.y) < ORB_HIT) { damagePlayer('Crushed by his orb!'); spawnExplosion(o.x, o.y, true); if (o.rally && boss) boss.rally = false; return false; }
+      if (o.y >= H + 30) { if (o.rally && boss) boss.rally = false; return false; }
+      return true;
+    }
+    if (o.st === 'bspin') { // RALLİ: küreyi karşılar, etrafında bir tur döndürür, hızlandırıp sana yollar
+      const b = boss; if (!b || b.ending) return false;
+      o.k++; const a = o.a0 + o.sd * o.k * (Math.PI * 2 / RALLY_SPIN), r = 58;
+      o.x = b.x + Math.cos(a) * r; o.y = b.y + Math.sin(a) * r * 0.8;
+      if (o.k >= RALLY_SPIN) {
+        const E = ORBIT[b.oph] || ORBIT[3], lane = playerLaneNow();
+        Object.assign(o, { st: 'in', rally: 1, x0: o.x, y0: o.y, xT: LANE_CENTERS[lane], yT: player.y, lane, dir: Math.random() < 0.5 ? 1 : -1, bulge: E.bulge * 0.6, vy: E.ovy * RALLY_VY, t: 0 });
+        Sound.sfx.laserWarn(); b.nose = 10;
+        if (++rallySeen === 1) addFloat(player.x, player.y - 90, 'AGAIN! SEND IT BACK!', '#ffc0e0', true);
+      }
+      return true;
     }
     if (o.st === 'spin') { // girdap: geminin etrafında bir tur
       o.k++; const a = o.a0 + o.sd * o.k * (Math.PI * 2 / PARRY_SPIN), r = 44 - o.k * 0.6;
@@ -4432,18 +4498,21 @@ function updateOrbitShots() {
       o.k++; const k = Math.min(1, o.k / PARRY_BACK), e = k * k;
       if (!boss || boss.ending) return false;
       o.x = o.bx + (boss.x - o.bx) * e + Math.sin(Math.PI * k) * o.sd * 60; o.y = o.by + (boss.y - o.by) * e;
-      if (k >= 1) { orbHitBoss(); return false; }
+      if (k >= 1) {
+        if (L20_TACTICS && boss.oph === 3 && !o.rally) { o.st = 'bspin'; o.k = 0; o.a0 = Math.atan2(o.y - boss.y, o.x - boss.x); o.sd = -o.sd; boss.rally = true; obAims = obAims.filter(a => a.heavy); Sound.sfx.shield(); return true; }
+        orbHitBoss(o.rally ? RALLY_DMG : ORBIT_PARRY); return false;
+      }
       return true;
     }
     return false;
   });
 }
-function orbHitBoss() {
+function orbHitBoss(dmg) {
   const b = boss; if (!b || b.ending) return;
-  b.hp -= ORBIT_PARRY; b.flash = 12; b.pause = Math.max(b.pause, 40); b.crack = 24; stormShake = Math.max(stormShake, 10); Sound.sfx.blast();
+  b.rally = false; b.hp -= dmg || ORBIT_PARRY; b.flash = 12; b.pause = Math.max(b.pause, 40); b.crack = 24; stormShake = Math.max(stormShake, 10); Sound.sfx.blast();
   for (let i = 0; i < 4; i++) spawnExplosion(b.x + (Math.random() - 0.5) * 70, b.y + (Math.random() - 0.5) * 40, true);
   for (let i = 0; i < 8; i++) wreckBit(b.x + (Math.random() - 0.5) * 50, b.y);
-  addFloat(b.x, b.y + 50, 'ARMOR TORN!', '#ffd0a0', true);
+  addFloat(b.x, b.y + 50, dmg === RALLY_DMG ? 'RALLY WON! ARMOR TORN!' : 'ARMOR TORN!', '#ffd0a0', true);
   if (b.hp <= 0) startBreakEnding();
 }
 function orbParry() {
@@ -4457,7 +4526,7 @@ function orbParry() {
 function orbitBullet(q) { // oyuncu mermisi: sadece onun şeridinden, az hasar
   const b = boss;
   if (Math.abs(q.x - b.x) < DUEL_HIT_X && Math.abs(q.y - b.y) < 46) {
-    b.hp -= ORBIT_GUN; b.flash = 6; Sound.sfx.hit(); wreckSparks(q.x, q.y + 10, 2, true); if (Math.random() < 0.18) wreckBit(q.x, q.y + 10);
+    const stun = b.sling && b.sling.st === 'stun'; b.hp -= ORBIT_GUN * (stun ? SLING_STUN_GUN : 1); b.flash = 6; if (stun) wreckBit(q.x, q.y + 10); Sound.sfx.hit(); wreckSparks(q.x, q.y + 10, 2, true); if (Math.random() < 0.18) wreckBit(q.x, q.y + 10);
     if (b.hp <= 0) startBreakEnding();
     return false;
   }
@@ -4468,12 +4537,13 @@ function orbitHazards(out) {
   obAims.forEach(a => { const tA = (a.tell - a.t) + (py - a.y0) / a.vy, d = (a.heavy ? ORB_HIT + 10 : 40) / a.vy; out.push({ lane: a.lane, t0: tA - d, t1: tA + d }); });
   obShots.forEach(q => { if (q.y > py + 30) return; const tA = (py - q.y) / q.vy, d = 40 / q.vy; out.push({ lane: q.lane, t0: tA - d, t1: tA + d }); });
   obOrbs.forEach(o => { if (o.st !== 'in' || o.y > py + 30) return; const tA = (py - o.y) / o.vy, d = (ORB_HIT + 10) / o.vy; out.push({ lane: o.lane, t0: tA - d, t1: tA + d }); });
+  if (b.sling && b.sling.st !== 'stun') slingLaneTimes(b.sling).forEach(w => out.push({ lane: w.lane, t0: w.t - 7, t1: w.t + 7 }));
 }
 function drawOrbitFx() {
   const b = boss; if (!b || !b.orb) return;
   ctx.save(); ctx.lineCap = 'round';
   const E = b.ending;
-  if (E) { // yan şeritler karanlıkta erir: iki kardeş baş başa
+  if (E && !L20_TACTICS) { // yan şeritler karanlıkta erir: iki kardeş baş başa (eski son; yeni sonda şeritler kalır)
     const k = Math.min(1, E.t / 110);
     [0, 2].forEach(l => {
       const x0 = l === 0 ? 0 : LANE_W * 2, g = ctx.createLinearGradient(l === 0 ? LANE_W : LANE_W * 2, 0, l === 0 ? LANE_W * 0.3 : LANE_W * 2.7, 0);
@@ -4485,6 +4555,23 @@ function drawOrbitFx() {
       ctx.fillStyle = `rgba(200,170,255,${0.35 * k * (1 - p)})`; ctx.fillRect(x, y, 2, 2); }
     ctx.globalCompositeOperation = 'source-over';
   }
+  const S = b.sling;
+  if (S && S.st === 'warn') { // SAPAN uyarısı: kesikli yörünge + iniş / çıkış şeritleri yanıp söner
+    const k = S.t / SLING_WARN, fl = 0.5 + 0.5 * Math.sin(frameCount * 0.7);
+    [S.dl, S.ul].forEach(l => { ctx.fillStyle = `rgba(255,60,80,${(0.1 + 0.14 * fl) * (0.4 + 0.6 * k)})`; ctx.fillRect(l * LANE_W, 0, LANE_W, H); });
+    ctx.strokeStyle = `rgba(255,120,110,${0.3 + 0.5 * k})`; ctx.lineWidth = 3; ctx.setLineDash([12, 9]); ctx.lineDashOffset = -frameCount * 3;
+    ctx.beginPath(); S.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([]);
+    [S.dl, S.ul].forEach((l, j) => { const x = LANE_CENTERS[l], y = player.y; ctx.strokeStyle = `rgba(255,90,100,${0.5 + 0.45 * fl})`; ctx.lineWidth = 2.5; // geçeceği yer
+      ctx.beginPath(); ctx.ellipse(x, y, 30, 12, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(255,140,130,${0.6 + 0.4 * fl})`; ctx.font = `bold 20px ${UI_FONT}`; ctx.textAlign = 'center'; ctx.fillText(j ? '↑' : '↓', x, y - 26); });
+  }
+  if (S && S.st === 'dive' && S.trail.length) { ctx.globalCompositeOperation = 'lighter'; // kızıl iz
+    S.trail.forEach((p, i) => { const a = (i + 1) / S.trail.length; ctx.fillStyle = `rgba(255,70,90,${0.25 * a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 10 + 22 * a, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalCompositeOperation = 'source-over'; }
+  if (S && S.st === 'stun') { const k = 1 - S.t / SLING_STUN; // sersemleme: başının üstünde dönen kıvılcımlar
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) { const a = frameCount * 0.18 + i * Math.PI * 2 / 5; ctx.fillStyle = `rgba(255,225,140,${0.8 * k})`; ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * 54, b.y - 6 + Math.sin(a) * 18, 4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over'; }
   obAims.forEach(a => { // yörünge önizlemesi: kesikli eğri + varış işareti
     const k = a.t / a.tell, q = { x0: a.x0, y0: a.y0, xT: LANE_CENTERS[a.lane], yT: player.y, dir: a.dir, bulge: a.bulge };
     const col = a.heavy ? `rgba(200,160,255,${0.25 + 0.45 * k})` : `rgba(255,110,120,${0.15 + 0.4 * k})`;
@@ -4502,8 +4589,8 @@ function drawOrbitFx() {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, Math.PI * 2); ctx.fill();
   });
   obOrbs.forEach(o => { // ağır mor küre
-    const r = 17 + 2 * Math.sin(frameCount * 0.25), back = o.st !== 'in';
-    const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, r + 12); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, back ? 'rgba(150,220,255,0.95)' : 'rgba(200,140,255,0.95)'); g.addColorStop(1, 'rgba(140,80,255,0)');
+    const r = 17 + 2 * Math.sin(frameCount * 0.25), back = o.st === 'spin' || o.st === 'back', hot = o.rally || o.st === 'bspin';
+    const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, r + 12); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, back ? 'rgba(150,220,255,0.95)' : hot ? 'rgba(255,110,190,0.95)' : 'rgba(200,140,255,0.95)'); g.addColorStop(1, 'rgba(140,80,255,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, r + 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = back ? 'rgba(180,235,255,0.8)' : 'rgba(230,200,255,0.75)'; ctx.lineWidth = 1.6;
     for (let i = 0; i < 2; i++) { const a = frameCount * 0.15 + i * Math.PI; ctx.beginPath(); ctx.ellipse(o.x, o.y, r + 4, (r + 4) * 0.4, a, 0, Math.PI * 2); ctx.stroke(); }
@@ -4715,7 +4802,12 @@ function updateBreakEnding() {
   if (E.t > BREAK_HOLD - 10) cockpitLight = Math.min(1, cockpitLight + 0.04);
   const k = Math.max(0, Math.min(1, (E.t - BREAK_NEAR0) / (BREAK_NEAR1 - BREAK_NEAR0))), e = k * k * (3 - 2 * k);
   { let ux = E.sx - player.x, uy = E.sy - player.y; const d = Math.hypot(ux, uy); if (d < 1) { ux = W / 2 - player.x; uy = ARENA_CY - player.y; } const n = Math.hypot(ux, uy) || 1; // hâlâ silahlı: son darbe için yaklaşır, karşında durur
-    const tx = b.orb ? player.x : player.x + ux / n * 92, ty = b.orb ? player.y - 112 : player.y + uy / n * 92; b.x = E.sx + (tx - E.sx) * e; b.y = E.sy + (ty - E.sy) * e; }
+    if (b.orb && L20_TACTICS) { // 2026-12-03 (kullanıcı): iki gemi de ortaya doğru yavaşça yaklaşır, ekranın ortasında burun buruna
+      if (E.py0 == null) E.py0 = player.y;
+      const m = Math.max(0, Math.min(1, (E.t - 70) / 230)), em = m * m * (3 - 2 * m), MY = H * 0.5;
+      player.y = E.py0 + (MY + 62 - E.py0) * em; b.x = E.sx + (W / 2 - E.sx) * em; b.y = E.sy + (MY - 62 - E.sy) * em;
+    } else {
+    const tx = b.orb ? player.x : player.x + ux / n * 92, ty = b.orb ? player.y - 112 : player.y + uy / n * 92; b.x = E.sx + (tx - E.sx) * e; b.y = E.sy + (ty - E.sy) * e; } }
   if (E.t === BREAK_CALL) { bullets = []; startFinalChoice(); }
 }
 function drawArenaBack() { // 2026-11-25 (kullanıcı): arkada girdap gibi dönen kara delik — dönen arka plan, toplanma diski kolları, içe çekilen parçacıklar, foton halkası
@@ -4798,7 +4890,7 @@ function drawBreakFx() { // bombalar, kalıntı yayları, mermiler
 }
 function drawBreakBoss(b) { // merkezde, burnu sana döner; parçalandıkça altından mavi-beyaz koloni gemisi görünür
   const ph = b.phase || 1, tl = b.tide || b.orb, sz = ECHO_SZ * (tl ? 1.35 : 0.9), E = b.ending, tFrac = b.tide && b.plates ? tideBroken(b) / TIDE_PLATES : b.orb ? Math.max(0, Math.min(1, 1 - b.hp / b.maxHp)) : 0, armorGone = E ? Math.min(1, E.t / BREAK_REVEAL) : 0;
-  const face = !arena ? 0 : E ? Math.atan2(player.y - b.y, player.x - b.x) - Math.PI / 2 : Math.atan2(Math.cos(b.th) * ARENA_SY, -Math.sin(b.th)) - Math.PI / 2; // görsellerin burnu aşağıda: kovalamacada gittiği yöne, finalde sana bakar
+  const face = b.slingAng != null && !E ? b.slingAng - Math.PI / 2 : !arena ? 0 : E ? Math.atan2(player.y - b.y, player.x - b.x) - Math.PI / 2 : Math.atan2(Math.cos(b.th) * ARENA_SY, -Math.sin(b.th)) - Math.PI / 2; // görsellerin burnu aşağıda: kovalamacada gittiği yöne, finalde sana bakar
   ctx.save(); ctx.translate(b.x + (b.crack > 0 ? (Math.random() - 0.5) * 6 : 0), b.y); ctx.rotate(face);
   if (b.to >= 0 && !E && Math.floor(frameCount / 5) % 2) ctx.globalAlpha = 0.55; // halka değiştirecek: yanıp söner
   if (tl && !E) ctx.rotate(Math.sin(frameCount * 0.03) * 0.06); // düşerken yalpalar
