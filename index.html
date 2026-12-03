@@ -4396,7 +4396,9 @@ function obLaneBusy(lane, tA, orbs) { // orbs: o şeritte küre var mı · deği
   if (orbs) return obAims.some(a => a.heavy && a.lane === lane && near((a.tell - a.t) + (py - a.y0) / a.vy)) || obOrbs.some(o => o.st === 'in' && o.lane === lane && near((py - o.y) / o.vy));
   return obAims.some(a => !a.heavy && a.lane === lane && near((a.tell - a.t) + (py - a.y0) / a.vy)) || obShots.some(q => q.lane === lane && q.y < py && near((py - q.y) / q.vy));
 }
-function orbParryable(o) { return o.st === 'in' && nearestLane(o.x) === playerLaneNow() && player.y - o.y > PARRY_NEAR && player.y - o.y < PARRY_FAR; }
+// 2026-12-03 (kullanıcı: ralli küresini geri yollayamıyorum): erken dokunuşun cezası 24 → PARRY_MISS_CD kare (hızlı ralli küresinde doğru anı da yutuyordu); ralli küresinin penceresi ×1.25 uzun
+const PARRY_MISS_CD = 10, RALLY_FAR = 1.25;
+function orbParryable(o) { const pl = playerLaneNow(); return o.st === 'in' && (nearestLane(o.x) === pl || o.lane === pl) && player.y - o.y > PARRY_NEAR && player.y - o.y < PARRY_FAR * (o.rally ? RALLY_FAR : 1); }
 function obAim(heavy, E) {
   const b = boss, pl = playerLaneNow(), y0 = b.y + 40;
   let lane = heavy ? pl : (Math.random() < 0.5 ? pl : [0, 1, 2].filter(l => l !== pl)[Math.floor(Math.random() * 2)]);
@@ -4521,7 +4523,7 @@ function orbParry() {
   if (o) {
     o.st = 'spin'; o.k = 0; o.a0 = Math.atan2(o.y - player.y, o.x - player.x); o.sd = Math.random() < 0.5 ? 1 : -1;
     parryFx = PARRY_SPIN + 6; Sound.sfx.shield(); addFloat(player.x, player.y - 56, 'SENT BACK!', '#e8d8ff');
-  } else if (obOrbs.some(q => q.st === 'in' && player.y - q.y < 260 && player.y - q.y > 0)) { parryCD = 24; parryMiss = 18; } // erken / yanlış şerit: kısa bekleme
+  } else if (obOrbs.some(q => q.st === 'in' && player.y - q.y < 260 && player.y - q.y > 0)) { parryCD = PARRY_MISS_CD; parryMiss = 18; } // erken / yanlış şerit: kısa bekleme
 }
 function orbitBullet(q) { // oyuncu mermisi: sadece onun şeridinden, az hasar
   const b = boss;
