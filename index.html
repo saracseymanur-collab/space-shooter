@@ -4333,19 +4333,28 @@ function tideBroken(b) { return b.plates.filter(p => p.hp <= 0).length; }
 // Gelgit için L20_BOSS = 'tide'.
 const L20_BOSS = 'orbit';
 const ORBIT = { // shot: atış aralığı · tell: yol gösterimi · vy: hız · bulge: yörünge kavisi · both: iki yön · orb: küre aralığı · ovy: küre hızı · move: şerit değiştirme · two: art arda iki küre · y: boss yüksekliği (H oranı)
-  1: { shot: 62, tell: 34, vy: 5.2, bulge: 70,  both: false, orb: 330, ovy: 3.2, move: 170, two: 0,   y: 0.17 },
-  2: { shot: 50, tell: 30, vy: 5.8, bulge: 90,  both: true,  orb: 270, ovy: 3.6, move: 130, two: 0,   y: 0.25 },
-  3: { shot: 42, tell: 26, vy: 6.4, bulge: 105, both: true,  orb: 220, ovy: 4.0, move: 100, two: 0.5, y: 0.33 },
+  1: { shot: 72, tell: 42, vy: 4.8, bulge: 70,  both: false, orb: 330, ovy: 3.2, move: 170, two: 0,   y: 0.17 }, // 2026-12-03 (kullanıcı: biraz zor, ateşlerden kaçmak bir tık kolay olsun): shot / tell / vy yumuşadı
+  2: { shot: 58, tell: 38, vy: 5.3, bulge: 90,  both: true,  orb: 270, ovy: 3.6, move: 130, two: 0,   y: 0.25 },
+  3: { shot: 49, tell: 34, vy: 5.8, bulge: 105, both: true,  orb: 220, ovy: 4.0, move: 100, two: 0.5, y: 0.33 },
 };
-const ORBIT_HP = 120, ORBIT_GUN = 0.35, ORBIT_PARRY = 12, ORB_TELL = 48, PARRY_NEAR = 18, PARRY_FAR = 125, ORB_HIT = 34, PARRY_SPIN = 22, PARRY_BACK = 26;
+const ORBIT_HP = 120, ORBIT_GUN = 0.35, ORBIT_PARRY = 12, ORB_TELL = 48, PARRY_NEAR = 14, PARRY_FAR = 145, ORB_HIT = 34, PARRY_SPIN = 22, PARRY_BACK = 26;
 let obAims = [], obShots = [], obOrbs = [], parryCD = 0, parryFx = 0, parryMiss = 0, orbSeen = 0;
 function obPath(q) { const s = Math.max(0, Math.min(1, (q.y - q.y0) / (q.yT - q.y0))); return q.x0 + (q.xT - q.x0) * s + q.dir * q.bulge * Math.sin(Math.PI * s); }
+const ORB_CLEAR = 70;
+function obLaneBusy(lane, tA, orbs) { // orbs: o şeritte küre var mı · değilse: o şeritte mermi var mı (tA civarında)
+  const py = player.y, near = t => Math.abs(t - tA) < ORB_CLEAR;
+  if (orbs) return obAims.some(a => a.heavy && a.lane === lane && near((a.tell - a.t) + (py - a.y0) / a.vy)) || obOrbs.some(o => o.st === 'in' && o.lane === lane && near((py - o.y) / o.vy));
+  return obAims.some(a => !a.heavy && a.lane === lane && near((a.tell - a.t) + (py - a.y0) / a.vy)) || obShots.some(q => q.lane === lane && q.y < py && near((py - q.y) / q.vy));
+}
 function orbParryable(o) { return o.st === 'in' && nearestLane(o.x) === playerLaneNow() && player.y - o.y > PARRY_NEAR && player.y - o.y < PARRY_FAR; }
 function obAim(heavy, E) {
   const b = boss, pl = playerLaneNow(), y0 = b.y + 40;
-  let lane = heavy ? pl : (Math.random() < 0.55 ? pl : [0, 1, 2].filter(l => l !== pl)[Math.floor(Math.random() * 2)]);
+  let lane = heavy ? pl : (Math.random() < 0.45 ? pl : [0, 1, 2].filter(l => l !== pl)[Math.floor(Math.random() * 2)]);
   const dir = E.both ? (Math.random() < 0.5 ? 1 : -1) : 1, tell = heavy ? ORB_TELL : E.tell, vy = heavy ? E.ovy : E.vy, bulge = heavy ? E.bulge * 0.6 : E.bulge;
   const tA = tell + (player.y - y0) / vy, d = (heavy ? ORB_HIT + 10 : 40) / vy;
+  // 2026-12-03 (kullanıcı: geri çevirirken o şeride düşman ateşi de geliyor): kürenin şeridine, varışından ORB_CLEAR kare önce / sonra mermi inmez
+  if (heavy && obLaneBusy(lane, tA, false)) { b.orbT = 20; return; }
+  if (!heavy && obLaneBusy(lane, tA, true)) { const alt = [0, 1, 2].filter(l => l !== lane && !obLaneBusy(l, tA, true) && !wouldWall(l, tA - d, tA + d)); if (!alt.length) return; lane = alt[0]; }
   if (wouldWall(lane, tA - d, tA + d)) {
     if (heavy) { b.orbT = 30; return; }
     const alt = [0, 1, 2].filter(l => l !== lane && !wouldWall(l, tA - d, tA + d)); if (!alt.length) return; lane = alt[0];
