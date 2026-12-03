@@ -4434,7 +4434,7 @@ function updateOrbitBoss() {
   if (unmakeFade > 0) unmakeFade--;
   if (parryCD > 0) parryCD--; if (parryFx > 0) parryFx--; if (parryMiss > 0) parryMiss--;
   if (b.ending) { updateBreakEnding(); updateOrbitShots(); return; }
-  if (L20_TACTICS && (b.f4 || (b.hp <= b.maxHp * F4_AT && !b.sling && !b.rally && !obOrbs.length))) { updateFaceOff(b); return; }
+  if (L20_TACTICS && L20_FACEOFF && (b.f4 || (b.hp <= b.maxHp * F4_AT && !b.sling && !b.rally && !obOrbs.length))) { updateFaceOff(b); return; }
   const ph = b.hp > b.maxHp * ORBIT_PH[0] ? 1 : b.hp > b.maxHp * ORBIT_PH[1] ? 2 : 3, E = ORBIT[ph];
   if (ph !== b.oph) {
     b.oph = ph; b.pause = 80; stormShake = 14; b.crack = 30; obAims = []; Sound.sfx.blast(); if (L20_TACTICS) { b.sling = null; b.slingAng = null; b.slingT = ph === 2 ? 150 : 260; }
@@ -4453,7 +4453,7 @@ function updateOrbitBoss() {
     if (!obAims.length && --b.moveT <= 0) { b.moveT = Math.round(E.move * (0.8 + Math.random() * 0.4)); const o = [0, 1, 2].filter(l => l !== b.lane); b.lane = o[Math.floor(Math.random() * o.length)]; }
     if (settled) {
       if (b.waitFirst && orbSeen > 0 && !obAims.length && !obOrbs.length) { b.waitFirst = false; b.shotT = 40; }
-      let hold = L20_TACTICS && b.hp <= b.maxHp * F4_AT; // 4. faza geçmek üzere: yeni saldırı yok, havadakiler bitsin
+      let hold = L20_TACTICS && L20_FACEOFF && b.hp <= b.maxHp * F4_AT; // 4. faza geçmek üzere: yeni saldırı yok, havadakiler bitsin
       if (!hold && L20_TACTICS && ph >= 2 && !b.waitFirst && --b.slingT <= 0) { // SAPAN: sahne boşalınca yörünge turu
         if (!obAims.length && !obShots.length && !obOrbs.length && !b.rally) { b.slingT = Math.round(SLING_EVERY[ph] * (0.85 + Math.random() * 0.3)); startSling(b, E); b.nose = 0; updateOrbitShots(); return; }
         b.slingT = 0; hold = true; // boşalmasını bekle: yeni atış yok
@@ -4476,6 +4476,8 @@ function updateOrbitBoss() {
 // 4. FAZ FACE TO FACE. Canı F4_AT altına inince küre / sapan / ralli biter. Kavis yok: düz düello. Boss şeridine geçer (çoğunlukla seninkine),
 // burnu parlar + kesikli düz çizgi (F4_TELL), sonra şeridinden düz ateş eder. Her isabetin ikinizi yaklaştırır (yakınlık = bu fazda kaybettiği can):
 // boss aşağı, sen yukarı; son isabette ekranın ortasında burun burunasınız → doğrudan final sahnesi. Yaklaştıkça mermi süresi kendiliğinden kısalır.
+// 2026-12-03 (kullanıcı: gereksiz bir bölüm olmuş, vazgeçtim): 4. faz kapalı, kod duruyor (true yazınca geri gelir)
+const L20_FACEOFF = false;
 const F4_AT = 0.15, F4_MOVE = 80, F4_SHOT = 62, F4_TELL = 30, F4_VY = 6.5, F4_GUN = 1, F4_GAP = 62;
 function updateFaceOff(b) {
   if (!b.f4) {
@@ -4562,7 +4564,7 @@ function updateOrbitShots() {
 }
 function orbHitBoss(dmg) {
   const b = boss; if (!b || b.ending) return;
-  b.rally = false; b.hp -= dmg || ORBIT_PARRY; if (L20_TACTICS && !b.f4) b.hp = Math.max(b.hp, b.maxHp * F4_AT); // 4. faz her zaman tam canla başlar b.flash = 12; b.pause = Math.max(b.pause, 40); b.crack = 24; stormShake = Math.max(stormShake, 10); Sound.sfx.blast();
+  b.rally = false; b.hp -= dmg || ORBIT_PARRY; if (L20_TACTICS && L20_FACEOFF && !b.f4) b.hp = Math.max(b.hp, b.maxHp * F4_AT); // 4. faz her zaman tam canla başlar b.flash = 12; b.pause = Math.max(b.pause, 40); b.crack = 24; stormShake = Math.max(stormShake, 10); Sound.sfx.blast();
   for (let i = 0; i < 4; i++) spawnExplosion(b.x + (Math.random() - 0.5) * 70, b.y + (Math.random() - 0.5) * 40, true);
   for (let i = 0; i < 8; i++) wreckBit(b.x + (Math.random() - 0.5) * 50, b.y);
   addFloat(b.x, b.y + 50, dmg === RALLY_DMG ? 'RALLY WON! ARMOR TORN!' : 'ARMOR TORN!', '#ffd0a0', true);
@@ -4579,7 +4581,7 @@ function orbParry() {
 function orbitBullet(q) { // oyuncu mermisi: sadece onun şeridinden, az hasar
   const b = boss;
   if (Math.abs(q.x - b.x) < DUEL_HIT_X && Math.abs(q.y - b.y) < 46) {
-    const stun = b.sling && b.sling.st === 'stun'; b.hp -= ORBIT_GUN * (stun ? SLING_STUN_GUN : b.f4 ? F4_GUN : 1); if (L20_TACTICS && !b.f4) b.hp = Math.max(b.hp, b.maxHp * F4_AT); b.flash = 6; if (stun) wreckBit(q.x, q.y + 10); Sound.sfx.hit(); wreckSparks(q.x, q.y + 10, 2, true); if (Math.random() < 0.18) wreckBit(q.x, q.y + 10);
+    const stun = b.sling && b.sling.st === 'stun'; b.hp -= ORBIT_GUN * (stun ? SLING_STUN_GUN : b.f4 ? F4_GUN : 1); if (L20_TACTICS && L20_FACEOFF && !b.f4) b.hp = Math.max(b.hp, b.maxHp * F4_AT); b.flash = 6; if (stun) wreckBit(q.x, q.y + 10); Sound.sfx.hit(); wreckSparks(q.x, q.y + 10, 2, true); if (Math.random() < 0.18) wreckBit(q.x, q.y + 10);
     if (b.hp <= 0) startBreakEnding();
     return false;
   }
