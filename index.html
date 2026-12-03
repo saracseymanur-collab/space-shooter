@@ -4335,11 +4335,11 @@ const L20_BOSS = 'orbit';
 const ORBIT = { // shot: atış aralığı · tell: yol gösterimi · vy: hız · bulge: yörünge kavisi · both: iki yön · orb: küre aralığı · ovy: küre hızı · move: şerit değiştirme · two: art arda iki küre · y: boss yüksekliği (H oranı)
   // 2026-12-03 (kullanıcı: biraz zor, ateşlerden kaçmak bir tık kolay olsun): shot / tell / vy yumuşadı
   // 2026-12-03 (kullanıcı: 2. fazda yön değişince alışmak zor; fazlar aynı olsun, sadece sıklık / zorluk değişsin; 1. fazda küre yok): İKİ YÖN baştan beri (kullanıcı: elimiz baştan alışsın), kavis fazla artar 60 / 75 / 90, F1'de küre yok
-  1: { shot: 72, tell: 42, vy: 4.8, bulge: 60, both: true,  orb: 0,   ovy: 3.2, move: 170, two: 0,   y: 0.17 },
+  1: { shot: 72, tell: 42, vy: 4.8, bulge: 60, both: true,  orb: 330, ovy: 3.2, move: 170, two: 0,   y: 0.17 },
   2: { shot: 60, tell: 38, vy: 5.2, bulge: 75, both: true,  orb: 280, ovy: 3.4, move: 140, two: 0,   y: 0.25 },
   3: { shot: 50, tell: 34, vy: 5.7, bulge: 90, both: true,  orb: 220, ovy: 3.8, move: 110, two: 0.4, y: 0.33 },
 };
-const ORBIT_PH = [0.8, 0.42]; // F1 kısa (sadece silah), F2-F3 küreli
+const ORBIT_PH = [0.68, 0.35]; // 2026-12-03 (kullanıcı): küre 1. fazdan başlar
 const ORBIT_HP = 120, ORBIT_GUN = 0.35, ORBIT_PARRY = 12, ORB_TELL = 48, PARRY_NEAR = 14, PARRY_FAR = 145, ORB_HIT = 34, PARRY_SPIN = 22, PARRY_BACK = 26;
 let obAims = [], obShots = [], obOrbs = [], parryCD = 0, parryFx = 0, parryMiss = 0, orbSeen = 0;
 function obPath(q) { const s = Math.max(0, Math.min(1, (q.y - q.y0) / (q.yT - q.y0))); return q.x0 + (q.xT - q.x0) * s + q.dir * q.bulge * Math.sin(Math.PI * s); }
@@ -4364,13 +4364,14 @@ function obAim(heavy, E) {
     const alt = [0, 1, 2].filter(l => l !== lane && !wouldWall(l, tA - d, tA + d)); if (!alt.length) return; lane = alt[0];
   }
   obAims.push({ lane, dir, tell, vy, bulge, heavy, t: 0, x0: b.x, y0 });
-  if (heavy) { Sound.sfx.laserWarn(); if (orbSeen < 1) showToast('TAP AS HIS ORB REACHES YOU · SEND IT BACK', '#e0c8ff', 220); orbSeen++; }
+  if (heavy) { Sound.sfx.laserWarn(); orbSeen++; }
 }
 function updateOrbitBoss() {
   const b = boss;
   if (!b.orb) {
     b.form = 'break'; b.orb = true; b.shielded = false; b.crack = 0; b.oph = 1; b.pause = 70; b.maxHp = b.hp = ORBIT_HP; b.lane = 1; b.x = W / 2; b.y = H * 0.17;
-    b.shotT = 50; b.orbT = 160; b.orbT2 = 0; b.moveT = ORBIT[1].move; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; orbSeen = 0; bullets = [];
+    b.shotT = 50; b.orbT = 70; b.orbT2 = 0; b.waitFirst = true; // ilk önce tek başına küre gelir (oyun durur, anlatılır), mermiler ondan sonra başlar
+    b.moveT = ORBIT[1].move; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; orbSeen = 0; bullets = [];
     showToast('WATCH WHERE HIS SHOTS LAND', '#ffb27a', 170);
   }
   if (stormShake > 0) stormShake--;
@@ -4381,7 +4382,7 @@ function updateOrbitBoss() {
   if (ph !== b.oph) {
     b.oph = ph; b.pause = 80; stormShake = 14; b.crack = 30; obAims = []; Sound.sfx.blast();
     for (let i = 0; i < 8; i++) { spawnExplosion(b.x + (Math.random() - 0.5) * 110, b.y + (Math.random() - 0.5) * 60, true); wreckBit(b.x, b.y); }
-    showToast(ph === 2 ? 'HE IS CHARGING SOMETHING' : 'HE IS COMING CLOSER', '#ff9a6a', 140); if (ph === 2) b.orbT = 110;
+    showToast(ph === 2 ? 'HE IS GETTING FASTER' : 'HE IS COMING CLOSER', '#ff9a6a', 140);
   }
   b.phase = ph;
   if (b.crack > 0) b.crack--;
@@ -4393,7 +4394,8 @@ function updateOrbitBoss() {
   else {
     if (!obAims.length && --b.moveT <= 0) { b.moveT = Math.round(E.move * (0.8 + Math.random() * 0.4)); const o = [0, 1, 2].filter(l => l !== b.lane); b.lane = o[Math.floor(Math.random() * o.length)]; }
     if (settled) {
-      if (--b.shotT <= 0) { b.shotT = E.shot; obAim(false, E); }
+      if (b.waitFirst && orbSeen > 0 && !obAims.length && !obOrbs.length) { b.waitFirst = false; b.shotT = 40; }
+      if (!b.waitFirst && --b.shotT <= 0) { b.shotT = E.shot; obAim(false, E); }
       if (E.orb && --b.orbT <= 0) { b.orbT = E.orb; obAim(true, E); if (E.two && Math.random() < E.two) b.orbT2 = 55; }
       if (b.orbT2 > 0 && --b.orbT2 === 0) obAim(true, E);
     }
@@ -9854,6 +9856,7 @@ const FIRST_SEEN = {
   radar:     { title: 'RADAR PING',     text: 'Enemies hide in the nebula. Each radar ping shows them for a moment. Remember where they are!' },
   nebMine:   { title: 'HIDDEN MINE',    text: "Mines can't be shot and stay hidden too. Remember where the radar showed them and steer clear!" },
   titanBomb: { title: 'BOMBS',          text: 'Fly over bombs to collect them. You will need them for what is coming.' },
+  orbit:     { title: 'SEND IT BACK',   text: 'When the ring around you turns white, tap anywhere. His orb spins around you and flies back at him. Too late? Dodge it!' },
   titanCore: { title: 'CORE OPEN',      text: 'Get below it and tap anywhere to throw a bomb. A bomb that misses is lost. Your guns barely scratch it.' },
 };
 // 2026-12-01 (kullanıcı: iki kere anlatmayalım; girişte anlatılamayanı oyun içinde anlat ama çok bölme): bölüm kartında anlatılanlar oyun içinde tekrar durdurmaz.
@@ -9877,6 +9880,7 @@ function checkFirstSeen() {
   for (const c of crystals) if (vis(c.y)) want('crystal', c.x, c.y);
   for (const d of bombDrops) if (vis(d.y)) want('titanBomb', d.x, d.y);
   if (titanCoreOpen()) want('titanCore', boss.x, boss.y);
+  if (boss && boss.orb && !boss.ending) for (const o of obOrbs) if (o.st === 'in' && o.y > H * 0.36 && o.y < H * 0.56) { want('orbit', o.x, o.y); break; } // L20: ilk küre
   if (mineReveal) want('nebMine', mineReveal.x, mineReveal.y);
   if (ccSeen) { want(ccSeen.key, ccSeen.x, ccSeen.y); ccSeen = null; }
   if (gateSeen) { want('gate', gateSeen.x, gateSeen.y); gateSeen = null; }
