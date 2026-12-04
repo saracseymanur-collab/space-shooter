@@ -936,6 +936,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (state === 'play' && archiveCard) { if (e.code === 'Enter' || e.code === 'Space') closeArchiveCard(); return; }
+  if (state === 'play' && mineCard) { if (e.code === 'Enter' || e.code === 'Space') closeMineCard(); return; }
   if (state === 'play' && briefing) {
     if (e.code === 'Enter' || e.code === 'Space') { const BB = LEVEL_BRIEFS[currentLevel]; if (BB && BB.mech && !bossStage) bossStage = 1; else beginLevelPlay(); }
     return;
@@ -1004,7 +1005,7 @@ let touchParried = false;
 // Oyun içi swipe: parmak kalkmadan, 10px hareket eder etmez anında tetikle
 canvas.addEventListener('touchmove', e => {
   e.preventDefault();
-  if (state !== 'play' || briefing || introCard || archiveCard || swipeFired) return;
+  if (state !== 'play' || briefing || introCard || archiveCard || mineCard || swipeFired) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touchStartX;
   const dy = t.clientY - touchStartY;
@@ -1060,7 +1061,7 @@ canvas.addEventListener('mousedown', e => {
 
 canvas.addEventListener('mousemove', e => {
   if (!(e.buttons & 1)) return; // fare: sadece tuş basılıyken sürükleme şerit değiştirir (2026-11-11 inceleme raporu)
-  if (state !== 'play' || briefing || introCard || archiveCard || mouseSwipeFired) return;
+  if (state !== 'play' || briefing || introCard || archiveCard || mineCard || mouseSwipeFired) return;
   const dx = e.clientX - mouseStartX;
   const dy = e.clientY - mouseStartY;
   if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
@@ -1183,6 +1184,7 @@ canvas.addEventListener('click', e => {
     return;
   }
   if (state === 'play' && archiveCard) { closeArchiveCard(); return; }
+  if (state === 'play' && mineCard) { closeMineCard(); return; }
   if (state === 'play' && briefing) {
     // Talimat kartı: START başlatır; kartın dışı ve sol üstteki MAP haritaya döner
     const BB = LEVEL_BRIEFS[currentLevel];
@@ -1234,7 +1236,7 @@ function startLevel(level) {
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
   galOps = []; galBombT = 60; maze = null; galDrills = []; galDrillT = 0; barrels = []; barrelT = 0; blasts = []; turrets = []; turretT = 0; caveFalls = []; caveT = 0; caveClaw = null; caveClawT = 0; titanShade = 0; titanStepT = 0; caveDust = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; wreckFx = []; armorShards = [];
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; mineCard = null; mineDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; wreckFx = []; armorShards = [];
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -2361,6 +2363,35 @@ function addSlalomFiller(x) {
   a.size = 15; a.y = -a.size - 28; a.speed = slalomSpd; a.sl = true; a.rotSpeed = 0.012;
 }
 // Bölüm sonu silüeti: kuşağın derinindeki gizli maden (kullanıcı görsel üretene kadar kodla çizilir)
+// 2026-12-04 (kullanıcı): L6 sonu artık ayrı tam ekran hikâye sayfası (gerçekçi görsel). Görsel yüklenmezse eski akış (çizim tepeden iner).
+const mineBase2Img = new Image(); mineBase2Img.src = 'ASSETS/story/mine-base-v2.jpg';
+const mineV2 = () => mineBase2Img.complete && mineBase2Img.naturalWidth > 0;
+const MINE_CARD_MSG = 'Hidden among the rocks: a mining outpost. Someone is digging deep into the belt.';
+let mineCard = null, mineDone = false;
+function drawMineCard() {
+  const t = mineCard.t, a = Math.min(1, t / 30), ta = Math.max(0, Math.min(1, (t - 40) / 30)), col = ZONE_COLORS[2];
+  ctx.save();
+  ctx.fillStyle = '#000008'; ctx.globalAlpha = Math.min(1, t / 20); ctx.fillRect(0, 0, W, H); // önce oyun kararır
+  ctx.globalAlpha = a; ctx.drawImage(mineBase2Img, 0, 0, W, H);
+  ctx.globalAlpha = ta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 16;
+  drawSpaced('A HIDDEN MINE', W / 2, H * 0.6, 22, 700, UI_FONT, 3, W - 50);
+  ctx.shadowBlur = 0;
+  ctx.font = STORY_FONT; ctx.fillStyle = '#fff';
+  const lineH = STORY_LINE_H, cy = H * 0.745, textH = wrapText(MINE_CARD_MSG, W - 80).length * lineH + 30, pad = 26;
+  const top = cy - textH / 2 - pad, bot = cy + textH / 2 + pad;
+  const grd = ctx.createLinearGradient(40, 0, W - 40, 0);
+  grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.5, col); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.strokeStyle = grd; ctx.lineWidth = 1; ctx.globalAlpha = ta * 0.6;
+  ctx.beginPath(); ctx.moveTo(40, top); ctx.lineTo(W - 40, top); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(40, bot); ctx.lineTo(W - 40, bot); ctx.stroke();
+  ctx.globalAlpha = ta; ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
+  drawWrapped(MINE_CARD_MSG, W / 2, cy, W - 80, lineH);
+  ctx.shadowBlur = 0;
+  if (t > 80) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(frameCount * 0.06); ctx.fillStyle = 'rgba(255,255,255,0.75)'; drawSpaced('TAP TO CONTINUE', W / 2, H - 60, 12, 600, MONO_FONT, 3); }
+  ctx.restore();
+}
+function closeMineCard() { if (!mineCard) return; if (mineCard.t < 80) { mineCard.t = 80; return; } mineCard = null; mineDone = true; Sound.sfx.click(); }
 const mineBaseImg = new Image(); mineBaseImg.src = 'ASSETS/story/mine-base-v1.png'; // 2026-11-22: kullanıcının maden üssü görseli (alt kenarı saydama söndürüldü)
 function drawMineSilhouette() {
   const k = Math.min(1, slalomOutro / 90), e = 1 - (1 - k) * (1 - k), y = -90 + e * 210;
@@ -10191,6 +10222,7 @@ function update() {
   }
   if (introCard) { introCard.t++; return; } // ilk karşılaşma açıklaması: oyun donuk
   if (archiveCard) { archiveCard.t++; return; } // L14 sonu: arşiv mesajı
+  if (mineCard) { mineCard.t++; return; } // L6 sonu: maden üssü sayfası
   checkFirstSeen();
   if (introCard) return;
   levelPlayT++;
@@ -10284,8 +10316,8 @@ function update() {
   if (slowMoT > 0) slowMoT--;
   if (currentLevel !== _zoneLastLevel && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0 && !asteroids.some(a => a.sl) && !stealthScans.length && !drifters.length && slalomSpd > 0 && slalomOutro < SLALOM_OUTRO) {
     const l6 = currentLevel !== 9 && currentLevel !== 7; // L6: önce merak, üs görününce ne olduğu (2026-11-22, kullanıcı seçti)
-    if (slalomOutro === 0) showToast(currentLevel === 9 ? 'SOMETHING WOKE UP' : currentLevel === 7 ? 'THE GATES CLOSE BEHIND YOU' : 'SOMETHING IS OUT THERE', currentLevel === 9 ? '#ff4d66' : '#ffb347', l6 ? 78 : SLALOM_OUTRO);
-    if (l6 && slalomOutro === 80) showToast('THEY ARE MINING THE BELT', '#ffb347', SLALOM_OUTRO - 80);
+    if (slalomOutro === 0) showToast(currentLevel === 9 ? 'SOMETHING WOKE UP' : currentLevel === 7 ? 'THE GATES CLOSE BEHIND YOU' : 'SOMETHING IS OUT THERE', currentLevel === 9 ? '#ff4d66' : '#ffb347', l6 && !mineV2() ? 78 : SLALOM_OUTRO);
+    if (l6 && !mineV2() && slalomOutro === 80) showToast('THEY ARE MINING THE BELT', '#ffb347', SLALOM_OUTRO - 80);
     slalomOutro++;
     if (currentLevel === 9) hurtFx = Math.max(hurtFx, 10); // yer sarsılır: Rock Titan uyanıyor
   } else if (currentLevel === 14 && !archiveDone && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0) {
@@ -10297,6 +10329,7 @@ function update() {
     if (l19Sig % 2 === 0 && duelSignal > 0) duelSignal--;
     if (duelSignal <= 0) l19Sig = -1;
   } else if (currentLevel !== _zoneLastLevel && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0 && !asteroids.some(a => a.sl) && !stealthScans.length && !drills.length && !drifters.length) {
+    if (currentLevel === 6 && mineV2() && !mineDone) { if (!mineCard) { mineCard = { t: 0 }; Sound.sfx.wave(); } return; } // önce maden sayfası, sonra LEVEL CLEAR
     levelStates[currentLevel - 1] = 'completed';
     levelStates[currentLevel] = 'unlocked';
     saveLevelStates();
@@ -11611,7 +11644,7 @@ function render() {
   if (currentLevel === 15 && !boss && state !== 'levelcomplete') drawCorridor();
   asteroids.forEach(drawAsteroid);
   drawIonClouds();
-  if (slalomOutro > 0 && currentLevel === 6) drawMineSilhouette(); // 2026-11-24: sadece L6 (L7'de zaten üssün içindesin)
+  if (slalomOutro > 0 && currentLevel === 6 && !mineV2()) drawMineSilhouette(); // 2026-11-24: sadece L6 (L7'de zaten üssün içindesin)
   drawCrystals();
   bullets.forEach(b => {
     if (currentLevel === 9 && !boss) ctx.globalAlpha = bulletAlpha(b);
@@ -11683,6 +11716,7 @@ function render() {
   if (state === 'play') drawFeedbackOverlays();
   if (state === 'play' && currentLevel === 14 && !briefing) drawArchiveBar();
   if (state === 'play' && archiveCard) drawArchiveCard();
+  if (state === 'play' && mineCard) drawMineCard();
   if (state === 'play' && introCard) drawIntroCard();
   if (state === 'play' && briefing) drawBriefing();
 }
