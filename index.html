@@ -229,6 +229,7 @@ const Sound = (() => {
     ping()      { tone({ type: 'sine', f: 1500, f2: 1100, dur: 0.22, vol: 0.025 }); },
     crystal()   { tone({ type: 'triangle', f: 1500, f2: 2100, dur: 0.07, vol: 0.05 }); },
     click()     { tone({ type: 'square', f: 660, f2: 990, dur: 0.05, vol: 0.05 }); },
+    lampOn()    { tone({ type: 'square', f: 120, f2: 70, dur: 0.07, vol: 0.05 }); noise({ dur: 0.12, vol: 0.06, freq: 900, end: 200 }); }, // 2→3 tersane lambası yanar
     clank()     { tone({ type: 'square', f: 190, f2: 90, dur: 0.08, vol: 0.06 }); noise({ dur: 0.06, vol: 0.07, freq: 1800, end: 500 }); }, // L10: galeri duvarına çarpma
     laserWarn() { tone({ type: 'square', f: 880, dur: 0.07, vol: 0.06 }); tone({ type: 'square', f: 880, dur: 0.07, vol: 0.06, delay: 0.14 }); },
     laserFire() { tone({ type: 'sawtooth', f: 220, f2: 70, dur: 0.5, vol: 0.16 }); noise({ dur: 0.45, vol: 0.18, freq: 4000 }); },
@@ -495,7 +496,9 @@ const ZONE_TRANSITION_MESSAGES = [
   "The vanguard is destroyed. Home is safe, for now. But their ships were built somewhere. Their trail leads into the asteroid belt, to the source.",
   [ // 2026-11-22 (kullanıcı: nebulaya neden gittiğimiz anlatılmıyordu): ikinci sayfa sebebi verir (STORY.md: komuta merkezi nebulada gizli)
     "The Rock Titan falls. Inside its wreckage, you find a faded emblem. It belongs to Astra's lost colony.",
-    "Its last orders came from deep inside the nebula. Whoever commands this war is hiding there.",
+    // 2026-12-04 (kullanıcı: madenin savaş gemisi üretim hattı olduğu bir öğrenme anıyla verilsin): tersane sayfası, ışıklar sıra sıra yanar (drawYard)
+    "Deeper inside, the lights come on. This was never just a mine. It was their shipyard.",
+    "Their orders came from deep inside the nebula. Whoever commands this war is hiding there.",
   ],
   [ // 2026-11-11 (kullanıcı onayı, STORY.md Revelation panelleri): Astra'da insanlar hayatta, ama silahlı grup bütün koloni değil
     "The command center is down. Its records tell the truth: Astra was never dead. Thousands survived, and their call for help was real.",
@@ -506,11 +509,11 @@ const ZONE_TRANSITION_MESSAGES = [
 ];
 let zoneTransIdx = 0, zoneTransPage = 0; // bir geçişte birden çok mesaj olabilir (dokununca sıradaki)
 const zoneMsg = () => { const m = ZONE_TRANSITION_MESSAGES[zoneTransIdx]; return Array.isArray(m) ? m[zoneTransPage] : m; };
-let zoneTransAlpha = 0;
+let zoneTransAlpha = 0, zoneTransT = 0; // zoneTransT: sayfanın kare sayacı (tersane ışıkları)
 let zoneTransPhase = 'fadein'; // 'fadein' | 'show'
 function exitZoneTransition() {
   const m = ZONE_TRANSITION_MESSAGES[zoneTransIdx];
-  if (Array.isArray(m) && zoneTransPage < m.length - 1) { zoneTransPage++; zoneTransAlpha = 0; zoneTransPhase = 'fadein'; return; } // sıradaki mesaj
+  if (Array.isArray(m) && zoneTransPage < m.length - 1) { zoneTransPage++; zoneTransAlpha = 0; zoneTransT = 0; zoneTransPhase = 'fadein'; return; } // sıradaki mesaj
   menuIdx = Math.min(MENU_CARDS.length - 1, zoneTransIdx + 1); // yeni açılan bölge kartı
   state = 'menu';
 }
@@ -1157,7 +1160,7 @@ canvas.addEventListener('click', e => {
       const zone = Math.ceil(currentLevel / 5);
       if (zone >= 1 && zone <= 3) {
         zoneTransIdx = zone - 1; zoneTransPage = 0;
-        zoneTransAlpha = 0;
+        zoneTransAlpha = 0; zoneTransT = 0;
         zoneTransPhase = 'fadein';
         state = 'zonetransition';
       } else {
@@ -3876,7 +3879,7 @@ const ENDING_IMGS = Object.fromEntries(Object.entries(ENDING_IMG_FILES).map(([k,
 // g9 kokpit yakın plan (A2 + B4, kullanıcı üretecek) · g10 ateş, o karşılık vermez (B2, kullanıcı üretecek) · station = prolog dinleme istasyonu (B6: çağrı onundu)
 const EF_COCKPIT = { z: 1.7, fx: 0.62, fy: 0.18 }, EF_STILL = { z: 1, fx: 0.5, fy: 0.3, still: true }; // still: girişteki gibi, yaklaşma yok // g1'de ağabeyin aydınlanan kokpiti
 const ENDING_A_IMG = [{ k: 'g1' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g1', f: { z: 1.35, fx: 0.47, fy: 0.27 } }, { k: 'g1', f: { z: 1.5, fx: 0.66, fy: 0.21 } }, { k: 'g3', f: { z: 1.6, fx: 0.47, fy: 0.31 } }, { k: 'g3' }, { k: 'g4' }, { k: 'g5' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // 2026-12-04: A4 ağabeyin gemisine yakın, sonda söz anı (girişle aynı) // panel sırasıyla (son: THE END)
-const ENDING_B_IMG = [{ k: 'g1' }, { k: 'g10', alt: 'g6' }, { k: 'g6' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g10', f: { z: 1.6, fx: 0.6, fy: 0.29 }, alt: 'g6' }, { k: 'station' }, { k: 'g4' }, { k: 'g7' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // B5 soğuk namlular yakın
+const ENDING_B_IMG = [{ k: 'g1' }, { k: 'g10', alt: 'g6' }, { k: 'g6' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g10', f: { z: 1.6, fx: 0.6, fy: 0.29 }, alt: 'g6' }, { k: 'g9', f: { z: 1.2, fx: 0.5, fy: 0.32 } }, { k: 'g4' }, { k: 'g7' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // B5 soğuk namlular yakın
 const imgOk = im => im && im.complete && im.naturalWidth > 0;
 function endingPanelImg(list, i) { // { img, f } ya da null
   const e = list[i]; if (!e) return null;
@@ -7635,6 +7638,57 @@ const ZONE_COLORS = ['', '#4af', '#ffaa55', '#d58cff', '#ff7a4a'];
 // 2026-11-24 (kullanıcı): sektör geçişlerine girişteki gibi tam ekran görsel (852×1846, alt kısım koyu); null: görsel yok (yıldızlı zemin)
 const ZONE_TRANS_IMG_FILES = ['trans-1-2-v2', 'trans-2-3-v2', 'trans-3-4-v3']; // 2026-11-30: 2→3 yeni tarz, amblem görselin içinde (eski trans-2-3-v1 kullanılmıyor) // 1→2, 2→3, 3→4
 const ZONE_TRANS_IMGS = ZONE_TRANS_IMG_FILES.map(f => { if (!f) return null; const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return im; });
+// 2026-12-04 TERSANE (2→3 ikinci sayfa): ışıksız görselin üstüne ışıklı görsel, lambalar önden arkaya sırayla yanar.
+// Her lamba, kaçış noktasına (YARD_VP) olan elips uzaklığı lambanınkinin YARD_RING katından büyük her yeri aydınlatır. Üçüncü sayfada ışıklı görsel yerinde kalır.
+const YARD_IMGS = ['trans-2-3-yard-off-v1', 'trans-2-3-yard-on-v1'].map(f => { const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return im; });
+const YARD_LAMPS = [[0.2387, 0.0366], [0.3992, 0.0717], [0.4889, 0.0902], [0.547, 0.1024], [0.5871, 0.1097], [0.6146, 0.1151], [0.6346, 0.119], [0.6515, 0.1224]]; // görselde (oran)
+const YARD_VP = [0.676, 0.1316], YARD_EY = 0.47, YARD_RING = 0.75; // EY: dikey uzaklık ağırlığı (elips)
+const YARD_T0 = 46, YARD_GAPS = [20, 16, 13, 11, 10, 9, 8, 8], YARD_GROW = 9, YARD_FULL = 34, YARD_TEXT_T = 210;
+const isYardPage = () => zoneTransIdx === 1 && zoneTransPage >= 1;
+let yardCv = null;
+function yardLampT(i) { let t = YARD_T0; for (let k = 0; k < i; k++) t += YARD_GAPS[k]; return t; }
+function drawYard(fadeA, lit) { // lit: true = tamamen aydınlık (sonraki sayfa)
+  const [off, on] = YARD_IMGS;
+  if (!(off.complete && off.naturalWidth && on.complete && on.naturalWidth)) return false;
+  const t = lit ? 1e9 : zoneTransT;
+  ctx.globalAlpha = fadeA; ctx.drawImage(off, 0, 0, W, H);
+  const vx = YARD_VP[0] * W, vy = YARD_VP[1] * H, dist = (x, y) => Math.hypot(x - vx, (y - vy) * YARD_EY);
+  let r = Infinity, flash = []; // r: aydınlanan bölgenin iç sınırı
+  YARD_LAMPS.forEach(([lx, ly], i) => {
+    const ti = yardLampT(i), dt = t - ti;
+    if (dt < 0) return;
+    if (dt === 0 && !lit) Sound.sfx.lampOn();
+    const ri = dist(lx * W, ly * H) * YARD_RING, k = Math.min(1, dt / YARD_GROW);
+    const prev = i ? dist(YARD_LAMPS[i - 1][0] * W, YARD_LAMPS[i - 1][1] * H) * YARD_RING : Math.hypot(W, H);
+    r = Math.min(r, prev + (ri - prev) * (1 - (1 - k) * (1 - k)));
+    if (dt < 14) flash.push([lx * W, ly * H, (dt < 3 || (dt > 5 && dt < 8)) ? 1 : 0.45, i]); // yanarken kısa titreme
+  });
+  const tEnd = yardLampT(YARD_LAMPS.length - 1) + YARD_GROW;
+  if (t > tEnd) r *= Math.max(0, 1 - (t - tEnd) / YARD_FULL); // en sonda koridorun dibi de aydınlanır
+  if (r < Infinity) {
+    if (!yardCv) yardCv = document.createElement('canvas');
+    if (yardCv.width !== W || yardCv.height !== H) { yardCv.width = W; yardCv.height = H; }
+    const c = yardCv.getContext('2d');
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.drawImage(on, 0, 0, W, H);
+    if (r > 0.5) { // içi silinir (yumuşak kenarlı elips)
+      c.globalCompositeOperation = 'destination-out';
+      c.save(); c.translate(vx, vy); c.scale(1, 1 / YARD_EY);
+      const soft = Math.max(14, r * 0.35), g = c.createRadialGradient(0, 0, 0, 0, 0, r + soft * 0.5);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(Math.max(0, (r - soft * 0.5) / (r + soft * 0.5)), 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(-W * 3, -H * 3, W * 6, H * 6); c.restore();
+      c.globalCompositeOperation = 'source-over';
+    }
+    ctx.drawImage(yardCv, 0, 0);
+  }
+  ctx.globalCompositeOperation = 'lighter'; // yanma anında lambada parlama
+  flash.forEach(([x, y, f, i]) => {
+    const rr = 26 - i * 2.4, g = ctx.createRadialGradient(x, y, 0, x, y, rr);
+    g.addColorStop(0, `rgba(255,235,200,${0.9 * f})`); g.addColorStop(0.35, `rgba(255,170,90,${0.35 * f})`); g.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  });
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  return true;
+}
 function drawZoneTransition() {
   ctx.fillStyle = '#000008';
   ctx.fillRect(0, 0, W, H);
@@ -7643,7 +7697,11 @@ function drawZoneTransition() {
   const hasImg = tImg && tImg.complete && tImg.naturalWidth > 0; // 2026-11-30: 2→3 görselinde amblem var, iki sayfada da görsel
   // 2026-11-24 (kullanıcı: görseli iki kez gördüm): aynı geçişin sonraki sayfasında görsel ve başlık yerinde kalır, sadece metin değişir
   const carry = zoneTransPage > 0;
-  if (hasImg) { ctx.globalAlpha = carry ? 1 : zoneTransAlpha; ctx.drawImage(tImg, 0, 0, W, H); ctx.globalAlpha = 1; }
+  if (isYardPage() && hasImg) { // tersane: Titan görselinden ışıksız tersaneye geçiş, sonra lambalar (üçüncü sayfada aydınlık kalır)
+    const fa = zoneTransPage === 1 ? Math.min(1, zoneTransT / 40) : 1;
+    if (fa < 1) ctx.drawImage(tImg, 0, 0, W, H);
+    if (!drawYard(fa, zoneTransPage > 1) && fa < 1) ctx.drawImage(tImg, 0, 0, W, H);
+  } else if (hasImg) { ctx.globalAlpha = carry ? 1 : zoneTransAlpha; ctx.drawImage(tImg, 0, 0, W, H); ctx.globalAlpha = 1; }
 
   const nextZone = zoneTransIdx + 2;
   const col = ZONE_COLORS[nextZone];
@@ -7655,7 +7713,8 @@ function drawZoneTransition() {
   // Başlık: sıradaki bölge
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   if (carry) ctx.globalAlpha = 1;
-  const ty = hasImg ? H * 0.52 : H * 0.24; // görsel varsa başlık ve metin altta (girişteki gibi)
+  const low = hasImg && zoneTransIdx === 1; // 2026-12-04: 2→3 tersane görselinde bizim gemi ~0.55H'de, yazılar biraz aşağıda
+  const ty = hasImg ? H * (low ? 0.6 : 0.52) : H * 0.24; // görsel varsa başlık ve metin altta (girişteki gibi)
   drawSpaced(`SECTOR 0${nextZone}`, W / 2, ty, 12, 600, MONO_FONT, 4);
   ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 18;
   drawSpaced(MENU_CARDS[nextZone - 1].name.toUpperCase(), W / 2, ty + 34, 26, 700, UI_FONT, 3, W - 50);
@@ -7666,7 +7725,7 @@ function drawZoneTransition() {
   ctx.font = STORY_FONT;
   ctx.fillStyle = '#fff';
   const lineH = STORY_LINE_H;
-  const cy = hasImg ? H * 0.745 : H * 0.53;
+  const cy = hasImg ? H * (low ? 0.79 : 0.745) : H * 0.53;
   const textH = wrapText(zoneMsg(), W - 80).length * lineH + 30;
   const pad = 26;
   const top = cy - textH / 2 - pad, bot = cy + textH / 2 + pad;
@@ -10046,7 +10105,8 @@ function update() {
 
   // Zone transition update
   if (state === 'zonetransition') {
-    if (zoneTransPhase === 'fadein') {
+    zoneTransT++;
+    if (zoneTransPhase === 'fadein' && !(isYardPage() && zoneTransPage === 1 && zoneTransT < YARD_TEXT_T)) { // tersanede yazı ışıklar yandıktan sonra gelir
       zoneTransAlpha = Math.min(1, zoneTransAlpha + 0.022);
       if (zoneTransAlpha >= 1) zoneTransPhase = 'show';
     }

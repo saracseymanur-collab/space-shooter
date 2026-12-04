@@ -3,12 +3,18 @@
 > Onaylanan hikâye belgesi (2026-11-05, kullanıcı + ChatGPT ile kararlaştırıldı). Oyundaki metinler bu belgeye göre adım adım güncellenecek.
 > Eski (ilk) hikâye metinleri en altta "ESKİ VERSİYON" bölümünde.
 
+## GÜNCEL (2026-12-04): 2→3 GEÇİŞİ, TERSANE
+Madenin savaş gemisi üretim hattı olduğu burada öğrenilir (ışıklar sıra sıra yanar, yüzlerce yarım düşman gemisi).
+1. The Rock Titan falls. Inside its wreckage, you find a faded emblem. It belongs to Astra's lost colony.
+2. Deeper inside, the lights come on. This was never just a mine. It was their shipyard.
+3. Their orders came from deep inside the nebula. Whoever commands this war is hiding there.
+
 ## GÜNCEL (2026-12-04): AĞABEYİN TANITIMI, SEÇENEK D (kullanıcı + ChatGPT; aşağıdaki eski giriş / ipucu / son metinlerinin yerine geçer)
 Sorun: ağabey finalden önce hiç tanıtılmıyordu, "...see you among the stars" oyuncuya bir şey ifade etmiyordu.
 Karar: ağabey ve söz girişte TAM verilir, sonra ağabey resmen ÖLÜ İLAN EDİLİR (anlatıcı "öldü" demez, "ölü ilan edildi" der: finalde yalan söylemiş olmaz). Oyuncu kapanmış bir trajedi olarak bilir, geri dönmesini beklemez. İpuçlarında söz parçalanır, finalde tam cümle ve aynı görsel geri gelir (visual callback).
 İki twist: 1) ağabey yaşıyor (L19'da tahmin edilebilir, doğrulanmaz) 2) savaştığın isyanın lideri o (final).
 Ağabey koloni filosunun eskort pilotuydu, Astra'yı korumak için kaldı; gemisi bizimkiyle aynı model.
-İsim yok ("You", "your brother"). Aradaki süre metinde söylenmez ("Years passed"); arka plan: söz anında küçük kardeş ~6 yaşında (G2 görseli), aradan ~15-16 yıl geçer: ağabeyin kokpit ışığında onu ilk bakışta tanıyamaması inandırıcı.
+İsim yok ("You", "your brother"). Aradaki süre metinde söylenmez ("Years passed"); arka plan: söz anında küçük kardeş ~6 yaşında (G2 görseli), aradan ~20 yıl geçer (kullanıcı kararı 2026-12-04; metinde yazılmaz): ağabeyin kokpit ışığında onu ilk bakışta tanıyamaması inandırıcı.
 
 GİRİŞ (10 panel; görsel):
 1. Humanity found a new world. Far beyond the stars, they called it Astra. (intro-1-v5)
