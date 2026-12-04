@@ -453,14 +453,16 @@ let resetConfirmT = 0, resetDoneT = 0; // RESET butonu: onay ve 'DONE' gösterge
 const INTRO_PANELS = [ // hikâye V1.0 (SOURCES/STORY/STORY.md): düşman kim belli değil
   "Humanity found a new world. Far beyond the stars, they called it Astra.",
   "Thousands went to build a new home. For a while, they succeeded.",
+  "Your brother was one of the pilots sent to protect Astra. Before he left, he made you a promise: \"See you among the stars.\"", // 2026-12-04 (kullanıcı + ChatGPT, seçenek D): ağabey ve söz girişte, sonra ölü ilan edilir
   "Then came the Dark Wave. Astra went silent. No one answered.",
   "A few search ships were sent. None made it through. Too far. Too costly. So they stopped looking.",
-  "Years passed. Astra was declared lost. Until one faint signal reached home: \"Is anyone out there?\"", // 2026-11-11: gerçek yardım çağrısı (Astra'daki barışçıl kolonistler)
+  "Years passed. Astra was declared lost. Thousands were declared dead. Your brother was among them.", // anlatıcı "öldü" demez, "ölü ilan edildi" der
+  "Then one faint signal reached home: \"Is anyone out there?\"", // 2026-11-11: gerçek yardım çağrısı (Astra'daki barışçıl kolonistler)
   "A rescue fleet was sent. You were among them. But someone else had heard the call too.", // isyancılar sinyali ele geçirdi
   "They turned it into a trap. Your fleet was destroyed. You alone survived.",
   "The enemy is heading for your home. No reinforcements. No way back. Only you can stop them.",
 ];
-const INTRO_IMG_FILES = ['intro-1-v5', 'intro-2-v2', 'intro-3-v2', 'intro-search-v4', 'intro-4-v2', 'intro-5-v3', 'intro-6-v2', 'intro-7-v4']; // 2026-11-22: panel 4 görseli + panel 6/8 derme çatma düşmanlarla yenilendi // null: görseli henüz yok (arama gemileri paneli, kullanıcı üretecek)
+const INTRO_IMG_FILES = ['intro-1-v5', 'intro-2-v2', 'ending-g2-v2', 'intro-3-v2', 'intro-search-v4', null, 'intro-4-v2', 'intro-5-v3', 'intro-6-v2', 'intro-7-v4']; // 2026-11-22: panel 4 görseli + panel 6/8 derme çatma düşmanlarla yenilendi // null: görseli henüz yok (arama gemileri paneli, kullanıcı üretecek)
 const INTRO_IMGS = INTRO_IMG_FILES.map(f => { if (!f) return null; const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return im; }); // panel görselleri (852×1846; orijinaller SOURCES/STORY/intro)
 let cinePanels = INTRO_PANELS; // intro ve final sinematiği aynı ekranı kullanır
 let introPanelIdx = 0;
@@ -3842,12 +3844,13 @@ const ENDING_A_PANELS = [
   "You answer. Static. Then a voice you haven't heard in years.",
   "\"Your cockpit lit up. I saw your face. I almost fired.\"",
   "\"...I told you I'd see you among the stars.\"",
-  "Your brother. Lost on Astra. Presumed dead. The leader of the rebellion. Alive all these years.",
+  "Your brother. Declared dead. The leader of the rebellion. Alive all these years.",
   "\"We waited for them. For years. No one came.\" \"I came.\"",
   "He lowers his weapons. One final order: \"Stand down.\"",
   "The rebellion ends. Together, you send a message home. Astra's survivors are finally found.",
   "\"Come home.\"",
   "You came to save one planet. Maybe you saved two.",
+  "\"See you among the stars.\"", // 2026-12-04: girişteki söz anı, aynı görsel ve kadraj
   "THE END",
 ];
 const ENDING_B_PANELS = [
@@ -3855,11 +3858,12 @@ const ENDING_B_PANELS = [
   "You fire first. He never fires back.",
   "His ship breaks apart and falls toward the black hole.",
   "What you never knew: when your cockpit lit up, he saw your face.",
-  "Your brother. Lost on Astra. Presumed dead. Alive all these years. He lowered his weapons the moment he recognized you.",
-  "The call was his. He only wanted to say: \"...see you among the stars.\"",
+  "Your brother. Declared dead. Alive all these years. He lowered his weapons the moment he recognized you.",
+  "The call was his. He only wanted to keep a promise.",
   "Without their leader, the rebels surrender. You send the truth back home. Astra's survivors are finally found.",
   "\"Come home.\" But one person never will.",
   "You came to save one planet. Maybe you saved two.",
+  "\"See you among the stars.\"",
   "THE END",
 ];
 const isEndingPanels = p => p === ENDING_A_PANELS || p === ENDING_B_PANELS;
@@ -3870,9 +3874,9 @@ const ENDING_IMGS = Object.fromEntries(Object.entries(ENDING_IMG_FILES).map(([k,
 // 2026-12-04 (kullanıcı: aynı görsel defalarca tekrar ediyor): her panel { k: görsel, f: kadraj } ; görsel henüz yoksa alt (yedek) görsel kendi kadrajıyla.
 // Kadraj { z: yakınlık, fx, fy: görselde odak noktası (0-1) }; her panelde görsel odak noktasına doğru çok yavaş yaklaşır.
 // g9 kokpit yakın plan (A2 + B4, kullanıcı üretecek) · g10 ateş, o karşılık vermez (B2, kullanıcı üretecek) · station = prolog dinleme istasyonu (B6: çağrı onundu)
-const EF_COCKPIT = { z: 1.7, fx: 0.62, fy: 0.18 }; // g1'de ağabeyin aydınlanan kokpiti
-const ENDING_A_IMG = [{ k: 'g1' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g1', f: { z: 1.35, fx: 0.47, fy: 0.27 } }, { k: 'g2' }, { k: 'g3', f: { z: 1.6, fx: 0.47, fy: 0.31 } }, { k: 'g3' }, { k: 'g4' }, { k: 'g5' }, { k: 'g8' }, null]; // panel sırasıyla (son: THE END)
-const ENDING_B_IMG = [{ k: 'g1' }, { k: 'g10', alt: 'g6' }, { k: 'g6' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g2' }, { k: 'station' }, { k: 'g4' }, { k: 'g7' }, { k: 'g8' }, null];
+const EF_COCKPIT = { z: 1.7, fx: 0.62, fy: 0.18 }, EF_STILL = { z: 1, fx: 0.5, fy: 0.3, still: true }; // still: girişteki gibi, yaklaşma yok // g1'de ağabeyin aydınlanan kokpiti
+const ENDING_A_IMG = [{ k: 'g1' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g1', f: { z: 1.35, fx: 0.47, fy: 0.27 } }, { k: 'g1', f: { z: 1.5, fx: 0.66, fy: 0.21 } }, { k: 'g3', f: { z: 1.6, fx: 0.47, fy: 0.31 } }, { k: 'g3' }, { k: 'g4' }, { k: 'g5' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // 2026-12-04: A4 ağabeyin gemisine yakın, sonda söz anı (girişle aynı) // panel sırasıyla (son: THE END)
+const ENDING_B_IMG = [{ k: 'g1' }, { k: 'g10', alt: 'g6' }, { k: 'g6' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g10', f: { z: 1.6, fx: 0.6, fy: 0.29 }, alt: 'g6' }, { k: 'station' }, { k: 'g4' }, { k: 'g7' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // B5 soğuk namlular yakın
 const imgOk = im => im && im.complete && im.naturalWidth > 0;
 function endingPanelImg(list, i) { // { img, f } ya da null
   const e = list[i]; if (!e) return null;
@@ -3973,7 +3977,7 @@ function drawDuelSignal() { // faz geçişi: bozuk kayıt parçası
   ctx.fillStyle = `rgba(0,0,0,${0.35 * k})`; ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = k;
   for (let i = 0; i < 26; i++) { ctx.fillStyle = `rgba(200,220,255,${0.05 + Math.random() * 0.12})`; ctx.fillRect(0, Math.random() * H, W, 1 + Math.random() * 3); } // parazit
-  const msg = '...see you among the...';
+  const msg = '...among the stars...'; // 2026-12-04: sözün sadece bir parçası
   let out = ''; for (const ch of msg) out += Math.random() < 0.18 ? String.fromCharCode(33 + Math.floor(Math.random() * 60)) : ch;
   ctx.fillStyle = '#d4eeff'; ctx.shadowColor = '#a8dcff'; ctx.shadowBlur = 10; ctx.font = 'italic 600 20px ' + TEXT_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(out, W / 2 + (Math.random() - 0.5) * 4, H * 0.42); ctx.shadowBlur = 0;
@@ -6762,9 +6766,8 @@ const ARCHIVE_FULL = 1800; // 2026-11-24: bozuk veri yüzünden akış dışınd
 const ARCHIVE_MSG = [
   '...if this ever reaches home,',
   'tell them we are still here.',
-  'I kept my promise.',
   "I'm still waiting.",
-  '...see you among the stars.',
+  "I haven't forgotten my promise.", // 2026-12-04: söz cümlesi burada yok (ipucu: bir söz var, kimin olduğu belli değil)
 ];
 let streamLane = 1, streamX = 0, streamNext = -1, streamT = 0, streamPre = 0, archive = 0, archiveCard = null, archiveDone = false, streamBits = [], inStream = false, streamChain = false;
 function updateStream(D, ending) {
@@ -7700,7 +7703,7 @@ function drawIntro() {
     ctx.globalAlpha = introAlpha;
     if (endP) { // son panelleri: kadraj + odak noktasına doğru çok yavaş yaklaşma
       const key = cinePanels.length + ':' + introPanelIdx; if (key !== endPanelKey) { endPanelKey = key; endPanelT0 = frameCount; }
-      const f = endP.f || { z: 1, fx: 0.5, fy: 0.3 }, k = Math.min(1, (frameCount - endPanelT0) / 600), z = f.z * (1 + 0.05 * k * (2 - k));
+      const f = endP.f || { z: 1, fx: 0.5, fy: 0.3 }, k = f.still ? 0 : Math.min(1, (frameCount - endPanelT0) / 600), z = f.z * (1 + 0.05 * k * (2 - k));
       ctx.drawImage(pImg, f.fx * W * (1 - z), f.fy * H * (1 - z), W * z, H * z);
     } else ctx.drawImage(pImg, 0, 0, W, H);
     ctx.globalAlpha = 1;

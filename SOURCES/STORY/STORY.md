@@ -3,6 +3,36 @@
 > Onaylanan hikâye belgesi (2026-11-05, kullanıcı + ChatGPT ile kararlaştırıldı). Oyundaki metinler bu belgeye göre adım adım güncellenecek.
 > Eski (ilk) hikâye metinleri en altta "ESKİ VERSİYON" bölümünde.
 
+## GÜNCEL (2026-12-04): AĞABEYİN TANITIMI, SEÇENEK D (kullanıcı + ChatGPT; aşağıdaki eski giriş / ipucu / son metinlerinin yerine geçer)
+Sorun: ağabey finalden önce hiç tanıtılmıyordu, "...see you among the stars" oyuncuya bir şey ifade etmiyordu.
+Karar: ağabey ve söz girişte TAM verilir, sonra ağabey resmen ÖLÜ İLAN EDİLİR (anlatıcı "öldü" demez, "ölü ilan edildi" der: finalde yalan söylemiş olmaz). Oyuncu kapanmış bir trajedi olarak bilir, geri dönmesini beklemez. İpuçlarında söz parçalanır, finalde tam cümle ve aynı görsel geri gelir (visual callback).
+İki twist: 1) ağabey yaşıyor (L19'da tahmin edilebilir, doğrulanmaz) 2) savaştığın isyanın lideri o (final).
+Ağabey koloni filosunun eskort pilotuydu, Astra'yı korumak için kaldı; gemisi bizimkiyle aynı model.
+İsim yok ("You", "your brother"). Aradaki süre metinde söylenmez ("Years passed"); arka plan: söz anında küçük kardeş ~6 yaşında (G2 görseli), aradan ~15-16 yıl geçer: ağabeyin kokpit ışığında onu ilk bakışta tanıyamaması inandırıcı.
+
+GİRİŞ (10 panel; görsel):
+1. Humanity found a new world. Far beyond the stars, they called it Astra. (intro-1-v5)
+2. Thousands went to build a new home. For a while, they succeeded. (intro-2-v2)
+3. YENİ: Your brother was one of the pilots sent to protect Astra. Before he left, he made you a promise: "See you among the stars." (söz anı ending-g2-v2: epilogla aynı görsel)
+4. Then came the Dark Wave. Astra went silent. No one answered. (intro-3-v2)
+5. A few search ships were sent. None made it through. Too far. Too costly. So they stopped looking. (intro-search-v4)
+6. YENİ: Years passed. Astra was declared lost. Thousands were declared dead. Your brother was among them. (görsel yok; ileride anma sahnesi üretilebilir)
+7. Then one faint signal reached home: "Is anyone out there?" (intro-4-v2 dinleme istasyonu)
+8. A rescue fleet was sent. You were among them. But someone else had heard the call too.
+9. They turned it into a trap. Your fleet was destroyed. You alone survived.
+10. The enemy is heading for your home. No reinforcements. No way back. Only you can stop them.
+
+İPUÇLARI:
+- L14 kişisel mesaj (gönderen ve tarih belli değil): "...if this ever reaches home, / tell them we are still here. / I'm still waiting. / I haven't forgotten my promise." (söz cümlesi YOK; bir söz var, kimin olduğu belli değil)
+- L19 bozuk sinyal: UNKNOWN TRANSMISSION "...among the stars..." (boss'un gemisinden geliyormuş gibi gösterilmez)
+
+SONLAR (değişenler):
+- Son A 4: "Your brother. Declared dead. The leader of the rebellion. Alive all these years."
+- Son B 5: "Your brother. Declared dead. Alive all these years. He lowered his weapons the moment he recognized you."
+- Son B 6: "The call was his. He only wanted to keep a promise."
+- İki sonun sonu: "You came to save one planet. Maybe you saved two." (g8) → "See you among the stars." (girişteki söz anı, birebir aynı görsel, kadraj, yaklaşma yok) → THE END. Son A'da tutulmuş söz, Son B'de veda.
+- Müzik notu (ses işine): girişte ve sonda aynı melodi; Son B'de yavaş, yalnız piyano.
+
 ## 1. PROJECT OVERVIEW
 
 iPhone için geliştirilen, dikey ekranlı, üç şeritli bir uzay shooter oyunu.
