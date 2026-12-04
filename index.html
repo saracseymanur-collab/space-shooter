@@ -3885,10 +3885,22 @@ const ENDING_B_PANELS = [
 const isEndingPanels = p => p === ENDING_A_PANELS || p === ENDING_B_PANELS;
 // Son görselleri (2026-12-02, kullanıcıyla 8 görsellik plan): ortak görseller iki sonda da kullanılır; henüz gelmeyenler yıldızlı arka planla gösterilir.
 // g1 karşılaşma · g2 söz anısı · g3 silahlar iner · g4 Astra bulundu · g5 birlikte dönüş · g6 düşüş · g7 yalnız · g8 iki gezegen
-const ENDING_IMG_FILES = { g1: 'ending-g1-v1', g3: 'ending-g3-v2', g4: 'ending-g4-v2', g5: 'ending-g5-v1', g6: 'ending-g6-v1', g7: 'ending-g7-v1', g8: 'ending-g8-v1' };
+const ENDING_IMG_FILES = { station: 'intro-4-v2', g1: 'ending-g1-v1', g3: 'ending-g3-v2', g4: 'ending-g4-v2', g5: 'ending-g5-v1', g6: 'ending-g6-v1', g7: 'ending-g7-v1', g8: 'ending-g8-v1', g9: 'ending-g9-v1', g10: 'ending-g10-v1' };
 const ENDING_IMGS = Object.fromEntries(Object.entries(ENDING_IMG_FILES).map(([k, f]) => { const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return [k, im]; }));
-const ENDING_A_IMG = ['g1', 'g1', 'g1', 'g2', 'g3', 'g3', 'g4', 'g5', 'g8', null]; // panel sırasıyla (son: THE END)
-const ENDING_B_IMG = ['g1', 'g6', 'g6', 'g1', 'g2', 'g2', 'g4', 'g7', 'g8', null];
+// 2026-12-04 (kullanıcı: aynı görsel defalarca tekrar ediyor): her panel { k: görsel, f: kadraj } ; görsel henüz yoksa alt (yedek) görsel kendi kadrajıyla.
+// Kadraj { z: yakınlık, fx, fy: görselde odak noktası (0-1) }; her panelde görsel odak noktasına doğru çok yavaş yaklaşır.
+// g9 kokpit yakın plan (A2 + B4, kullanıcı üretecek) · g10 ateş, o karşılık vermez (B2, kullanıcı üretecek) · station = prolog dinleme istasyonu (B6: çağrı onundu)
+const EF_COCKPIT = { z: 1.7, fx: 0.62, fy: 0.18 }; // g1'de ağabeyin aydınlanan kokpiti
+const ENDING_A_IMG = [{ k: 'g1' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g1', f: { z: 1.35, fx: 0.47, fy: 0.27 } }, { k: 'g2' }, { k: 'g3', f: { z: 1.6, fx: 0.47, fy: 0.31 } }, { k: 'g3' }, { k: 'g4' }, { k: 'g5' }, { k: 'g8' }, null]; // panel sırasıyla (son: THE END)
+const ENDING_B_IMG = [{ k: 'g1' }, { k: 'g10', alt: 'g6' }, { k: 'g6' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g2' }, { k: 'station' }, { k: 'g4' }, { k: 'g7' }, { k: 'g8' }, null];
+const imgOk = im => im && im.complete && im.naturalWidth > 0;
+function endingPanelImg(list, i) { // { img, f } ya da null
+  const e = list[i]; if (!e) return null;
+  const a = ENDING_IMGS[e.k]; if (imgOk(a)) return { img: a, f: e.f };
+  const b = e.alt && ENDING_IMGS[e.alt]; if (imgOk(b)) return { img: b, f: e.altF };
+  return null;
+}
+let endPanelKey = null, endPanelT0 = 0;
 let finalChoice = null; // { t, pick: null | 'answer' | 'ignore', ft }
 const FINAL_BTNS = { answer: { x: W / 2 - 148, y: H * 0.62, w: 140, h: 52 }, ignore: { x: W / 2 + 8, y: H * 0.62, w: 140, h: 52 } }; // ignore = WEAPONS ON
 function startFinalChoice() {
@@ -8251,11 +8263,17 @@ function drawZoneTransition() {
 function drawIntro() {
   ctx.fillStyle = '#000008';
   ctx.fillRect(0, 0, W, H);
-  const endKey = cinePanels === ENDING_A_PANELS ? ENDING_A_IMG[introPanelIdx] : cinePanels === ENDING_B_PANELS ? ENDING_B_IMG[introPanelIdx] : null;
-  const pImg = cinePanels === INTRO_PANELS ? INTRO_IMGS[introPanelIdx] : endKey ? ENDING_IMGS[endKey] : null;
+  const endP = cinePanels === ENDING_A_PANELS ? endingPanelImg(ENDING_A_IMG, introPanelIdx) : cinePanels === ENDING_B_PANELS ? endingPanelImg(ENDING_B_IMG, introPanelIdx) : null;
+  const pImg = cinePanels === INTRO_PANELS ? INTRO_IMGS[introPanelIdx] : endP ? endP.img : null;
   const hasImg = pImg && pImg.complete && pImg.naturalWidth > 0;
   if (hasImg) { // görsel panelle birlikte kararıp açılır; alt kısım metin için koyulaşır
-    ctx.globalAlpha = introAlpha; ctx.drawImage(pImg, 0, 0, W, H); ctx.globalAlpha = 1;
+    ctx.globalAlpha = introAlpha;
+    if (endP) { // son panelleri: kadraj + odak noktasına doğru çok yavaş yaklaşma
+      const key = cinePanels.length + ':' + introPanelIdx; if (key !== endPanelKey) { endPanelKey = key; endPanelT0 = frameCount; }
+      const f = endP.f || { z: 1, fx: 0.5, fy: 0.3 }, k = Math.min(1, (frameCount - endPanelT0) / 600), z = f.z * (1 + 0.05 * k * (2 - k));
+      ctx.drawImage(pImg, f.fx * W * (1 - z), f.fy * H * (1 - z), W * z, H * z);
+    } else ctx.drawImage(pImg, 0, 0, W, H);
+    ctx.globalAlpha = 1;
     const sh = ctx.createLinearGradient(0, H * 0.42, 0, H * 0.62);
     sh.addColorStop(0, 'rgba(0,0,8,0)'); sh.addColorStop(1, 'rgba(0,0,8,0.75)');
     ctx.fillStyle = sh; ctx.fillRect(0, H * 0.42, W, H * 0.58);
@@ -8267,7 +8285,7 @@ function drawIntro() {
 
   // Sabit çerçeve: etiket, iki çizgi ve noktalar her panelde aynı yerde durur (sadece metin değişir)
   const isEnding = isEndingPanels(cinePanels);
-  const col = isEnding ? '#ffd040' : '#3fd3ff';
+  const col = '#3fd3ff';
   const top = Math.round(H * (hasImg ? 0.6 : 0.33)), bot = Math.round(H * (hasImg ? 0.86 : 0.67)); // görsel varsa metin altta
   const grd = ctx.createLinearGradient(40, 0, W - 40, 0);
   grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.5, col); grd.addColorStop(1, 'rgba(255,255,255,0)');
@@ -8291,7 +8309,7 @@ function drawIntro() {
   const isTheEnd = text === 'THE END';
   if (isTheEnd) {
     ctx.font = `700 34px ${UI_FONT}`;
-    ctx.fillStyle = '#ffe040'; ctx.shadowColor = '#ff8'; ctx.shadowBlur = 24;
+    ctx.fillStyle = '#3fd3ff'; ctx.shadowColor = '#3fd3ff'; ctx.shadowBlur = 24;
   } else {
     ctx.font = STORY_FONT;
     ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
