@@ -75,6 +75,7 @@ const titanShedImg = new Image(); titanShedImg.src = 'ASSETS/bosses/titan-shed-v
 const miniTitanImg = new Image(); miniTitanImg.src = 'ASSETS/bosses/titan-mini-v1.png';
 const TITAN_IMG_W = 180, TITAN_CORE_FY = 0.375, MINI_TITAN_W = 66; // çekirdek görselde yukarıdan %37.5
 const brotherImg = new Image(); brotherImg.src = 'ASSETS/bosses/brother-v1.png'; // L20 ağabeyin gemisi (400×434, burun aşağı)
+const brotherArmorImgs = [1, 2, 3, 4, 5].map(n => { const i = new Image(); i.src = `ASSETS/bosses/brother-armor-${n}-v1.png`; return i; }); // 2026-12-04: zırh aşamaları (1 tam zırh → 5 zırhı dökülmüş, epilogdaki hal), burun aşağı, 600×581, hizalı
 const shipShieldImg = new Image(); shipShieldImg.src = 'ASSETS/shields/boss-shield-v2.png'; // küçük kalkanlı gemiler (Rammer vb.): eski yuvarlak kalkan; boss kalkanı artık Vanguard şeklinde
 const bossShieldImg = new Image();
 bossShieldImg.src = 'ASSETS/shields/boss-shield-v5.png'; // 2026-11-22: kullanıcının kenarı petekli kalkanı (Vanguard ile aynı kırpım; siyah orta saydama çevrildi; önceki: v4, v3, v2) // sektör 1 boss kalkanı (512×352, siyah zeminden ayıklandı; v1: SOURCES/SHIELD)
@@ -1231,7 +1232,7 @@ function startLevel(level) {
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
   galOps = []; galBombT = 60; maze = null; galDrills = []; galDrillT = 0; barrels = []; barrelT = 0; blasts = []; turrets = []; turretT = 0; caveFalls = []; caveT = 0; caveClaw = null; caveClawT = 0; titanShade = 0; titanStepT = 0; caveDust = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1;
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arena = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; chaseMines = []; chaseShots = []; chaseBShots = []; tideFalls = []; tideSeen = false; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; hzTop = 0; echoDark = 0; wreckFx = []; echoHist = []; echoEsc = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; echoLastLane = 1; armorShards = [];
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -4564,7 +4565,7 @@ function updateOrbitShots() {
 }
 function orbHitBoss(dmg) {
   const b = boss; if (!b || b.ending) return;
-  b.rally = false; b.hp -= dmg || ORBIT_PARRY; if (L20_TACTICS && L20_FACEOFF && !b.f4) b.hp = Math.max(b.hp, b.maxHp * F4_AT); // 4. faz her zaman tam canla başlar b.flash = 12; b.pause = Math.max(b.pause, 40); b.crack = 24; stormShake = Math.max(stormShake, 10); Sound.sfx.blast();
+  b.rally = false; b.hp -= dmg || ORBIT_PARRY; if (L20_TACTICS && L20_FACEOFF && !b.f4) b.hp = Math.max(b.hp, b.maxHp * F4_AT); /* 4. faz her zaman tam canla başlar */ b.flash = 12; b.pause = Math.max(b.pause, 40); b.crack = 24; stormShake = Math.max(stormShake, 10); Sound.sfx.blast();
   for (let i = 0; i < 4; i++) spawnExplosion(b.x + (Math.random() - 0.5) * 70, b.y + (Math.random() - 0.5) * 40, true);
   for (let i = 0; i < 8; i++) wreckBit(b.x + (Math.random() - 0.5) * 50, b.y);
   addFloat(b.x, b.y + 50, dmg === RALLY_DMG ? 'RALLY WON! ARMOR TORN!' : 'ARMOR TORN!', '#ffd0a0', true);
@@ -5007,6 +5008,67 @@ function drawBreakFx() { // bombalar, kalıntı yayları, mermiler
   arenaShots.forEach(q => { ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 1.4, q.y - q.vy * 1.4); ctx.stroke(); });
   ctx.restore();
 }
+// 2026-12-04: L20 zırh aşamaları (kullanıcının 5 görseli). Can %80 / %68 / %35'te bir aşama düşer, finalde 5. aşama (epilogdaki hal).
+// Aşama değişince iki görselin farkı (düşen zırh) parçalara bölünüp savrulur, yeni görsel kısa flaşla gelir. ?orbit=old eski çizimi kullanır.
+const BRO_ARMOR_AT = [0.8, 0.68, 0.35], BRO_CELL = 18, BRO_N = 300;
+function broArmorOn(b) { return b && b.orb && L20_TACTICS && brotherArmorImgs.every(i => i.complete && i.naturalWidth); }
+function broArmorStage(b) { if (b.ending) return 4; const f = b.hp / b.maxHp; let s = 0; BRO_ARMOR_AT.forEach(t => { if (f <= t) s++; }); return s; }
+const broArmorBits = [];
+function getBroArmorBits(i) { // aşama i'de olup i+1'de olmayan = düşen zırh
+  if (broArmorBits[i]) return broArmorBits[i];
+  const A = brotherArmorImgs[i], B = brotherArmorImgs[i + 1], N = BRO_N, NH = Math.round(N * A.naturalHeight / A.naturalWidth), C = BRO_CELL;
+  const a = document.createElement('canvas'), c2 = document.createElement('canvas'); a.width = c2.width = N; a.height = c2.height = NH;
+  const ga = a.getContext('2d'), gb = c2.getContext('2d'); ga.drawImage(A, 0, 0, N, NH); gb.drawImage(B, 0, 0, N, NH);
+  let da, db; try { da = ga.getImageData(0, 0, N, NH); db = gb.getImageData(0, 0, N, NH); } catch (e) { return broArmorBits[i] = []; }
+  const out = [];
+  for (let cy = 0; cy < NH; cy += C) for (let cx = 0; cx < N; cx += C) {
+    const c = document.createElement('canvas'); c.width = c.height = C; const g = c.getContext('2d'), id = g.createImageData(C, C); let n = 0;
+    for (let y = 0; y < C && cy + y < NH; y++) for (let x = 0; x < C; x++) {
+      const o = ((cy + y) * N + cx + x) * 4, q = (y * C + x) * 4;
+      if (da.data[o + 3] < 128) continue;
+      const r = da.data[o], gg = da.data[o + 1], bl = da.data[o + 2];
+      const diff = Math.abs(r - db.data[o]) + Math.abs(gg - db.data[o + 1]) + Math.abs(bl - db.data[o + 2]) + (db.data[o + 3] < 128 ? 200 : 0);
+      if (diff < 70 || r < gg + 25) continue; // sadece kızıl zırh
+      id.data[q] = r; id.data[q + 1] = gg; id.data[q + 2] = bl; id.data[q + 3] = 255; n++;
+    }
+    if (n < C * C * 0.2) continue;
+    g.putImageData(id, 0, 0); out.push({ c, ix: (cx + C / 2) / N - 0.5, iy: (cy + C / 2) / NH - 0.5 });
+  }
+  return broArmorBits[i] = out;
+}
+function broSz() { return ECHO_SZ * 1.35; }
+function burstBroArmor(b, i) {
+  const bits = getBroArmorBits(i), sz = broSz(), A = brotherArmorImgs[0], h = sz * A.naturalHeight / A.naturalWidth;
+  bits.forEach(p => {
+    const dx = p.ix * sz, dy = p.iy * h, d = Math.hypot(dx, dy) || 1, v = 2.5 + Math.random() * 4;
+    armorShards.push({ c: p.c, x: b.x + dx, y: b.y + dy, vx: dx / d * v + (Math.random() - 0.5) * 2, vy: dy / d * v - 1.5 - Math.random() * 2.5, rot: 0, vr: (Math.random() - 0.5) * 0.3, s: BRO_CELL / BRO_N * sz / 60 * 1.05, life: 1 });
+  });
+}
+function drawBroArmor(b, sz, baseA) {
+  const st = broArmorStage(b);
+  if (b.armSt == null) b.armSt = st;
+  if (st > b.armSt) { // zırh düştü
+    for (let i = b.armSt; i < st; i++) burstBroArmor(b, i);
+    b.armPrev = b.armSt; b.armK = 14; b.armSt = st; stormShake = Math.max(stormShake, 8); Sound.sfx.shipBoom(2);
+    for (let i = 0; i < 5; i++) wreckSparks(b.x + (Math.random() - 0.5) * 80, b.y + (Math.random() - 0.5) * 50, 3, true);
+  }
+  const img = brotherArmorImgs[st], h = sz * img.naturalHeight / img.naturalWidth, fl = b.flash > 0 && b.flash % 4 < 2 ? 0.6 : 1;
+  ctx.globalAlpha = baseA * fl; ctx.drawImage(img, -sz / 2, -h / 2, sz, h);
+  if (b.armK > 0) { // eski aşama kısa sürede söner + flaş
+    const k = b.armK / 14; b.armK--;
+    ctx.globalAlpha = baseA * k; ctx.drawImage(brotherArmorImgs[b.armPrev], -sz / 2, -h / 2, sz, h);
+    ctx.globalCompositeOperation = 'lighter'; const r = ctx.createRadialGradient(0, 0, 4, 0, 0, sz * 0.7); r.addColorStop(0, `rgba(255,220,180,${0.7 * k})`); r.addColorStop(1, 'rgba(255,120,80,0)'); ctx.fillStyle = r; ctx.fillRect(-sz, -sz, sz * 2, sz * 2); ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalAlpha = baseA;
+  if (cockpitLight > 0) { // final: ağabeyin kokpiti de aydınlanır
+    ctx.globalCompositeOperation = 'lighter';
+    const cy = h * 0.02, cg = ctx.createRadialGradient(0, cy, 2, 0, cy, sz * 0.2); cg.addColorStop(0, `rgba(255,240,210,${0.8 * cockpitLight})`); cg.addColorStop(0.45, `rgba(255,200,140,${0.3 * cockpitLight})`); cg.addColorStop(1, 'rgba(255,180,120,0)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, cy, sz * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+  }
+  const E = b.ending;
+  if (E && E.t > BREAK_NEAR0 && !b.fall) { ctx.globalCompositeOperation = 'lighter'; const p = 0.5 + 0.5 * Math.sin(frameCount * 0.25); [-1, 1].forEach(sx => { ctx.fillStyle = `rgba(255,70,90,${0.3 + 0.35 * p})`; ctx.beginPath(); ctx.arc(sx * sz * 0.16, h * 0.41, 3 + 2 * p, 0, Math.PI * 2); ctx.fill(); }); ctx.globalCompositeOperation = 'source-over'; } // silahları hâlâ sana dönük
+  if (b.nose > 0 && !E) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,120,130,${0.1 * b.nose})`; ctx.beginPath(); ctx.arc(0, h * 0.45, 6 + b.nose, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+}
 function drawBreakBoss(b) { // merkezde, burnu sana döner; parçalandıkça altından mavi-beyaz koloni gemisi görünür
   const ph = b.phase || 1, tl = b.tide || b.orb, sz = ECHO_SZ * (tl ? 1.35 : 0.9), E = b.ending, tFrac = b.tide && b.plates ? tideBroken(b) / TIDE_PLATES : b.orb ? Math.max(0, Math.min(1, 1 - b.hp / b.maxHp)) : 0, armorGone = E ? Math.min(1, E.t / BREAK_REVEAL) : 0;
   const face = b.slingAng != null && !E ? b.slingAng - Math.PI / 2 : !arena ? 0 : E ? Math.atan2(player.y - b.y, player.x - b.x) - Math.PI / 2 : Math.atan2(Math.cos(b.th) * ARENA_SY, -Math.sin(b.th)) - Math.PI / 2; // görsellerin burnu aşağıda: kovalamacada gittiği yöne, finalde sana bakar
@@ -5016,8 +5078,9 @@ function drawBreakBoss(b) { // merkezde, burnu sana döner; parçalandıkça alt
   if (b.fall) { ctx.scale(1 - 0.75 * b.fall, 1 - 0.75 * b.fall); ctx.globalAlpha = 1 - b.fall; } // WEAPONS ON: parçalanıp kara deliğe düşer
   const engine = 1; // final: silahları hâlâ çalışıyor
   const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, sz * 0.8); glow.addColorStop(0, `rgba(255,60,90,${0.25 * engine})`); glow.addColorStop(1, 'rgba(255,60,90,0)');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, sz * 0.8, 0, Math.PI * 2); ctx.fill();
+  if (!broArmorOn(b)) { ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, sz * 0.8, 0, Math.PI * 2); ctx.fill(); } // 2026-12-04: zırh görsellerinde hale yok (kullanıcı)
   const baseA = ctx.globalAlpha;
+  if (broArmorOn(b)) { drawBroArmor(b, sz, baseA); ctx.restore(); return; }
   if (spaceshipImg.complete && spaceshipImg.naturalWidth && (ph >= 2 || E || (tl && tFrac > 0))) { // zırhın altındaki eski koloni gemisi (seninkiyle aynı model)
     const s2 = sz * 0.82, h2 = s2 * spaceshipImg.naturalHeight / spaceshipImg.naturalWidth;
     ctx.save(); ctx.rotate(Math.PI); ctx.globalAlpha = baseA * (E ? 1 : tl ? 0.2 + 0.8 * tFrac : ph === 2 ? 0.55 : 0.95); ctx.drawImage(spaceshipImg, -s2 / 2, -h2 / 2, s2, h2); ctx.restore();
@@ -8642,7 +8705,7 @@ function getBossGlowSprite(zone, glow) {
 function drawBoss(b) {
   if (b.zone === 2) { drawTitan(b); return; }
   if (b.zone === 3) { drawCenter(b); return; }
-  if (b.zone === 4) { drawBreakBoss(b); return; } // L20 final
+  if (b.zone === 4) { drawBreakBoss(b); drawArmorShards(); return; } // L20 final
   const sc    = b.special ? 1.45 : 1.0;
   const phase = b.phase || 1;
   const pulse = 0.6 + 0.4 * Math.sin(frameCount * (phase === 3 ? 0.22 : 0.07));
@@ -12125,7 +12188,7 @@ function loop(timestamp) {
 // Resim yüklenemezse (anlık ağ hatası) birkaç kez yeniden dene — yoksa tarayıcı onu kalıcı bozuk sayıyor
 // ve gemi gibi görseller sayfa yenilenene kadar görünmüyordu.
 (function retryBrokenImages() {
-  const all = [spaceshipImg, ...enemyImgs, ...Object.values(enemyVarImgs).flat().slice(3), titanBombImg, riftTearImg, bossImg, coreImg, brotherImg, titanImg, titanShedImg, miniTitanImg, bossShieldImg, shipShieldImg, ...bgImgs, eShotImg, ...Object.values(powerupImgs), ...cardImgs,
+  const all = [spaceshipImg, ...enemyImgs, ...Object.values(enemyVarImgs).flat().slice(3), titanBombImg, riftTearImg, bossImg, coreImg, brotherImg, ...brotherArmorImgs, titanImg, titanShedImg, miniTitanImg, bossShieldImg, shipShieldImg, ...bgImgs, eShotImg, ...Object.values(powerupImgs), ...cardImgs,
     ...Object.values(rockImgs).flat()].filter(Boolean);
   const retry = im => {
     im._tries = (im._tries || 0) + 1;
