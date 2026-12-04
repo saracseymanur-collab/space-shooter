@@ -3990,10 +3990,10 @@ function drawDuelSignal() { // faz geçişi: bozuk kayıt parçası
 const UNMAKE_INTRO = 300, UNMAKE_BIRTH = 262, MASS_Y = H * 0.19; // giriş sahnesi: girdap merkezi MASS_Y'de
 let unmakeT = 0, unmakeBits = [], unmakeAmp = 0, unmakeGhost = 0, unmakeGlitch = 0, unmakeFlash = 0;
  // kütlenin alt kenarı
-function startUnmake() { unmakeT = 1; unmakeBits = []; eBullets = []; fireHold = false; Sound.sfx.rumble(); } // ateş hep açık
+function startUnmake() { unmakeT = 1; unmakeBits = []; unmakeRot = 0; unmakeDust = null; eBullets = []; fireHold = false; Sound.sfx.rumble(); } // ateş hep açık
 let unmakeSpin = 0, unmakeShipScale = 1, unmakeShip = null, unmakeDark = 0, unmakeFade = 0;
 function updateUnmakeIntro() { // 2026-11-29 (kullanıcı): gemi geri çekilmez; olduğu yerde dönmeye başlar, girdaba çekilip kara deliğin içinden geçer, karanlık, sonra yeni sahne
-  const t = ++unmakeT, cx = W / 2, cy = ARENA_CY;
+  const t = ++unmakeT, cx = W / 2, cy = UNMAKE_CY;
   if (!unmakeShip) unmakeShip = { x0: player.x, y0: player.y };
   const S = unmakeShip;
   unmakeAmp = 0; unmakeGhost = 0;
@@ -4003,13 +4003,13 @@ function updateUnmakeIntro() { // 2026-11-29 (kullanıcı): gemi geri çekilmez;
   player.x = cx + Math.cos(ang) * r0; player.y = cy + Math.sin(ang) * r0;
   unmakeShipScale = 1 - 0.9 * e;
   unmakeDark = t < 165 ? 0 : Math.min(1, (t - 165) / 35);
-  if (t > 90 && t < 200 && Math.random() < 0.05) unmakeGlitch = 3 + Math.floor(Math.random() * 5);
+  // 2026-12-04: HUD paraziti (vektör şeritler) kalktı
   if (t % 60 === 0 && t < 200) Sound.sfx.rumble();
-  if (t < 190) for (let i = 0; i < (t < 60 ? 1 : 3); i++) { // parçalar merkeze sarmal çizerek çekilir
+  if (t < 190) for (let i = 0; i < (t < 60 ? 1 : 2); i++) { // parçalar merkeze sarmal çizerek çekilir
     const a = Math.random() * Math.PI * 2, r = 260 + Math.random() * 260;
-    unmakeBits.push({ a, r, w: 0.01 + Math.random() * 0.02, sz: 1.5 + Math.random() * 4, c: Math.random() < 0.55 ? 0 : Math.random() < 0.6 ? 1 : 2, rot: Math.random() * 6 });
+    unmakeBits.push({ a, r, w: 0.006 + Math.random() * 0.012, sz: 1 + Math.random() * 3, c: Math.random() < 0.3 ? 0 : Math.random() < 0.5 ? 1 : 2, rot: Math.random() * 6, age: 0 });
   }
-  unmakeBits = unmakeBits.filter(p => { p.r *= 0.972; p.r -= 0.6; p.w *= 1.012; p.a += p.w; p.rot += 0.1; return p.r > 10; });
+  unmakeBits = unmakeBits.filter(p => { p.r *= 0.978; p.r -= 0.5; p.w *= 1.014; p.a += p.w; p.rot += 0.1; p.age++; return p.r > 10; });
   if (t === UNMAKE_BIRTH) { unmakeBits = []; unmakeShip = null; unmakeShipScale = 1; unmakeSpin = 0; unmakeDark = 0; unmakeFade = 60; player.targetLane = 1; player.x = LANE_CENTERS[1]; player.y = H - 160; Sound.sfx.bigBoom(); spawnBoss(currentLevel * 5); }
 }
  // faz sınırını geçmez: her faz görülür
@@ -4019,25 +4019,42 @@ function unmakeDuck() { // müzik: geçişte ve çekirdekte susar
   if (boss && boss.ending) return Math.max(0, 0.6 - boss.ending.t / 60); // final sahnesi: müzik söner
   return null;
 }
-function drawUnmakeIntro() { // girdap + çekilen parçalar (merkez: kovalamacanın merkezi)
-  const t = unmakeT, k = Math.min(1, t / 200), cx = W / 2, cy = ARENA_CY;
+const UNMAKE_CY = H * 0.5; // 2026-12-04: giriş sahnesinin merkezi = savaştaki girdabın merkezi (sahne kesintisiz bağlanır)
+let unmakeRot = 0, unmakeDust = null;
+function drawUnmakeIntro() { // 2026-12-04 (kullanıcı: daha gerçekçi, daha az vektör, daha sofistike): kara deliğe düşüş
+  // gerçek girdap dokusu (savaştaki) giderek hızlanarak döner ve kameraya doğru büyür (içine düşüyoruz); halka yumuşak ışık;
+  // olay ufku büyüyüp ekranı yutar; toz ve enkaz hareket bulanıklığıyla içe sarmal çekilir; film greni. Çizgi / dikdörtgen yok.
+  const t = unmakeT, cx = W / 2, cy = UNMAKE_CY, k = Math.min(1, t / 190), kk = k * k * (3 - 2 * k);
+  unmakeRot += 0.003 + 0.05 * kk * kk;
   ctx.save();
-  ctx.fillStyle = `rgba(3,0,8,${0.35 * k})`; ctx.fillRect(0, 0, W, H);
-  if (t < UNMAKE_BIRTH) {
-    const R = 20 + 60 * k;
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.4);
-    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.4, 'rgba(10,0,16,0.95)'); g.addColorStop(0.42, `rgba(255,90,150,${0.5 * k})`); g.addColorStop(1, 'rgba(120,40,160,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 2.4, 0, Math.PI * 2); ctx.fill();
-    ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 1.5;
-    for (let i = 0; i < 10; i++) { const a = i * 0.628 + t * 0.06; ctx.strokeStyle = `rgba(255,140,200,${0.18 * k})`; ctx.beginPath(); ctx.arc(cx, cy, R * (1.1 + i * 0.12), a, a + 1.2); ctx.stroke(); }
-    ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = `rgba(2,0,5,${0.9 * kk})`; ctx.fillRect(0, 0, W, H); // eski sahne kararır
+  const cv = getVortexCanvas(), zoom = 0.45 + 2.6 * kk * kk; // kameraya doğru büyüme (z ekseninde düşüş)
+  if (cv && t < UNMAKE_BIRTH) {
+    const S = cv.S; ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(unmakeRot); ctx.scale(zoom, zoom); ctx.globalAlpha = 0.75 * Math.min(1, t / 50); ctx.drawImage(cv, -S / 2, -S / 2, S, S); ctx.restore();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(unmakeRot * 1.7 + 2.1); ctx.scale(zoom * 0.55, zoom * 0.55); ctx.globalAlpha = 0.4 * Math.min(1, t / 50); ctx.drawImage(cv, -S / 2, -S / 2, S, S); ctx.restore();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-unmakeRot * 0.6); ctx.scale(zoom * 1.6, zoom * 1.6); ctx.globalAlpha = 0.2 * kk; ctx.drawImage(cv, -S / 2, -S / 2, S, S); ctx.restore(); // dış, yavaş katman: derinlik
   }
-  unmakeBits.forEach(p => {
-    const x = cx + Math.cos(p.a) * p.r, y = cy + Math.sin(p.a) * p.r * 1.2;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot);
-    ctx.fillStyle = p.c === 0 ? '#6b6f78' : p.c === 1 ? '#ff6a9a' : '#9fe8ff';
-    ctx.fillRect(-p.sz, -p.sz * 0.5, p.sz * 2, p.sz); ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+  const Rh = t < 150 ? 16 + 34 * kk : 50 + Math.pow((t - 150) / 50, 2.2) * Math.hypot(W, H); // olay ufku: sonda ekranı yutar
+  const ring = ctx.createRadialGradient(cx, cy, Rh * 0.9, cx, cy, Rh * 2.6); // foton halkası: yumuşak, sıcak, nabızlı
+  const pl = (0.55 + 0.25 * Math.sin(t * 0.11)) * (t < 150 ? 1 : Math.max(0, 1 - (t - 150) / 25)); // ufuk büyürken halka söner (pembe sis olmasın)
+  ring.addColorStop(0, 'rgba(255,225,190,0)'); ring.addColorStop(0.08, `rgba(255,215,170,${0.55 * pl * Math.min(1, t / 40)})`); ring.addColorStop(0.3, `rgba(255,140,90,${0.16 * pl})`); ring.addColorStop(1, 'rgba(120,60,160,0)');
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(cx, cy, Rh * 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  const hz = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rh * 1.15); hz.addColorStop(0, 'rgba(0,0,0,1)'); hz.addColorStop(0.82, 'rgba(0,0,0,1)'); hz.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = hz; ctx.beginPath(); ctx.arc(cx, cy, Rh * 1.15, 0, Math.PI * 2); ctx.fill();
+  ctx.lineCap = 'round';
+  unmakeBits.forEach(p => { // enkaz / toz: geldiği yöne uzanan hareket izi (bulanıklık), merkeze yaklaştıkça söner (kırmızıya kayma)
+    const yS = 0.82, f = Math.min(1, (p.r - Rh) / 120) * Math.min(1, p.age / 20);
+    if (f <= 0) return;
+    const tail = Math.min(0.9, p.w * 4); // iz yörünge boyunca kavisli (düz çizgi değil)
+    if (p.c === 0) { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = `rgba(60,62,72,${0.55 * f})`; ctx.lineWidth = p.sz * 0.55; } // koyu enkaz
+    else { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = p.c === 1 ? `rgba(255,170,120,${0.45 * f})` : `rgba(190,200,255,${0.32 * f})`; ctx.lineWidth = p.sz * 0.35; } // ışıklı toz
+    ctx.beginPath(); ctx.ellipse(cx, cy, p.r, p.r * yS, 0, p.a - tail, p.a); ctx.stroke();
   });
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 0.05 * kk; ctx.fillStyle = getGrainPattern(); ctx.scale(1 / DPR, 1 / DPR); ctx.translate((frameCount * 37) % 128, (frameCount * 53) % 128); ctx.fillRect(-128, -128, W * DPR + 256, H * DPR + 256);
   ctx.restore();
 }
 function drawUnmakeOverlay() { // HUD parazit + doğum / kırılma flaşı
@@ -4051,9 +4068,14 @@ function drawUnmakeOverlay() { // HUD parazit + doğum / kırılma flaşı
   const dark = !boss && unmakeT > 0 ? unmakeDark : unmakeFade > 0 ? unmakeFade / 60 : 0;
   if (dark > 0) { // kara deliğin içi: karanlık, merkezden dışa akan ışık çizgileri
     ctx.save(); ctx.fillStyle = `rgba(0,0,0,${dark})`; ctx.fillRect(0, 0, W, H);
-    if (!boss) { ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 1.2;
-      for (let i = 0; i < 14; i++) { const a = i * 2.39 + unmakeT * 0.01, d = ((unmakeT * 6 + i * 57) % 420), r1 = 20 + d, r2 = r1 + 30 + d * 0.3;
-        ctx.strokeStyle = `rgba(${i % 2 ? '200,170,255' : '255,190,140'},${0.35 * dark * (1 - d / 420)})`; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r1, ARENA_CY + Math.sin(a) * r1); ctx.lineTo(W / 2 + Math.cos(a) * r2, ARENA_CY + Math.sin(a) * r2); ctx.stroke(); } }
+    if (!boss) { ctx.globalCompositeOperation = 'lighter'; // kara deliğin içi: kameraya doğru akan yumuşak ışık zerreleri (z ekseninde ilerleme)
+      if (!unmakeDust) { unmakeDust = []; for (let i = 0; i < 90; i++) unmakeDust.push({ a: Math.random() * Math.PI * 2, z: Math.random(), warm: Math.random() < 0.3 }); }
+      unmakeDust.forEach(p => {
+        p.z += 0.012 + p.z * 0.03; p.a += 0.004; if (p.z > 1) { p.z = 0.02; p.a = Math.random() * Math.PI * 2; }
+        const r = 8 + p.z * p.z * W * 0.9, x = W / 2 + Math.cos(p.a) * r, y = UNMAKE_CY + Math.sin(p.a) * r, sz = 0.4 + p.z * 2.4, f = dark * Math.min(1, p.z * 3) * (1 - p.z) * 0.9;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, sz * 4); g.addColorStop(0, p.warm ? `rgba(255,200,160,${f})` : `rgba(200,205,255,${f})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, sz * 4, 0, Math.PI * 2); ctx.fill();
+      }); }
     ctx.restore();
   }
 
@@ -9198,7 +9220,7 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // v3b (2026-12-02, kullanıcı seçti): başka araçla üretilen kapı, v2 yerleşimine kırpıldı (üstte koyu pay), hafif renk işlemi (yarı güç). v2: önceki.
 // L5 (2026-12-02, kullanıcı: boss görünmesin, ışıkları görünsün, gövde çok hafif): karşıdan Vanguard görselinden ayıklanan pembe ışıklar + çok soluk gövde.
 // L15 (2026-12-02): sadece çekirdek (gövde sürpriz): küre + halkadaki 8 ışık ayrı katman, arklar kodla.
-const BOSS_ART = { 3: { kind: 'core', body: 'l15-body-v1.jpg', sphere: 'l15-sphere-v2.jpg', slots: 'l15-slots-v1.jpg', cx: 0.503, cy: 0.37, sr: 0.1326, src: [1720, 2287] }, 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
+const BOSS_ART = { 4: { kind: 'lights', body: 'l20-body-v1.jpg', glow: 'l20-lights-v1.jpg', mask: 'l20-mask-v1.png', cy: 0.36, src: [2240, 2979], vortex: true, bodyA: 0.55 }, 3: { kind: 'core', body: 'l15-body-v1.jpg', sphere: 'l15-sphere-v2.jpg', slots: 'l15-slots-v1.jpg', cx: 0.503, cy: 0.37, sr: 0.1326, src: [1720, 2287] }, 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
 const bossArtImg = {};
 Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; Object.keys(A).filter(k => typeof A[k] === 'string' && /\.(jpg|png)$/.test(A[k])).forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
@@ -9206,9 +9228,17 @@ function drawBossLights(z, t, fadeIn) { // L5: karanlıkta sadece ışıklar, g�
   const A = BOSS_ART[z], I = bossArtImg[z], sc = W / A.src[0], h = A.src[1] * sc, cy = h * A.cy, cx = W / 2;
   ctx.save(); ctx.translate(0, bossArtShift(cy)); // 2026-12-02: sabit kaydırma (H×0.12) yerine yazıların üstündeki boşluğa ortalanır
   const push = 1 + 0.06 * Math.min(1, t / 300), bob = Math.sin(t * 0.025) * 2;
+  if (A.vortex) { // 2026-12-04 L20: arkada savaştaki dönen girdap (kara deliğin merkezi), gemi siluetiyle örtülür
+    const cv = getVortexCanvas();
+    if (cv) { const S = cv.S; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(cx, cy);
+      ctx.save(); ctx.rotate(t * 0.0016); ctx.scale(0.62, 0.62); ctx.globalAlpha = fadeIn * 0.5; ctx.drawImage(cv, -S / 2, -S / 2, S, S); ctx.restore();
+      ctx.rotate(t * 0.003 + 2.1); ctx.scale(0.34, 0.34); ctx.globalAlpha = fadeIn * 0.25; ctx.drawImage(cv, -S / 2, -S / 2, S, S); ctx.restore(); }
+  }
   ctx.save(); ctx.globalAlpha = fadeIn;
   ctx.translate(cx, cy + bob); ctx.scale(push, push); ctx.translate(-cx, -cy);
-  ctx.globalAlpha = fadeIn * 0.17 * Math.min(1, Math.max(0, (t - 60) / 120)); // gövde: çok hafif, ışıklardan sonra belli belirsiz
+  if (A.mask && I.mask.complete && I.mask.naturalWidth) ctx.drawImage(I.mask, 0, 0, W, h); // gemi girdabın önünde: arkası kararır
+  if (A.vortex) ctx.globalCompositeOperation = 'lighter'; // zemin siyah: gövde sadece aydınlatır
+  ctx.globalAlpha = fadeIn * (A.bodyA || 0.17) * Math.min(1, Math.max(0, (t - 60) / 120)); // gövde: çok hafif, ışıklardan sonra belli belirsiz
   ctx.drawImage(I.body, 0, 0, W, h);
   ctx.globalCompositeOperation = 'lighter';
   const r = W * 0.75 * Math.min(1, Math.max(0, (t - 22) / 70)); // ışıklar ortadan (gözler) dışa doğru yanar
@@ -11489,6 +11519,7 @@ function render() {
   if (riftAng) ctx.globalAlpha = 1 - riftSpin(); // dönerken şerit çizgileri söner
   drawLanes();
   ctx.globalAlpha = 1;
+  if (currentLevel === 20 && boss && boss.orb) drawVortexBg(); // L20 son orbit: realistik girdap (2026-12-04: en altta; önce mermilerin üstüne çiziliyor, mermiler görünmüyordu)
   drawShards();
   drawExplosions();
   drawWreck('under');
@@ -11516,7 +11547,6 @@ function render() {
   if (currentLevel === 15 && gates.length) drawGates();
   if (currentLevel === 15 && gridBeams.length) drawGridBeams();
   if (currentLevel === 14 && state === 'play' && L14_TRY === 'stream') drawStream();
-  if (currentLevel === 20 && boss && boss.orb) drawVortexBg(); // L20 son orbit: realistik girdap
   if (currentLevel === 10 && state !== 'levelcomplete' && L10_EXTRA === 'heat') drawMineHeat();
   if (currentLevel === 17 && state === 'play' && L17_MODE !== 'hop') drawCurrent();
   enemies.forEach(drawEnemy);
