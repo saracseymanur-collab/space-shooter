@@ -9282,7 +9282,7 @@ function drawBriefVisual(kind, cx, cy, zc) {
 // v3b (2026-12-02, kullanıcı seçti): başka araçla üretilen kapı, v2 yerleşimine kırpıldı (üstte koyu pay), hafif renk işlemi (yarı güç). v2: önceki.
 // L5 (2026-12-02, kullanıcı: boss görünmesin, ışıkları görünsün, gövde çok hafif): karşıdan Vanguard görselinden ayıklanan pembe ışıklar + çok soluk gövde.
 // L15 (2026-12-02): sadece çekirdek (gövde sürpriz): küre + halkadaki 8 ışık ayrı katman, arklar kodla.
-const BOSS_ART = { 4: { kind: 'lights', body: 'l20-body-v1.jpg', glow: 'l20-lights-v1.jpg', mask: 'l20-mask-v1.png', cy: 0.36, src: [2240, 2979], vortex: true, bodyA: 0.55 }, 3: { kind: 'core', body: 'l15-body-v1.jpg', sphere: 'l15-sphere-v2.jpg', slots: 'l15-slots-v1.jpg', cx: 0.503, cy: 0.37, sr: 0.1326, src: [1720, 2287] }, 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
+const BOSS_ART = { 4: { kind: 'lights', body: 'l20-body-v1.jpg', glow: 'l20-lights-v1.jpg', mask: 'l20-mask-v1.png', cy: 0.36, src: [2240, 2979], vortex: true, bodyA: 0.55 }, 3: { kind: 'core', body: 'l15-body-v1.jpg', sphere: 'l15-sphere-v2.jpg', slots: 'l15-slots-v1.jpg', cx: 0.503, cy: 0.37, sr: 0.1326, src: [1720, 2287] }, 1: { kind: 'lights', body: 'l5-body-v2.jpg', glow: 'l5-lights-v2.jpg', cy: 0.37, src: [1986, 2641] }, 2: { bg: 'l10-scene-v3b.jpg', l: 'l10-door-l-v3b.jpg', r: 'l10-door-r-v3b.jpg', light: 'l10-light-v1.jpg', core: 'l10-core-v1.jpg', coreGlow: 'l10-coreglow-v1.jpg', open: [218, 507, 1232, 1458], seam: 722, src: [1450, 2440] } };
 const bossArtImg = {};
 Object.entries(BOSS_ART).forEach(([z, A]) => { bossArtImg[z] = {}; Object.keys(A).filter(k => typeof A[k] === 'string' && /\.(jpg|png)$/.test(A[k])).forEach(k => { const im = new Image(); im.src = 'ASSETS/bosscards/' + A[k]; bossArtImg[z][k] = im; }); });
 const bossArtReady = z => !!bossArtImg[z] && Object.values(bossArtImg[z]).every(im => im.complete && im.naturalWidth);
@@ -9393,23 +9393,37 @@ function drawBossArt(z, t, fadeIn) { // tam genişlik sahne: arka plan + aralana
   ctx.drawImage(I.bg, 0, 0, W, h);
   { const tg = ctx.createLinearGradient(0, 0, 0, 90); tg.addColorStop(0, '#000'); tg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = tg; ctx.fillRect(-20, -40, W + 40, 130); } // aşağı kayınca üst kenar sert görünmesin
   // açıklığın içi (çerçevenin içinde kırpılır: kanatlar çerçevenin arkasına kayıyor gibi)
-  const gap = (3 + 13 * (0.5 + 0.5 * Math.sin(t * 0.035))) * Math.min(1, Math.max(0, (t - 40) / 60));
+  const sx = A.seam != null ? A.seam * sc : cxo, lw2 = sx - ox, rw2 = ox + ow - sx; // kapı kanatları açıklığın içinde kayar
+  let gap;
+  if (I.core) { // 2026-12-04 (kullanıcı: hangar kapısı açılsın, arkada Titan'ın çekirdeğini görelim): kapı takılarak, kademe kademe geniş aralanır
+    const k = Math.min(1, Math.max(0, (t - 40) / 190)), steps = 6, kk = (Math.floor(k * steps) + Math.min(1, (k * steps % 1) * 2.2)) / steps; // her kademede ilerler, sonra bir an takılır
+    gap = ow * 0.62 * (1 - Math.pow(1 - kk, 1.6)) + (k >= 1 ? 3 * Math.sin(t * 0.03) : 0);
+    if (t > 40 && t < 232 && (k * steps % 1) < 0.06) ctx.translate((Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 1.5); // kademede sarsıntı
+  } else gap = (3 + 13 * (0.5 + 0.5 * Math.sin(t * 0.035))) * Math.min(1, Math.max(0, (t - 40) / 60));
   ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, ow, oh); ctx.clip();
   ctx.fillStyle = '#000'; ctx.fillRect(ox, oy, ow, oh);
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fadeIn * (0.75 + 0.25 * Math.sin(t * 0.21));
-  const lw = oh * 0.55; ctx.drawImage(I.light, cxo - lw / 2, oy - oh * 0.05, lw, lw * I.light.naturalHeight / I.light.naturalWidth * 0.55);
+  if (I.core) { // kapının ardında, karanlıkta Titan'ın göğüs çekirdeği (gövde görünmez): nabız atar, ara ara titrer
+    const cs = oh * 0.62, ccx = sx, ccy = oy + oh * 0.46, pulse = 0.72 + 0.2 * Math.sin(t * 0.06) + 0.08 * Math.sin(t * 0.23) + (t % 97 < 4 ? 0.25 : 0);
+    ctx.globalAlpha = fadeIn * 0.6; ctx.drawImage(I.core, ccx - cs / 2, ccy - cs / 2, cs, cs);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fadeIn * pulse * 0.5; ctx.drawImage(I.coreGlow, ccx - cs / 2, ccy - cs / 2, cs, cs);
+    const hg = ctx.createRadialGradient(ccx, ccy, 0, ccx, ccy, cs * 0.45); hg.addColorStop(0, `rgba(255,140,50,${0.16 * pulse})`); hg.addColorStop(1, 'rgba(255,100,30,0)');
+    ctx.fillStyle = hg; ctx.fillRect(ccx - cs, ccy - cs, cs * 2, cs * 2);
+    ctx.globalCompositeOperation = 'source-over'; const hz = ctx.createLinearGradient(0, oy, 0, oy + oh); hz.addColorStop(0, 'rgba(0,0,0,0.55)'); hz.addColorStop(0.45, 'rgba(20,12,8,0.15)'); hz.addColorStop(1, 'rgba(0,0,0,0.6)'); ctx.globalAlpha = fadeIn; ctx.fillStyle = hz; ctx.fillRect(ox, oy, ow, oh); // derinlik: çekirdek uzakta, aradaki karanlık / toz
+  } else {
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fadeIn * (0.75 + 0.25 * Math.sin(t * 0.21));
+    const lw = oh * 0.55; ctx.drawImage(I.light, cxo - lw / 2, oy - oh * 0.05, lw, lw * I.light.naturalHeight / I.light.naturalWidth * 0.55);
+  }
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fadeIn;
-  const sx = A.seam != null ? A.seam * sc : cxo, lw2 = sx - ox, rw2 = ox + ow - sx; // kapı kanatları açıklığın içinde kayar
   ctx.drawImage(I.l, ox - gap / 2, oy, lw2, oh);
   ctx.drawImage(I.r, sx + gap / 2, oy, rw2, oh);
   ctx.restore();
   // aralıktan dışarı taşan ışık + kıvılcım + toz
   ctx.globalCompositeOperation = 'lighter';
-  const gk = Math.min(1, gap / 8);
-  const sg = ctx.createLinearGradient(cxo - 40, 0, cxo + 40, 0); sg.addColorStop(0, 'rgba(255,130,40,0)'); sg.addColorStop(0.5, 'rgba(255,170,80,' + (0.35 * gk) + ')'); sg.addColorStop(1, 'rgba(255,130,40,0)');
-  ctx.fillStyle = sg; ctx.fillRect(cxo - 40, oy, 80, oh + 30);
-  const fl = ctx.createRadialGradient(cxo, oy + oh, 2, cxo, oy + oh, 90); fl.addColorStop(0, 'rgba(255,150,60,' + (0.3 * gk) + ')'); fl.addColorStop(1, 'rgba(255,120,40,0)'); // zemine düşen ışık
-  ctx.fillStyle = fl; ctx.fillRect(cxo - 90, oy + oh - 30, 180, 120);
+  const gk = Math.min(1, gap / 8), sw = I.core ? 40 + gap * 0.6 : 40, lx = I.core ? sx : cxo, fr = I.core ? 90 + gap * 0.7 : 90;
+  const sg = ctx.createLinearGradient(lx - sw, 0, lx + sw, 0); sg.addColorStop(0, 'rgba(255,130,40,0)'); sg.addColorStop(0.5, 'rgba(255,170,80,' + ((I.core ? 0.12 : 0.35) * gk) + ')'); sg.addColorStop(1, 'rgba(255,130,40,0)');
+  ctx.fillStyle = sg; ctx.fillRect(lx - sw, oy, sw * 2, oh + 30);
+  const fl = ctx.createRadialGradient(lx, oy + oh, 2, lx, oy + oh, fr); fl.addColorStop(0, 'rgba(255,150,60,' + (0.3 * gk) + ')'); fl.addColorStop(1, 'rgba(255,120,40,0)'); // zemine düşen ışık
+  ctx.fillStyle = fl; ctx.fillRect(lx - fr, oy + oh - 30, fr * 2, fr + 30);
   for (let i = 0; i < 14; i++) { const q = (t * 1.3 + i * 37) % 120, x = cxo + Math.sin(i * 2.3 + t * 0.03) * (6 + q * 0.5), y = oy + oh * 0.2 + q * 2.2; ctx.fillStyle = 'rgba(255,200,120,' + ((1 - q / 120) * Math.min(1, gap / 6)) + ')'; ctx.fillRect(x, y, 1.6, 1.6); }
   ctx.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 24; i++) { const x = (i * 97 + t * 0.15 * (1 + i % 3)) % W, y = (i * 53 + t * 0.25 * (1 + i % 2)) % (h * 0.8); ctx.fillStyle = 'rgba(160,170,190,' + (0.12 + 0.1 * Math.sin(t * 0.05 + i)) + ')'; ctx.fillRect(x, y, 1.2, 1.2); } // havada toz
