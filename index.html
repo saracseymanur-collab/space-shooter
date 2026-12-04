@@ -3865,7 +3865,7 @@ const ENDING_B_PANELS = [
 const isEndingPanels = p => p === ENDING_A_PANELS || p === ENDING_B_PANELS;
 // Son görselleri (2026-12-02, kullanıcıyla 8 görsellik plan): ortak görseller iki sonda da kullanılır; henüz gelmeyenler yıldızlı arka planla gösterilir.
 // g1 karşılaşma · g2 söz anısı · g3 silahlar iner · g4 Astra bulundu · g5 birlikte dönüş · g6 düşüş · g7 yalnız · g8 iki gezegen
-const ENDING_IMG_FILES = { station: 'intro-4-v2', g1: 'ending-g1-v1', g3: 'ending-g3-v2', g4: 'ending-g4-v2', g5: 'ending-g5-v1', g6: 'ending-g6-v1', g7: 'ending-g7-v1', g8: 'ending-g8-v1', g9: 'ending-g9-v1', g10: 'ending-g10-v1' };
+const ENDING_IMG_FILES = { station: 'intro-4-v2', g1: 'ending-g1-v1', g2: 'ending-g2-v2', g3: 'ending-g3-v2', g4: 'ending-g4-v2', g5: 'ending-g5-v1', g6: 'ending-g6-v1', g7: 'ending-g7-v1', g8: 'ending-g8-v1', g9: 'ending-g9-v1', g10: 'ending-g10-v1' };
 const ENDING_IMGS = Object.fromEntries(Object.entries(ENDING_IMG_FILES).map(([k, f]) => { const im = new Image(); im.src = `ASSETS/story/${f}.jpg`; return [k, im]; }));
 // 2026-12-04 (kullanıcı: aynı görsel defalarca tekrar ediyor): her panel { k: görsel, f: kadraj } ; görsel henüz yoksa alt (yedek) görsel kendi kadrajıyla.
 // Kadraj { z: yakınlık, fx, fy: görselde odak noktası (0-1) }; her panelde görsel odak noktasına doğru çok yavaş yaklaşır.
