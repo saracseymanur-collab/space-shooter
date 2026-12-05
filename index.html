@@ -4027,6 +4027,7 @@ const ENDING_A_PANELS = [
   "\"...I told you I'd see you among the stars.\"",
   "Your brother. Declared dead. The leader of the rebellion. Alive all these years.",
   "\"We waited for them. For years. No one came.\" \"I came.\"",
+  "\"I told myself it was for them. The pods. The mines. It stopped being for them a long time ago.\"", // 2026-12-05: teslim olması sadece kardeşe değil, vicdana ve Astra halkına verdiği zarara da dayansın (L9 kapsülleri)
   "He lowers his weapons. One final order: \"Stand down.\"",
   "The rebellion ends. Together, you send a message home. Astra's survivors are finally found.",
   "\"Come home.\"",
@@ -4056,7 +4057,7 @@ const ENDING_IMGS = Object.fromEntries(Object.entries(ENDING_IMG_FILES).map(([k,
 // Kadraj { z: yakınlık, fx, fy: görselde odak noktası (0-1) }; her panelde görsel odak noktasına doğru çok yavaş yaklaşır.
 // g9 kokpit yakın plan (A2 + B4, kullanıcı üretecek) · g10 ateş, o karşılık vermez (B2, kullanıcı üretecek) · station = prolog dinleme istasyonu (B6: çağrı onundu)
 const EF_COCKPIT = { z: 1.7, fx: 0.62, fy: 0.18 }, EF_STILL = { z: 1, fx: 0.5, fy: 0.3, still: true }; // still: girişteki gibi, yaklaşma yok // g1'de ağabeyin aydınlanan kokpiti
-const ENDING_A_IMG = [{ k: 'g1' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g1', f: { z: 1.35, fx: 0.47, fy: 0.27 } }, { k: 'g1', f: { z: 1.5, fx: 0.66, fy: 0.21 } }, { k: 'g3', f: { z: 1.6, fx: 0.47, fy: 0.31 } }, { k: 'g3' }, { k: 'g4' }, { k: 'g5' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // 2026-12-04: A4 ağabeyin gemisine yakın, sonda söz anı (girişle aynı) // panel sırasıyla (son: THE END)
+const ENDING_A_IMG = [{ k: 'g1' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g1', f: { z: 1.35, fx: 0.47, fy: 0.27 } }, { k: 'g1', f: { z: 1.5, fx: 0.66, fy: 0.21 } }, { k: 'g3', f: { z: 1.6, fx: 0.47, fy: 0.31 } }, { k: 'g9', f: { z: 1.25, fx: 0.5, fy: 0.42 }, alt: 'g3' }, { k: 'g3' }, { k: 'g4' }, { k: 'g5' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // 2026-12-04: A4 ağabeyin gemisine yakın, sonda söz anı (girişle aynı) // panel sırasıyla (son: THE END)
 const ENDING_B_IMG = [{ k: 'g1' }, { k: 'g10', alt: 'g6' }, { k: 'g6' }, { k: 'g9', alt: 'g1', altF: EF_COCKPIT }, { k: 'g10', f: { z: 1.6, fx: 0.6, fy: 0.29 }, alt: 'g6' }, { k: 'g9', f: { z: 1.2, fx: 0.5, fy: 0.32 } }, { k: 'g4' }, { k: 'g7' }, { k: 'g8' }, { k: 'g2', f: EF_STILL }, null]; // B5 soğuk namlular yakın
 const imgOk = im => im && im.complete && im.naturalWidth > 0;
 function endingPanelImg(list, i) { // { img, f } ya da null

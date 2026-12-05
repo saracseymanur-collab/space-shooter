@@ -602,11 +602,13 @@ Oyuncu ilk kez hikâyenin gidişatını doğrudan değiştiren bir karar verir.
 3. "...I told you I'd see you among the stars."
 4. Your brother. Lost on Astra. Presumed dead. The leader of the rebellion. Alive all these years.
 5. "We waited for them. For years. No one came." "I came."
-6. He lowers his weapons. One final order: "Stand down."
-7. The rebellion ends. Together, you send a message home. Astra's survivors are finally found.
-8. "Come home."
-9. You came to save one planet. Maybe you saved two.
-10. THE END
+6. "I told myself it was for them. The pods. The mines. It stopped being for them a long time ago." (2026-12-05 eklendi: teslim olması sadece kardeşe değil, yenilgiye, vicdana ve Astra halkına verdiği zarara da dayansın; L9 kapsüllerindeki esirlere ve madenlere bağlanır)
+7. He lowers his weapons. One final order: "Stand down."
+8. The rebellion ends. Together, you send a message home. Astra's survivors are finally found.
+9. "Come home."
+10. You came to save one planet. Maybe you saved two.
+11. "See you among the stars." (söz anı görseli)
+12. THE END
 
 **Son B (WEAPONS ON):**
 1. You don't answer. Your lights go dark. Your weapons come back online.
@@ -967,7 +969,7 @@ Ancak ipuçlarının ses kaydı, görsel kayıt veya kısa metin paneli olarak n
 
 **6. Finalde ağabeyin dönüşümü**
 
-Kardeşini tanımasının neden teslim olmaya yeteceği inandırıcı biçimde kurulmalı.
+Kardeşini tanımasının neden teslim olmaya yeteceği inandırıcı biçimde kurulmalı. (2026-12-05 ÇÖZÜLDÜ: Son A'ya 'I told myself it was for them. The pods. The mines...' paneli eklendi.)
 
 Yalnızca aile bağına değil, yenilgiye, daha önceki şüphelerine ve Astra halkına verdiği zararı fark etmesine dayanmalı.
 
