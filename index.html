@@ -476,8 +476,8 @@ function isZoneLocked(i) { if (MENU_CARDS[i].os) return !storyDone() && !devMode
 let osMode = false, osMission = 0; // osMode: Open Space ekranlarında · osMission: oynanan görev (0 = hikâye, <0 = günlük sinyal)
 const _osSaved = (() => { try { return JSON.parse(localStorage.getItem('ss_os') || '{}') || {}; } catch(e) { return {}; } })();
 let osNext = Math.max(21, _osSaved.m | 0), osDiff = [0, 1, 2].includes(_osSaved.diff) ? _osSaved.diff : 1, osDust = _osSaved.dust | 0;
-let osSkins = Array.isArray(_osSaved.skins) ? _osSaved.skins : ['orig'], osSkin = _osSaved.skin || 'orig', osDailyDone = _osSaved.d | 0, osSig = _osSaved.sig | 0, osIntroSeen = !!_osSaved.i, osLog = Array.isArray(_osSaved.log) ? _osSaved.log : [];
-function isOsSub(s) { return s === 'os' || s === 'oshangar' || s === 'osstage' || s === 'osintro' || s === 'osset' || s === 'osdaily' || s === 'oslog'; }
+let osSkins = Array.isArray(_osSaved.skins) ? _osSaved.skins : ['orig'], osSkin = _osSaved.skin || 'orig', osDailyDone = _osSaved.d | 0, osSig = _osSaved.sig | 0, osIntroSeen = !!_osSaved.i;
+function isOsSub(s) { return s === 'os' || s === 'oshangar' || s === 'osstage' || s === 'osintro' || s === 'osset' || s === 'osdaily'; }
 function storyDone() { try { return localStorage.getItem('ss_complete') === '1'; } catch(e) { return false; } }
 const BOSS_NAMES = ['', 'VOID VANGUARD', 'ROCK TITAN', 'COMMAND CENTER', 'VOID LEADER'];
 let menuIdx  = 0;   // hedef kart indexi
@@ -962,7 +962,7 @@ document.addEventListener('keydown', e => {
     else if (e.code === 'Enter' || e.code === 'Space') {
       if (state === 'os') startMission(osNext);
       else if (state === 'osstage') osBackFrom();
-      else if (state === 'osintro') { if (osIntroPg < 3) osIntroPg++; else osIntroDone(); }
+      else if (state === 'osintro') { if (osIntroPg < 3) osIntroPg++; else { osIntroSeen = true; osSave(); state = 'os'; } }
       else if (state === 'osdaily' && osDailyBtn) startDaily();
     }
     return;
@@ -11666,7 +11666,9 @@ function osBlock(b) {
 // Görev n'in tanımı: kaynak bölüm, boss mu, nefes mi, ek kural
 function osDef(n) {
   if (n % 10 === 0) return { src: OS_BOSSES[(n / 10) % 3], boss: true, mod: null };
-  if (n === OS_FIRST) return { src: 16, boss: false, calm: false, mod: null, extra: { rammer: 0.22 } }; // DENEME (2026-12-05): ikili mekanik, zaman yarıkları + Rammer
+  if (n === OS_FIRST) return { src: 2, boss: false, calm: false, mod: null, extra: { burster: 330 } }; // İKİLİ (2026-12-05, kullanıcı: 21'de basit ikili): Splitter + Burster
+  if (n === OS_FIRST + 1) return { src: 3, boss: false, calm: false, mod: null }; // sırada L2 vardı (Splitter tekrarı olmasın), 21'in yerine L3
+  if (n === 28) return { src: 16, boss: false, calm: false, mod: null, extra: { rammer: 0.17 } }; // İKİLİ (2026-12-05): zaman yarıkları + Rammer; 21'de zor geldi → ilk boss'tan önceki zor bölgeye (28; 29 değil, 30 boss'ta Rammer dalgası var), Rammer 0.22 → 0.17
   const k = Math.max(0, n - OS_FIRST - (Math.floor((n - 1) / 10) - 2)); // boss görevleri (30, 40, …) sayılmaz
   const src = osBlock(Math.floor(k / OS_POOL.length))[k % OS_POOL.length];
   const calm = n % 10 === 5, r = osRng(n * 2654435761)();
@@ -11698,7 +11700,7 @@ function osProjState(sig) { // hangi proje, kaçıncı aşama, sonraki eşik
 }
 function osPopulation(sig) { return 1200 + sig * 85; }
 
-function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext, diff: osDiff, dust: osDust, skins: osSkins, skin: osSkin, d: osDailyDone, sig: osSig, i: osIntroSeen ? 1 : 0, log: osLog })); } catch(e) {} }
+function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext, diff: osDiff, dust: osDust, skins: osSkins, skin: osSkin, d: osDailyDone, sig: osSig, i: osIntroSeen ? 1 : 0 })); } catch(e) {} }
 let osExtra = null, osSpeed = 1, osIntMul = 1, osBossMul = 1, osMods = {}, osDaily = 0, osDustArr = [], osDustT = 0, osDustGot = 0, osResult = null, osStageUp = null, osHangarSel = 0, osMsg = '', osMsgT = 0;
 let osBtn = null, osDiffBtns = [], osDailyBtn = null, osProjBtn = null, osHangarBtn = null, osHangarRows = [];
 function osSetup(n, def, diff) { // görev ayarlarını uygula
@@ -11743,14 +11745,13 @@ function osFinish() { // görev bitti (bölüm sonu ya da boss)
       const before = osProjState(osSig);
       osDailyDone = osDaily; osSig++; osDust += 25; res.dust += 25; res.daily = true;
       const after = osProjState(osSig);
-      if (after.p !== before.p || after.stage !== before.stage) { const p = after.stage === 0 ? before.p : after.p, st = after.stage === 0 ? 6 : after.stage; osStageUp = { p, stage: st }; res.stage = OS_PROJECTS[p].stages[st - 1][0]; osLogAdd('stage', `${OS_PROJECTS[p].name}: ${res.stage}`); }
+      if (after.p !== before.p || after.stage !== before.stage) { const p = after.stage === 0 ? before.p : after.p, st = after.stage === 0 ? 6 : after.stage; osStageUp = { p, stage: st }; res.stage = OS_PROJECTS[p].stages[st - 1][0]; }
     }
   } else if (osMission + 1 > osNext) {
     const prevRank = osRank(osNext - 1);
     osNext = osMission + 1;
-    const nr = osRank(osNext - 1), dd = osDef(osMission);
-    if (dd.boss) osLogAdd('boss', `Mission ${osMission}: ${BOSS_NAMES[dd.src / 5]} defeated`);
-    if (nr !== prevRank) { res.promo = nr; osLogAdd('rank', `Promoted to ${nr}`); }
+    const nr = osRank(osNext - 1);
+    if (nr !== prevRank) res.promo = nr;
   }
   osResult = res; osDustArr = []; osSave();
 }
@@ -11807,7 +11808,7 @@ function osTapSkin(i) {
   if (osSkins.includes(sk.id)) { osSkin = sk.id; osMsg = `${sk.name} EQUIPPED`; }
   else if (best < sk.rank) { osMsg = `REACH ${osRankAt(sk.rank)} (MISSION ${sk.rank}) FIRST`; }
   else if (osDust < sk.cost) { osMsg = `YOU NEED ${sk.cost - osDust} MORE STARDUST`; }
-  else { osDust -= sk.cost; osSkins.push(sk.id); osSkin = sk.id; osMsg = `${sk.name} UNLOCKED`; osLogAdd('ship', `New ship: ${sk.name}`); Sound.sfx.clear && Sound.sfx.clear(); }
+  else { osDust -= sk.cost; osSkins.push(sk.id); osSkin = sk.id; osMsg = `${sk.name} UNLOCKED`; Sound.sfx.clear && Sound.sfx.clear(); }
   osMsgT = 120; osSave();
 }
 // --- Ekran yardımcıları ---
@@ -11848,8 +11849,8 @@ const OS_INTRO = [
   ['DAILY SIGNAL', 'A new signal arrives every day. Each one you decode helps rebuild Astra.'],
   ['CHOOSE YOUR PACE', '']
 ];
-let osLogBtn = null, osIntroPg = 0, osDailyBtn2 = null, osSetBtn = null, osSetRows = [], osHelpBtn = null, osStageRet = 'os';
-function osOpen() { osMode = true; if (osIntroSeen && !osLog.length) { osLogAdd('start', `Logbook started at mission ${osNext}`); osSave(); } if (osIntroSeen) state = 'os'; else { osIntroPg = 0; osDiff = 1; state = 'osintro'; } }
+let osIntroPg = 0, osDailyBtn2 = null, osSetBtn = null, osSetRows = [], osHelpBtn = null, osStageRet = 'os';
+function osOpen() { osMode = true; if (osIntroSeen) state = 'os'; else { osIntroPg = 0; osDiff = 1; state = 'osintro'; } }
 function osIntroSwipe(dx) { // tanıtım kartlarında kaydırma: sola → sonraki, sağa → önceki
   if (dx < 0 && osIntroPg < 3) { Sound.sfx.click(); osIntroPg++; }
   else if (dx > 0 && osIntroPg > 0) { Sound.sfx.click(); osIntroPg--; }
@@ -11885,8 +11886,6 @@ function drawOpenSpace() {
   ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
   drawSpaced('OPEN SPACE', W / 2, 100, 24, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
   ctx.fillStyle = zc; drawSpaced(osRank(best), W / 2, 132, 13, 700, UI_FONT, 3);
-  ctx.fillStyle = 'rgba(220,235,255,0.65)'; drawSpaced('LOGBOOK', W / 2, 156, 10, 700, MONO_FONT, 2.5);
-  osLogBtn = { x: W / 2 - 90, y: 116, w: 180, h: 52 };
   // Sıradaki görev
   const def = osDef(osNext), cy = H * 0.44;
   ctx.fillStyle = def.boss ? '#ff8a9a' : 'rgba(220,235,255,0.75)';
@@ -12019,44 +12018,6 @@ function drawOsDaily() {
   drawSpaced('+25 STARDUST FOR EACH SIGNAL', W / 2, py + ph + 48, 9, 600, MONO_FONT, 1.5);
   ctx.restore();
 }
-// --- Seyir defteri (2026-12-05, kullanıcı: yolculuk hissi, ana ekranı karıştırmadan) ---
-const OS_LOG_COL = { start: '#ffe08a', rank: '#ffe08a', boss: '#ff8a9a', stage: '#7dffb0', ship: '#3fd3ff' };
-function osLogAdd(k, t) { osLog.push({ k, t, d: Date.now() }); if (osLog.length > 150) osLog.splice(0, osLog.length - 150); }
-function osIntroDone() { osIntroSeen = true; if (!osLog.length) osLogAdd('start', 'Joined the Open Space patrol'); osSave(); state = 'os'; }
-function drawOsLog() {
-  const zc = SECTOR_COLORS[4];
-  osBackdrop(cardImgs[4], 0.85);
-  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  osBack(zc);
-  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
-  drawSpaced('LOGBOOK', W / 2, 96, 22, 700, UI_FONT, 3); ctx.shadowBlur = 0;
-  ctx.fillStyle = zc; drawSpaced(osRank(osNext - 1), W / 2, 124, 12, 700, UI_FONT, 3);
-  const stats = [['MISSIONS', osNext - OS_FIRST], ['BOSSES', Math.max(0, Math.floor((osNext - 1) / 10) - 2)], ['SIGNALS', osSig]];
-  const bw = (W - 56) / 3;
-  stats.forEach(([n, v], i) => {
-    const x = 20 + i * (bw + 8);
-    osPanel(x, 148, bw, 64, 'rgba(255,255,255,0.22)', false);
-    ctx.fillStyle = '#fff'; drawSpaced(String(v), x + bw / 2, 172, 20, 700, UI_FONT, 2);
-    ctx.fillStyle = 'rgba(220,235,255,0.55)'; drawSpaced(n, x + bw / 2, 197, 9, 600, MONO_FONT, 1.5);
-  });
-  ctx.fillStyle = 'rgba(220,235,255,0.6)'; drawSpaced('JOURNEY', W / 2, 240, 10, 700, MONO_FONT, 3);
-  const rows = osLog.slice().reverse(), rh = 46, y0 = 262, fit = Math.max(1, Math.floor((H - 50 - y0) / rh));
-  if (!rows.length) { ctx.font = `600 14px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(232,243,255,0.7)'; ctx.fillText('Your journey will be written here.', W / 2, y0 + 20); }
-  const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  rows.slice(0, fit).forEach((e, i) => {
-    const y = y0 + i * rh + rh / 2, dt = new Date(e.d), col = OS_LOG_COL[e.k] || '#fff';
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
-    if (i < Math.min(fit, rows.length) - 1) { ctx.beginPath(); ctx.moveTo(84, y + 7); ctx.lineTo(84, y + rh - 7); ctx.stroke(); } // zaman çizgisi
-    ctx.fillStyle = 'rgba(220,235,255,0.5)';
-    drawSpaced(`${MON[dt.getMonth()]} ${String(dt.getDate()).padStart(2, '0')}`, 24, y, 9, 600, MONO_FONT, 1, null, 'left');
-    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(84, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.textAlign = 'left'; ctx.font = `600 14px ${TEXT_FONT}`; ctx.fillStyle = '#e8f3ff';
-    let t = e.t; while (ctx.measureText(t).width > W - 124 && t.length > 4) t = t.slice(0, -2);
-    ctx.fillText(t === e.t ? t : t + '…', 100, y); ctx.textAlign = 'center';
-  });
-  if (rows.length > fit) { ctx.fillStyle = 'rgba(220,235,255,0.4)'; drawSpaced(`+${rows.length - fit} EARLIER`, W / 2, H - 30, 9, 600, MONO_FONT, 1.5); }
-  ctx.restore();
-}
 function drawOsHangar() {
   const zc = SECTOR_COLORS[4];
   osBackdrop(cardImgs[4], 0.78);
@@ -12116,7 +12077,7 @@ function osTap(mx, my) { // Open Space ekranlarında dokunma
     if (osIntroSeen && mx < 100 && my < 56) { Sound.sfx.click(); osBackFrom(); return; }
     if (osIntroPg < 3) { Sound.sfx.click(); osIntroPg++; return; }
     const i = osSetRows.findIndex(r => inBtn(r, mx, my));
-    if (i >= 0) { Sound.sfx.click(); osDiff = i; osIntroDone(); }
+    if (i >= 0) { Sound.sfx.click(); osDiff = i; osIntroSeen = true; osSave(); state = 'os'; }
     return;
   }
   if (mx < 100 && my < 56) { Sound.sfx.click(); osBackFrom(); return; }
@@ -12132,9 +12093,7 @@ function osTap(mx, my) { // Open Space ekranlarında dokunma
     if (osProjBtn && inBtn(osProjBtn, mx, my)) { const ps = osProjState(osSig); if (ps.stage > 0 || ps.p > 0) { Sound.sfx.click(); osStageUp = ps.stage > 0 ? { p: ps.p, stage: ps.stage } : { p: ps.p - 1, stage: 6 }; osStageRet = 'osdaily'; state = 'osstage'; } }
     return;
   }
-  if (state === 'oslog') return;
   // ana ekran
-  if (osLogBtn && inBtn(osLogBtn, mx, my)) { Sound.sfx.click(); state = 'oslog'; return; }
   if (osSetBtn && inBtn(osSetBtn, mx, my)) { Sound.sfx.click(); osMsgT = 0; state = 'osset'; return; }
   if (osBtn && inBtn(osBtn, mx, my)) { Sound.sfx.click(); startMission(osNext); return; }
   if (osDailyBtn2 && inBtn(osDailyBtn2, mx, my)) { Sound.sfx.click(); state = 'osdaily'; return; }
@@ -12353,7 +12312,6 @@ function render() {
   if (state === 'osintro') { drawOsIntro(); return; }
   if (state === 'osset') { drawOsSettings(); return; }
   if (state === 'osdaily') { drawOsDaily(); return; }
-  if (state === 'oslog') { drawOsLog(); return; }
 
   riftAngTick();
   if (riftAng) drawRiftBackdrop(); // L16 ters dönme: arka plan ayrı döner (kenarsız)
