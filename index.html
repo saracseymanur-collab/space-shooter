@@ -469,9 +469,13 @@ const MENU_CARDS = [
   { name: 'Asteroid Belt', sub: 'Find Their Hidden Mine',    locked: true,  col1: '#150e04', col2: '#241808' },
   { name: 'Nebula',        sub: 'Find the Command Center', locked: true,  col1: '#160020', col2: '#240030' },
   { name: 'Black Hole',    sub: 'Face Their Leader',       locked: true,  col1: '#040404', col2: '#0c0c0c' },
+  { name: 'Open Space',    sub: 'Missions without end',    locked: true,  col1: '#04060e', col2: '#0a1020', os: true }, // 2026-12-05: hikâye bitince açılan sonsuz mod
 ];
 // DEV / test modunda tüm bölgeler açık görünür
-function isZoneLocked(i) { return MENU_CARDS[i].locked && !devMode && !TEST_MODE; }
+function isZoneLocked(i) { if (MENU_CARDS[i].os) return !storyDone() && !devMode && !TEST_MODE; return MENU_CARDS[i].locked && !devMode && !TEST_MODE; }
+let osMode = false, osMission = 0, osBtn = null; // osMode: Open Space ekranlarında · osMission: oynanan görev (0 = hikâye)
+let osNext = (() => { try { const o = JSON.parse(localStorage.getItem('ss_os') || '{}'); return Math.max(21, o.m | 0); } catch(e) { return 21; } })();
+function storyDone() { try { return localStorage.getItem('ss_complete') === '1'; } catch(e) { return false; } }
 const BOSS_NAMES = ['', 'VOID VANGUARD', 'ROCK TITAN', 'COMMAND CENTER', 'VOID LEADER'];
 let menuIdx  = 0;   // hedef kart indexi
 let menuAnimX = 0;  // smooth scroll x
@@ -607,7 +611,7 @@ function loadZoneUnlocked() {
 }
 function saveZoneStates() {
   if (progressSavingOff()) return;
-  try { localStorage.setItem('ss_zones', JSON.stringify(MENU_CARDS.map(c => c.locked))); } catch(e) {}
+  try { localStorage.setItem('ss_zones', JSON.stringify(MENU_CARDS.slice(0, 4).map(c => c.locked))); } catch(e) {}
 }
 let levelStates = loadLevelStates();
 // Apply saved zone locks
@@ -945,7 +949,12 @@ document.addEventListener('keydown', e => {
   if (state === 'menu') {
     if (e.code === 'ArrowLeft')  menuIdx = Math.max(0, menuIdx - 1);
     if (e.code === 'ArrowRight') menuIdx = Math.min(MENU_CARDS.length - 1, menuIdx + 1);
-    if ((e.code === 'Enter' || e.code === 'Space') && !isZoneLocked(menuIdx)) { currentZone = menuIdx + 1; state = 'map'; }
+    if ((e.code === 'Enter' || e.code === 'Space') && !isZoneLocked(menuIdx)) { if (MENU_CARDS[menuIdx].os) { osMode = true; state = 'os'; } else { currentZone = menuIdx + 1; state = 'map'; } }
+    return;
+  }
+  if (state === 'os') {
+    if (e.code === 'Escape') { osMode = false; state = 'menu'; }
+    if (e.code === 'Enter' || e.code === 'Space') startMission(osNext);
     return;
   }
   if (state === 'map') {
@@ -1009,6 +1018,7 @@ function edgeBack(startX, dx, dy) {
     if (bossStage) { bossStage = 0; briefAnimT = BOSS_CARD_T.start + 16; } // mekanik kartından atmosfer kartına
     else { briefing = false; state = 'map'; }
   } else if (state === 'map') state = 'menu';
+  else if (state === 'os') { osMode = false; state = 'menu'; }
   else if (state === 'paused') state = 'play';
   else if (state === 'gameover') state = 'map';
   else return false;
@@ -1177,7 +1187,7 @@ canvas.addEventListener('click', e => {
     // OYNA butonu (merkez kart, kilitli değilse)
     if (!isZoneLocked(menuIdx)) {
       const py = CARD.y + CARD_PLAY.dy;
-      if (Math.abs(mx - W / 2) < CARD_PLAY.w / 2 && my > py && my < py + CARD_PLAY.h) { Sound.sfx.click(); currentZone = menuIdx + 1; state = 'map'; return; }
+      if (Math.abs(mx - W / 2) < CARD_PLAY.w / 2 && my > py && my < py + CARD_PLAY.h) { Sound.sfx.click(); if (MENU_CARDS[menuIdx].os) { osMode = true; state = 'os'; return; } currentZone = menuIdx + 1; state = 'map'; return; }
     }
     return;
   }
@@ -1237,6 +1247,11 @@ canvas.addEventListener('click', e => {
     if (currentLevel === 20 && boss && boss.orb) { if (touchParried) { touchParried = false; return; } orbParry(); return; } // L20: küreyi geri çevir (dokunmatikte touchstart'ta yapıldı)
   }
 
+  if (state === 'os') {
+    if (mx < 100 && my < 56) { Sound.sfx.click(); osMode = false; state = 'menu'; return; }
+    if (osBtn && inBtn(osBtn, mx, my)) { Sound.sfx.click(); startMission(osNext); }
+    return;
+  }
   if (state === 'map') {
     if (mapPress) return;
     // Geri (sol üst)
@@ -1280,6 +1295,7 @@ function startLevel(level) {
   player.x = LANE_CENTERS[1];
   player.dead = false; player.deathTimer = 0; player.flash = 0; player.invuln = 0;
   player.shieldTimer = 0; player.doubleTimer = 0; player.tripleTimer = 0;
+  if (osMission) { mineDone = true; archiveDone = true; l19Sig = -1; } // Open Space: hikâye anları (maden sayfası, arşiv mesajı, L19 sinyali) yok
   state = 'play';
 }
 
@@ -9706,7 +9722,7 @@ function drawBriefing() {
   const cw = W - 48, cx = 24;
   ctx.font = `600 15px ${TEXT_FONT}`;
   // Ana cümle + ipuçları; boş satır araya boşluk koyar
-  const lines = [B.line, ...B.tips].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
+  const lines = [osMission ? (OS_LINES[currentLevel] || B.line) : B.line, ...B.tips].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
   const lineH = 21;
   const lys = paraYs(lines, lineH);
   const ch = 92 + 100 + lys.total + 22 + 48 + 24;
@@ -9729,7 +9745,7 @@ function drawBriefing() {
 
   ctx.textBaseline = 'middle';
   ctx.fillStyle = zc;
-  drawSpaced(`${MENU_CARDS[currentZone - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
+  drawSpaced(osMission ? `OPEN SPACE  ·  MISSION ${osMission}` : `${MENU_CARDS[currentZone - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
   ctx.fillStyle = '#fff';
   drawSpaced(B.title, W / 2, cy + 62, 20, 700, UI_FONT, 3, cw - 40);
 
@@ -10260,7 +10276,7 @@ function update() {
   if (resetConfirmT > 0) resetConfirmT--;
   if (resetDoneT > 0) resetDoneT--;
   // Harita: göreve dokunma animasyonu bitince bölümü başlat
-  if (mapPress) { if (state !== 'map') mapPress = null; else if (++mapPress.t >= 12) { const lv = mapPress.lv; mapPress = null; startLevel(lv); } }
+  if (mapPress) { if (state !== 'map') mapPress = null; else if (++mapPress.t >= 12) { const lv = mapPress.lv; mapPress = null; osMission = 0; startLevel(lv); } }
 
   // Zone transition update
   if (state === 'zonetransition') {
@@ -10430,8 +10446,8 @@ function update() {
   if (slowMoT > 0) slowMoT--;
   if (currentLevel !== _zoneLastLevel && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0 && !asteroids.some(a => a.sl) && !stealthScans.length && !drifters.length && slalomSpd > 0 && slalomOutro < SLALOM_OUTRO) {
     const l6 = currentLevel !== 9 && currentLevel !== 7; // L6: önce merak, üs görününce ne olduğu (2026-11-22, kullanıcı seçti)
-    if (slalomOutro === 0) showToast(currentLevel === 9 ? 'SOMETHING WOKE UP' : currentLevel === 7 ? 'THE GATES CLOSE BEHIND YOU' : 'SOMETHING IS OUT THERE', currentLevel === 9 ? '#ff4d66' : '#ffb347', l6 && !mineV2() ? 78 : SLALOM_OUTRO);
-    if (l6 && !mineV2() && slalomOutro === 80) showToast('THEY ARE MINING THE BELT', '#ffb347', SLALOM_OUTRO - 80);
+    if (slalomOutro === 0 && !osMission) showToast(currentLevel === 9 ? 'SOMETHING WOKE UP' : currentLevel === 7 ? 'THE GATES CLOSE BEHIND YOU' : 'SOMETHING IS OUT THERE', currentLevel === 9 ? '#ff4d66' : '#ffb347', l6 && !mineV2() ? 78 : SLALOM_OUTRO);
+    if (l6 && !osMission && !mineV2() && slalomOutro === 80) showToast('THEY ARE MINING THE BELT', '#ffb347', SLALOM_OUTRO - 80);
     slalomOutro++;
     if (currentLevel === 9) hurtFx = Math.max(hurtFx, 10); // yer sarsılır: Rock Titan uyanıyor
   } else if (currentLevel === 14 && !archiveDone && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0) {
@@ -10444,9 +10460,12 @@ function update() {
     if (duelSignal <= 0) l19Sig = -1;
   } else if (currentLevel !== _zoneLastLevel && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0 && !asteroids.some(a => a.sl) && !stealthScans.length && !drills.length && !drifters.length) {
     if (currentLevel === 6 && mineV2() && !mineDone) { if (!mineCard) { mineCard = { t: 0 }; Sound.sfx.wave(); } return; } // önce maden sayfası, sonra LEVEL CLEAR
+    if (osMission) { osNext = Math.max(osNext, osMission + 1); osSave(); } // Open Space: hikâye ilerlemesine dokunmaz
+    else {
     levelStates[currentLevel - 1] = 'completed';
     levelStates[currentLevel] = 'unlocked';
     saveLevelStates();
+    }
     levelCompleteType = 'clear';
     victoryTime = 0; victoryParticles = [];
     Sound.sfx.clear();
@@ -11192,9 +11211,9 @@ function drawCardArt(i, cx, CY, CW) {
 // --- Ana menü: sektör kartları ---
 const UI_FONT = "'Orbitron', 'Exo 2', sans-serif";
 const MONO_FONT = "'Exo 2', sans-serif"; // küçük etiketler (eskiden Share Tech Mono)
-const SECTOR_COLORS = ['#3fd3ff', '#ffc531', '#ff4fd8', '#ff7a2f'];
+const SECTOR_COLORS = ['#3fd3ff', '#ffc531', '#ff4fd8', '#ff7a2f', '#ffe08a']; // 5. = Open Space
 // Kart görselleri (yoksa çizimle yedeklenir)
-const CARD_IMG_SRC = ['ASSETS/cards/deep-space.jpg', 'ASSETS/cards/asteroid-belt.jpg', 'ASSETS/cards/nebula.jpg', 'ASSETS/cards/black-hole.jpg'];
+const CARD_IMG_SRC = ['ASSETS/cards/deep-space.jpg', 'ASSETS/cards/asteroid-belt.jpg', 'ASSETS/cards/nebula.jpg', 'ASSETS/cards/black-hole.jpg', 'ASSETS/story/ending-g8-v1.jpg'];
 const cardImgs = CARD_IMG_SRC.map(src => { if (!src) return null; const im = new Image(); im.src = src; return im; });
 // Harf aralıklı metin; maxW'ya sığmazsa yazı küçülür
 function drawSpaced(text, x, y, size, weight, family, spacing, maxW, align = 'center') {
@@ -11358,16 +11377,17 @@ function drawMenu() {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = locked ? col : '#ffffff';
     if (!locked) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
-    drawSpaced('SECTOR', cx + 30, CY + 25, 13, 700, UI_FONT, 2.5, null, 'left');
+    drawSpaced(card.os ? 'BEYOND' : 'SECTOR', cx + 30, CY + 25, 13, 700, UI_FONT, 2.5, null, 'left');
     ctx.fillStyle = col;
-    drawSpaced(`0${i + 1}`, cx + 122, CY + 25, 15, 700, UI_FONT, 2, null, 'left');
+    if (card.os) drawSpaced('∞', cx + 120, CY + 24, 24, 700, TEXT_FONT, 0, null, 'left'); // Orbitron'da ∞ yok
+    else drawSpaced(`0${i + 1}`, cx + 122, CY + 25, 15, 700, UI_FONT, 2, null, 'left');
     ctx.shadowBlur = 0;
 
     // İsim + alt başlık
     ctx.fillStyle = locked ? '#6a7090' : '#f2f8ff';
     drawSpaced(card.name.toUpperCase(), cx + CW / 2, CY + 412, 21, 700, UI_FONT, 4, CW - 40);
     ctx.fillStyle = locked ? '#4a5070' : col;
-    drawSpaced(locked ? 'Defeat the previous boss' : card.sub, cx + CW / 2, CY + 442, 12, 600, MONO_FONT, 0.6, CW - 40);
+    drawSpaced(locked ? (card.os ? 'Finish the story to unlock' : 'Defeat the previous boss') : card.os ? `Next: Mission ${osNext}` : card.sub, cx + CW / 2, CY + 442, 12, 600, MONO_FONT, 0.6, CW - 40);
 
     // PLAY butonu
     const bx = cx + CW / 2 - CARD_PLAY.w / 2, by = CY + CARD_PLAY.dy;
@@ -11409,7 +11429,7 @@ function drawMenu() {
 
   // Sayfa göstergesi
   ctx.save();
-  let dx = W / 2 - (22 + 3 * 12 + 3 * 8) / 2;
+  let dx = W / 2 - (22 + (MENU_CARDS.length - 1) * 20) / 2;
   MENU_CARDS.forEach((_, i) => {
     const active = i === menuIdx, w = active ? 22 : 12;
     ctx.fillStyle = active ? SECTOR_COLORS[i] : '#2a3350';
@@ -11537,6 +11557,73 @@ function drawMapPath(zc, base, nextI) {
     ctx.drawImage(spaceshipImg, X - 21, shipY + Math.sin(frameCount * 0.06) * 2 - 21, 42, 42);
     ctx.restore();
   }
+}
+
+// --- OPEN SPACE (2026-12-05): hikâye bitince açılan sonsuz görevler ---
+// Her görev numarası herkes için hep aynı: 15 mekaniklik havuz her blokta tohumlu karıştırılır (art arda aynı mekanik yok).
+// Görev hikâyedeki kaynak bölümü (currentLevel) aynen oynatır; hikâye ilerlemesine ve hikâye anlarına dokunmaz.
+const OS_FIRST = 21;
+const OS_POOL = [2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19]; // boss'suz, L1 (öğretici) hariç
+const OS_LINES = { // kartın ana cümlesi: hikâye yerine sadece mekanik
+  9: 'The pods carry survivors. Shooting a pod costs a life!',
+  11: 'The nebula hides ships and explosives. Each radar ping shows them for a moment.',
+  12: 'Lightning strikes a whole lane.',
+  14: 'Hack the data network.',
+  16: 'Time rifts bend time and space.',
+  17: 'Light bends here. Ships cast reflections.',
+  18: 'Wreckage circles here in rings.',
+  19: 'Space itself drags you sideways.',
+};
+function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext })); } catch(e) {} }
+function osRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const _osBlocks = [];
+function osBlock(b) {
+  if (_osBlocks[b]) return _osBlocks[b];
+  const prev = b > 0 ? osBlock(b - 1) : null, r = osRng(0x51A7 + b * 7919), a = [...OS_POOL];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (prev && a[0] === prev[prev.length - 1]) [a[0], a[1]] = [a[1], a[0]]; // bloklar arası da art arda aynı mekanik yok
+  return (_osBlocks[b] = a);
+}
+function osSource(n) { const k = Math.max(0, n - OS_FIRST); return osBlock(Math.floor(k / OS_POOL.length))[k % OS_POOL.length]; }
+function startMission(n) { osMode = true; osMission = n; startLevel(osSource(n)); }
+function drawOpenSpace() {
+  const zc = SECTOR_COLORS[4], img = cardImgs[4];
+  ctx.fillStyle = '#03040d'; ctx.fillRect(0, 0, W, H);
+  if (img && img.complete && img.naturalWidth) {
+    const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * sc, ih = img.naturalHeight * sc;
+    ctx.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    ctx.fillStyle = 'rgba(2,3,12,0.6)'; ctx.fillRect(0, 0, W, H);
+  } else drawStars();
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = zc; ctx.strokeStyle = zc; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(22, 26); ctx.lineTo(15, 32); ctx.lineTo(22, 38); ctx.stroke();
+  drawSpaced('BACK', 30, 32, 13, 700, TEXT_FONT, 2, null, 'left');
+  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
+  drawSpaced('OPEN SPACE', W / 2, 104, 24, 700, UI_FONT, 3, W - 40);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(220,235,255,0.7)';
+  drawSpaced(`MISSIONS CLEARED  ·  ${osNext - OS_FIRST}`, W / 2, 138, 11, 600, MONO_FONT, 2);
+  const my = H * 0.44;
+  ctx.fillStyle = 'rgba(220,235,255,0.75)';
+  drawSpaced('NEXT MISSION', W / 2, my - 58, 12, 600, MONO_FONT, 4);
+  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 22;
+  drawSpaced(String(osNext), W / 2, my, 64, 700, UI_FONT, 4);
+  ctx.shadowBlur = 0;
+  ctx.font = `600 15px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(232,243,255,0.85)'; ctx.textAlign = 'center';
+  ctx.fillText('The war is over, but space is not safe.', W / 2, my + 70);
+  ctx.fillText('Guard the route between Earth and Astra.', W / 2, my + 94);
+  const bw = CARD_PLAY.w, bh = CARD_PLAY.h, bx = W / 2 - bw / 2, by = H * 0.7;
+  osBtn = { x: bx, y: by, w: bw, h: bh };
+  chamferPath(bx, by, bw, bh, 14);
+  const pg = ctx.createLinearGradient(0, by, 0, by + bh);
+  pg.addColorStop(0, zc + '55'); pg.addColorStop(1, zc + '18');
+  ctx.fillStyle = '#060a18'; ctx.fill(); ctx.fillStyle = pg; ctx.fill();
+  const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
+  ctx.strokeStyle = zc; ctx.lineWidth = 2; ctx.shadowColor = zc; ctx.shadowBlur = 8 + 8 * pulse; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#eafcff';
+  drawSpaced('LAUNCH', W / 2, by + bh / 2 + 1, 16, 700, UI_FONT, 4);
+  ctx.restore();
 }
 
 function drawMap() {
@@ -11674,9 +11761,9 @@ function drawResult() {
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `700 11px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(200,230,255,0.65)';
-  const label = isBoss ? `${BOSS_NAMES[currentZone]} DEFEATED` : `${MENU_CARDS[currentZone - 1].name.toUpperCase()} · LEVEL ${currentLevel}`;
+  const label = isBoss ? `${BOSS_NAMES[currentZone]} DEFEATED` : osMission ? `OPEN SPACE · MISSION ${osMission}` : `${MENU_CARDS[currentZone - 1].name.toUpperCase()} · LEVEL ${currentLevel}`;
   ctx.fillText(label, W / 2, C.y + 40);
-  const title = isBoss ? (currentLevel === LEVEL_COUNT ? 'VICTORY' : 'ZONE CLEAR') : 'LEVEL CLEAR';
+  const title = isBoss ? (currentLevel === LEVEL_COUNT ? 'VICTORY' : 'ZONE CLEAR') : osMission ? 'MISSION CLEAR' : 'LEVEL CLEAR';
   ctx.fillStyle = '#fff';
   ctx.shadowColor = accent; ctx.shadowBlur = 14;
   drawSpaced(title, W / 2, C.y + 82, 24, 700, UI_FONT, 3, C.w - 40);
@@ -11729,6 +11816,7 @@ function render() {
   if (state === 'zonetransition') { drawZoneTransition(); return; }
   if (state === 'menu') { drawMenu(); return; }
   if (state === 'map') { drawMap(); return; }
+  if (state === 'os') { drawOpenSpace(); return; }
 
   riftAngTick();
   if (riftAng) drawRiftBackdrop(); // L16 ters dönme: arka plan ayrı döner (kenarsız)
@@ -11845,6 +11933,7 @@ const _STEP = 1000 / 60;
 const GAME_SPEED = 1.2;
 function loop(timestamp) {
   requestAnimationFrame(loop);
+  if (state === 'map' && osMode) state = 'os'; // Open Space'te 'harita' = görev ekranı
   if (_lastTime === 0) { _lastTime = timestamp; }
   const delta = Math.min(timestamp - _lastTime, 100);
   _lastTime = timestamp;
