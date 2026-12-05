@@ -18,8 +18,8 @@ Ağabey koloni filosunun eskort pilotuydu, Astra'yı korumak için kaldı; gemis
 
 GİRİŞ (10 panel; görsel):
 1. Humanity found a new world. Far beyond the stars, they called it Astra. (intro-1-v5)
-2. Thousands went to build a new home. For a while, they succeeded. (intro-2-v2)
-3. YENİ: Your brother was one of the pilots sent to protect Astra. Before he left, he made you a promise: "See you among the stars." (söz anı ending-g2-v2: epilogla aynı görsel)
+2. YENİ: When the colony ships left, your brother flew with them to protect Astra. Before he left, he made you a promise: "See you among the stars." (söz anı ending-g2-v2: epilogla aynı görsel) (2026-12-04 akşam: 2. ve 3. panel yer değiştirdi, ilk cümle değişti; önce "Your brother was one of the pilots sent to protect Astra." 3. paneldeydi: koloni kurulmuş gösterilip Dünya'daki vedaya geri dönülüyordu, "For a while" ile Dark Wave arası bölünüyordu)
+3. Thousands went to build a new home. For a while, they succeeded. (intro-2-v2; ardından aynı kasaba gece: Dark Wave)
 4. Then came the Dark Wave. Astra went silent. No one answered. (intro-3-v2)
 5. A few search ships were sent. None made it through. Too far. Too costly. So they stopped looking. (intro-search-v4)
 6. YENİ: Years passed. Astra was declared lost. Thousands were declared dead. Your brother was among them. (görsel yok; ileride anma sahnesi üretilebilir)

@@ -31,6 +31,20 @@ Mobil (iPhone) için tek dosyalık canvas oyunu. Kullanıcı Türkçe konuşur; 
 - AĞABEY TANITIMI YAPILDI (2026-12-04, kullanıcı + ChatGPT, seçenek D, ayrıntı STORY.md başındaki GÜNCEL bölüm): giriş 10 panel (3: ağabey eskort pilotu + söz, görsel ending-g2-v2; 6: ölü ilan edildi, görselsiz), L14 mesajında söz cümlesi yok ('I haven't forgotten my promise.'), L19 sinyali '...among the stars...', sonlarda 'Declared dead', Son B 6 'He only wanted to keep a promise.', iki sonun sonunda söz anı görseli (EF_STILL, yaklaşma yok) + 'See you among the stars.' A4 g1 ağabeye yakın, B5 g10 yakın. İsim yok, yıl sayısı metinde yok (arka plan: çocuk ~6, ~20 yıl, kullanıcı kararı). Prompt `SOURCES/REFERENCES/brother-intro/`. Son B 6 ('The call was his...') görseli dinleme istasyonu yerine g9 (z 1.2): istasyon girişteki ilk çağrıyı hatırlatıp 'ilk çağrıyı ağabey göndermiş' diye yanlış okunuyordu; metin aynı kaldı (kullanıcı: görsel yeter). L14 kartında [SIGNAL CORRUPTED] satırı eklenmedi (son satır parlak vurgulanır, vurguyu söz satırı alsın). KULLANICI ÜRETECEK (2026-12-04): giriş 6. paneli ('...Your brother was among them.') için görsel: anma sahnesi (ör. isim duvarı önünde küçük kardeş); gelince `INTRO_IMG_FILES[5]` (şu an null), sw CACHE + ASSETS.
 - Açık kararlar: ipuçlarının sunumu (metin paneli mi), ağabeyin teslim olmasının inandırıcılığı.
 
+## KULLANICI TELEFON NOTLARI (2026-12-05, "hepsini yaz"; sırayla ele alınacak)
+- YAPILDI (yerel, gönderilmedi): giriş 2. ve 3. panel yer değiştirdi (veda Dünya'dan kalkıştan önce, sonra koloni, sonra aynı kasabada Dark Wave); ağabey paneli ilk cümlesi "When the colony ships left, your brother flew with them to protect Astra." STORY.md güncellendi.
+1. GENEL TASARIM: metinler ile etrafındaki çerçeve / çizgiler arasında boşluk az; daha nefes alan düzen (giriş / geçiş / hikâye sayfaları, kartlar).
+2. L5: başlangıçtaki ikinci kart (mekanik kartı THE ESCORT) kalksın, yeni bilgi vermiyor; atmosfer kartından sonra oyun başlasın.
+3. L6 KAYALAR: kullanıcı yeni kayaları sevmedi, şu an daha tekrarlı geliyor çünkü tüm büyük kayaların şekli aynı (iki şeritlik büyük kaya hep yassı levha `a.v2 = 1`). Kayalar hep değişmeli, daha doğal bir akış olmalı.
+4. METİN BÖLÜNMESİ: satır kırılımları garip (ör. A HIDDEN MINE sayfasında "Hidden among the rocks: a / mining outpost." satır sonunda tek "a" kalıyor). Benzer yanlış bölünmeler var; genel çözüm (satır kırma kuralı: satır sonunda tek kısa kelime bırakmama / dengeli satırlar) bulunacak.
+5. L8 DRILL kartı: "Weapons are back online" bilgisi ve "matkap çıkmadan çatlaklar parlar" bilgisi silinebilir.
+6. CLAW (L10 pençe): ilk karşılaşmada anlaşılmıyor, can gidiyor; ilk pençe öğretici nasıl yapılır konuşulacak.
+7. 2→3 TERSANE: ışık açılma animasyonuna tekrar bakılacak; kullanıcı aradaki görselleri de (ara aşamalar) üretecek.
+8. 2→3 BAŞLIK: nebulaya gitmeden SECTOR 03 / NEBULA başlığı görünüyor (sanki nebuladayız); geçiş sayfalarında önceki sektörün adı daha mantıklı olabilir.
+9. L11 (Nebula ilk bölüm): "mines" kelimesi "maden" gibi algılanır mı (L11 mayınları vs sektör 2 madeni)? Ayrıca mayın görselleri değiştirilsin mi?
+10. L12 ION STORM: şimşeğin düşeceği yer artık anlaşılıyor; hedef (target) gibi görsel gerekmez (geminin hizasındaki halka vb. kaldırılabilir).
+11. L14 DATA HANDSHAKE: bölüm kartı (metin / çizim) doğru mu kontrol edilecek.
+
 ## YENİ SOHBETE GEÇERKEN (2026-12-04 akşam, ikinci oturumun sonu)
 - Bu oturumda yapılanlar (yayında, telefonda denenecek): L6 sonu ayrı hikâye sayfası A HIDDEN MINE (gerçekçi görsel `mine-base-v2`, eski çizim yedek) · L6'da 8 yeni kaya şekli (%70) + iki şeritlik büyük kaya yassı levha (kullanıcı: çarpma doğruydu, sadece okunurluk). sw CACHE v143.
 - Kullanıcıya kalanlar özetlendi (öneri: önce telefonda dene): 1) telefonda denenecekler 2) giriş 6. panel anma görseli 3) sektör 2 sıkıcılık, L10 boss sıkışma, L5 4. dalga, kayaları diğer bölümlere yayma 4) hikâye kararları (teslim olmanın inandırıcılığı, menü 'Face Their Leader') 5) ses, dil seçenekleri, mağaza hazırlığı, kod temizliği. Sıradaki: kullanıcının telefon yorumları.
