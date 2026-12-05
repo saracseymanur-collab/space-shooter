@@ -7308,7 +7308,7 @@ function updateNebMines(R, ending) {
     if (m.seen > 0) m.seen = Math.max(0, m.seen - 1 / R.fade);
     if (m.y > H + 40) return false;
     if (!player.dead && !(player.invuln > 0) && Math.abs(m.x - player.x) < 36 && Math.abs(m.y - player.y) < 36) {
-      spawnExplosion(m.x, m.y, true); Sound.sfx.blast(); damagePlayer('Hit a hidden mine!');
+      spawnExplosion(m.x, m.y, true); Sound.sfx.blast(); damagePlayer('Hit a hidden explosive!');
       return false;
     }
     return true;
@@ -8758,7 +8758,7 @@ const LEVEL_BRIEFS = [
   { title: 'HOLD FIRE',       vis: 'holdfire',  line: 'The pods carry prisoners forced to work in their mines. Shooting a pod costs a life!', tips: ['Tap to hold fire. Tap again to shoot.', 'Never shoot or touch the red charges!'] },
   { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: [],
     mech: { title: 'THE MINE', vis: 'gallery', line: 'Its troops hold the mine tunnels.', tips: ['Cross the walls only where they open.', "Grab every bomb you see. You'll need them.", 'A red ring marks where a shell will land. Move out!'] } },
-  { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula hides their ships and mines. Each radar ping shows them for a moment.', tips: ["Mines can't be shot. Remember where they were!"] },
+  { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula hides their ships and explosives. Each radar ping shows them for a moment.', tips: ["Explosives can't be shot. Remember where they were!"] }, // 2026-12-05 (kullanıcı): 'mines' maden ile karışmasın → explosives
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['A glowing cloud shows where it will strike.', 'Tap to switch between blue (+) and orange (−).', 'Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
   L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'handshake', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Follow the data chain: be in each node\'s lane as it reaches you.', 'Miss a node and only that chain breaks.', 'A gold chain counts twice.'] }
@@ -9804,7 +9804,7 @@ const FIRST_SEEN = {
   ion:       { title: 'ION CLOUD',      text: 'Your guns jam inside it. Steer around it.' },
   beam:      { title: 'BEAM WARNING',   text: 'A beam will fire down this lane. Move out!' },
   radar:     { title: 'RADAR PING',     text: 'Enemies hide in the nebula. Each radar ping shows them for a moment. Remember where they are!' },
-  nebMine:   { title: 'HIDDEN MINE',    text: "Mines can't be shot and stay hidden too. Remember where the radar showed them and steer clear!" },
+  nebMine:   { title: 'HIDDEN EXPLOSIVES', text: "Explosives can't be shot and stay hidden too. Remember where the radar showed them and steer clear!" },
   titanBomb: { title: 'BOMBS',          text: 'Fly over bombs to collect them. You will need them for what is coming.' },
   orbit:     { title: 'SEND IT BACK',   text: 'When the ring around you turns white, tap anywhere. His orb spins around you and flies back at him. Too late? Dodge it!' },
   titanCore: { title: 'CORE OPEN',      text: 'Get below it and tap anywhere to throw a bomb. A bomb that misses is lost. Your guns barely scratch it.' },
