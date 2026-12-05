@@ -1265,7 +1265,7 @@ function startLevel(level) {
   gridBeams = []; gridT = 0; gridSeen = null; gridLast = '';
   ionSparks = []; ionCharge = 0; ionBolt = null; ionSeen = null; ionReadyT = 0; orbs = []; shipPol = 0; polCd = 0; polFlash = 0; polSeen = null;
   galOps = []; galBombT = 60; maze = null; galDrills = []; galDrillT = 0; barrels = []; barrelT = 0; blasts = []; turrets = []; turretT = 0; caveFalls = []; caveT = 0; caveClaw = null; caveClawT = 0; titanShade = 0; titanStepT = 0; caveDust = []; galBombOwed = 0; galOn = 0; galT = 0; galGapNext = [0, 0]; galSparks = []; galSpd = 4; galScroll = 0; galSeen = false; galShake = false;
-  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; mineCard = null; mineDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; wreckFx = []; armorShards = [];
+  asteroids = []; asteroidSpawnTimer = 0; slalomSpd = 0; slalomGap = 1; slalomNext = 1; slalomShort = false; slalomChase = false; slalomOutro = 0; slalomPin = -1; stealthT = 0; stealthLane = 1; stealthDecoy = -1; stealthScans = []; alarmFx = 0; stealthDbl = false; stealthDblSeen = false; drillRamT = 0; drillSplitSeen = false; drills = []; drillSparks = []; mineWallY = 0; drillSame = 0; drillSpd = 0; drillT = 0; drillSide = 0; drillCargo = false; drillForce = false; drifters = []; fireHold = false; convoySpd = 0; convoyT = 0; survivors = 0; towSeen = false; titanBombs = 0; titanDust = []; bombDrops = []; bombShots = []; bombsDropped = 0; radarPings = []; radarT = 0; radarReveal = null; mineReveal = null; nebMines = []; nebMineT = 0; ccSeen = null; gates = []; gateT = 0; dashT = 0; dashTrail = 0; gateSeen = null; corridorY = 0; streamLane = 1; streamX = 0; streamNext = -1; streamT = 0; streamPre = 0; archive = 0; archiveCard = null; archiveDone = false; mineCard = null; mineDone = false; sigs = []; sigQ = []; sigT = 0; sigFx = []; sigBurst = 0; sigBurstT = 0; sigCaught = 0; sigSeen = null; hsSeqs = []; hsT = 30; hsDone = 0; hsFx = []; hsPri = 0; streamBits = []; corrupt = []; corruptT = 0; inStream = false; streamChain = false; warpT = 0; warpWarn = 0; warpTrails = []; warpSeen = null; arenaShots = []; orbs = []; orbT = 0; mineHeat = [0, 0, 0]; heatEmbers = []; press = null; pressT = 0; crane = null; craneDrops = []; bolts = []; stormT = 0; stormFlash = 0; stormLast = -1; stormClouds = []; stormCloudT = 0; stormShake = 0; rifts = []; riftMode = null; riftT = 0; riftNext = 90; riftIdx = 0; riftScaleCur = 1; riftAng = 0; riftAngTgt = 0; riftFlip = false; riftFx = 0; riftSeen = null; mirrorSeen = null; curDir = Math.random() < 0.5 ? -1 : 1; curT = 0; curSeen = null; ringRows = []; ringT = 0; ringSeen = null; twistDir = Math.random() < 0.5 ? -1 : 1; twistT = 0; twistD = 0; twistAmp = 0; twistGhost = 0; twistPin = 0; twistPrev = null; photonSeen = null; photonN = 0; duelSignal = 0; l19Sig = 0; cockpitLight = 0; unmakeSpin = 0; unmakeShipScale = 1; unmakeShip = null; unmakeDark = 0; unmakeFade = 0; obAims = []; obShots = []; obOrbs = []; parryCD = 0; parryFx = 0; parryMiss = 0; unmakeT = 0; unmakeBits = []; unmakeAmp = 0; unmakeGhost = 0; unmakeGlitch = 0; unmakeFlash = 0; wreckFx = []; armorShards = [];
   boss = null; bossKillTimer = 0; returnToMap = false;
   lasers = []; deathCause = '';
   countdown = 0; levelPlayT = 0; toasts = []; tipPlan = []; pendingEnemies = []; snakes = []; snakeT = 300; sweepT = 120; burstT = 160; lastWaveSeen = 1; gunT = 99999; linkT = 300; hunT = 420; runnerDone = false; slowMoT = 0; formOn = false; formGap = -1; hurtFx = 0; bossWarn = 0; crystalFly = []; crystalPulse = 0; introCard = null; // ilk bağlı çift / Hunter ~3 sn sonra
@@ -2328,6 +2328,12 @@ function hazardWindows() {
   if (boss && boss.zone === 3 && boss.pulse) out.push({ lane: boss.pulse.lane, t0: CORE_PULSE_WARN - boss.pulse.t, t1: CORE_PULSE_WARN + CORE_PULSE_FIRE - boss.pulse.t }); // L15 boşluktan darbe
   if (press) pressHazards(out);
   if (crane) craneHazards(out);
+  if (drills.length) drills.forEach(d => { // L8 duvar matkabı: hizaya geldiği sürede uzandığı şeritler
+    if (d.y > py + 42) return;
+    const t = (py - d.y) / drillSpd, dd = 44 / drillSpd;
+    const len = Math.max(drillLen(d, t - dd), drillLen(d, t), drillLen(d, t + dd)) + 32;
+    [0, 1, 2].forEach(l => { if (d.side === 0 ? LANE_CENTERS[l] - 16 < len : LANE_CENTERS[l] + 16 > W - len) out.push({ lane: l, t0: t - dd, t1: t + dd }); });
+  });
   if (galDrills.length) galDrillHazards(out); // L10 dalga 3: duvardan matkap
   if (caveFalls.length || caveClaw) caveFallWindows(out); // L10 dalga 4-5: düşecek kaya + pençe
   if (barrels.length || turrets.length) demoHazards(out); // L10 dalga 3-5: fıçı + taret
@@ -2520,11 +2526,11 @@ const STEALTH_WAVES = [
   { spd: 3.25, every: 144, decoy: 0.4 },
   { spd: 3.75, every: 124, decoy: 0.6 },
   { spd: 4.1, every: 110, decoy: 0.8 },
-  { spd: 3.5, every: 136, decoy: 1 },
-  { spd: 4.6, every: 98, decoy: 0.8 },
+  { spd: 3.5, every: 136, decoy: 1, dbl: 0.5 }, // 2026-12-05 (kullanıcı: sektör 2 sıkıcı): dbl = çift tarama ihtimali (ikinci tarama yarı aralıkla, başka şeritte)
+  { spd: 4.6, every: 98, decoy: 0.8, dbl: 0.55 },
 ];
 const SCAN_SPD = 12, SCAN_WARN = 60, SHADOW_LEN = 190, SHELTER_GAP = 120; // tarama geçerken sığınak oyuncunun 120 px üstünde
-let stealthT = 0, stealthLane = 1, stealthDecoy = -1, stealthScans = [], alarmFx = 0;
+let stealthT = 0, stealthLane = 1, stealthDecoy = -1, stealthScans = [], alarmFx = 0, stealthDbl = false, stealthDblSeen = false;
 function spawnStealthRock(lane, y, speed) {
   const a = spawnAsteroid('iron', LANE_CENTERS[lane]);
   a.size = 30; a.y = y; a.speed = speed; a.amb = true; a.rotSpeed = 0.01;
@@ -2544,6 +2550,12 @@ function updateStealth(w) {
   a.shelter = true;
   stealthScans.push({ t: (player.y - SHELTER_GAP - a.y) / w.spd });
   stealthDecoy = -1;
+  if (!stealthDbl && Math.random() < (w.dbl || 0)) { // çift tarama: sıradaki sığınak yarı aralıkla gelir, araya engel kaya girmez
+    stealthDbl = true; stealthT = Math.round(w.every * 0.45);
+    if (!stealthDblSeen) { stealthDblSeen = true; showToast('DOUBLE SCAN!', '#ffe9a8', 90); }
+    return;
+  }
+  stealthDbl = false;
   if (Math.random() < w.decoy) { stealthDecoy = Math.floor(Math.random() * 3); spawnStealthRock(stealthDecoy, -50 - w.every * w.spd / 2, w.spd); }
 }
 function inRockShadow() {
@@ -2587,7 +2599,7 @@ function getShadowSprite() { // bir kez çizilir: üstte dar ve koyu, aşağı i
   return shadowSprite = c;
 }
 function stealthScanState() { // k: ışığın gücü (0 yok · uyarıda artar · 1 tarama), y: ışığın ön kenarı
-  const c = stealthScans[0], sweepAt = player.y / SCAN_SPD;
+  const c = stealthScans.find(q => q.t > -6) || stealthScans[0], sweepAt = player.y / SCAN_SPD; // çift taramada ikincisi hemen gösterilsin
   if (!c || c.t >= sweepAt + SCAN_WARN) return null;
   if (c.t > sweepAt) return { warn: true, k: 1 - (c.t - sweepAt) / SCAN_WARN, y: null };
   return { warn: false, k: 1, y: player.y - c.t * SCAN_SPD };
@@ -2652,11 +2664,12 @@ function drawAlarmFx() {
 const DRILL_WAVES = [
   { spd: 4.6, every: 80, long: 0.35, pair: 0.2,  cross: 0.1,  per: 84, ship: 0.6,  hp2: 0.2, two: 0.15 }, // 2026-11-23: silahlar geri geldi; ship / hp2: gemi ve 2 canlı gemi oranı
   { spd: 5.2, every: 66, long: 0.5,  pair: 0.25, cross: 0.18, per: 74, ship: 0.65, hp2: 0.35, two: 0.25 },
-  { spd: 5.6, every: 60, long: 0.55, pair: 0.3,  cross: 0.25, per: 66, ship: 0.65, hp2: 0.4, two: 0.3, cargo: true },
-  { spd: 4.8, every: 78, long: 0.6,  pair: 0.3,  cross: 0.38, per: 60, ship: 0.55, hp2: 0.4, two: 0.3 },
-  { spd: 6.2, every: 52, long: 0.55, pair: 0.3,  cross: 0.32, per: 58, ship: 0.7,  hp2: 0.5, two: 0.4 },
+  // 2026-12-05 (kullanıcı: sektör 2 sıkıcı, L8 tırmansın): split = gemi Splitter olur · ram = bu kadar karede bir Rammer (matkapla kaçışsız an çıkacaksa dalmaz)
+  { spd: 5.6, every: 60, long: 0.55, pair: 0.3,  cross: 0.25, per: 66, ship: 0.65, hp2: 0.4, two: 0.3, cargo: true, split: 0.35 },
+  { spd: 4.8, every: 78, long: 0.6,  pair: 0.3,  cross: 0.38, per: 60, ship: 0.55, hp2: 0.4, two: 0.3, split: 0.2, ram: 240 },
+  { spd: 6.4, every: 48, long: 0.55, pair: 0.3,  cross: 0.32, per: 54, ship: 0.7,  hp2: 0.5, two: 0.4, split: 0.3, ram: 180 },
 ];
-let drills = [], drillSpd = 0, drillT = 0, drillSide = 0, drillSame = 0, drillCargo = false, drillForce = false, drillSparks = [], mineWallY = 0;
+let drillRamT = 0, drillSplitSeen = false, drills = [], drillSpd = 0, drillT = 0, drillSide = 0, drillSame = 0, drillCargo = false, drillForce = false, drillSparks = [], mineWallY = 0;
 const DRILL_OUT = 0.7; // döngünün %70'inde uzanıp çekilir, kalanında duvarda bekler (uyarı bu sırada)
 function drillLen(d, t = 0) { // t kare sonraki uzunluk
   const f = ((d.ph + t / d.per) % 1 + 1) % 1;
@@ -2689,6 +2702,10 @@ function updateDrills(w, ending) {
       spawnExplosion(player.x, player.y - 16, true); damagePlayer('Hit by a drill!'); break;
     }
   }
+  if (!ending && w.ram && ++drillRamT >= w.ram && currentLevel === 8 && !enemies.some(e => e.rammer)) { // tepeden Rammer: senin şeridine dalar
+    drillRamT = 0; spawnAlarmRammer();
+    const e = enemies[enemies.length - 1]; e.speed = drillSpd; e.ramAt = H * (0.08 + Math.random() * 0.06);
+  }
   if (ending || ++drillT < w.every) return;
   drillT = 0;
   // Yan seçimi tekrara düşmesin: yarı yarıya aynı yandan (en fazla üç kez üst üste), çaprazın ikinci matkabı hep karşıdan
@@ -2703,7 +2720,8 @@ function updateDrills(w, ending) {
   else { const long = Math.random() < w.long; addDrill(drillSide, long ? 2.1 : 1.1, w); free = drillSide === 0 ? 2 : 0; if (!long) free = [free, 1]; } // kısa matkap: orta şerit de boş
   if (free !== -1 && Math.random() < w.ship) { // matkapla aynı hizada iner: o sırada şeridi hep boş; kısa matkapta ortaya ya da iki boş şeride birden
     const ls = Array.isArray(free) ? (Math.random() < (w.two || 0) ? free : [free[Math.random() < 0.55 ? 1 : 0]]) : [free];
-    ls.forEach(l => { spawnSlalomScout(l, -30); const e = enemies[enemies.length - 1]; e.speed = drillSpd; if (Math.random() < (w.hp2 || 0)) e.hp = e.maxHp = 2; });
+    ls.forEach(l => { spawnSlalomScout(l, -30); const e = enemies[enemies.length - 1]; e.speed = drillSpd; if (Math.random() < (w.hp2 || 0)) e.hp = e.maxHp = 2;
+      if (Math.random() < (w.split || 0)) { e.splitter = true; e.hp = e.maxHp = 2; if (!drillSplitSeen) { drillSplitSeen = true; showToast('SPLITTERS IN THE SHAFT', '#ff8a2a', 110); } } });
   }
 }
 // Maden duvarları: bir kez çizilen kaya şeridi, oyun hızıyla aşağı akar
@@ -10341,7 +10359,7 @@ function update() {
   if (introCard) return;
   levelPlayT++;
   if (currentLevel === 14 && !boss && !bounceOn() && !hsOn()) playFrames = (currentLevel - 1) * LEVEL_SEC * 60 + Math.round(archive * LEVEL_SEC * 60); // L14: dalgalar arşivle ilerler, %100'de biter
-  else playFrames++;
+  else playFrames += currentLevel === 7 ? 1.2 : 1; // 2026-12-05: L7 ~%17 kısa (50 → ~42 sn)
   tipPlan.forEach(tp => { if (levelPlayT === tp.at) showToast(tp.text); });
   if (currentLevel === 10 && !boss && levelPlayT === 30) showToast(L10_PRE === 'gallery' ? 'THE ORE TUNNELS' : 'APPROACHING THE MINE', '#ffb347', 110);
   if (toasts.length && ++toasts[0].t >= toasts[0].dur) toasts.shift();
@@ -10970,7 +10988,12 @@ function update() {
           else if (e.y < H * 0.3) ml = -2; // biraz bekle, temiz an gelsin
           else { e.mHit = true; spawnExplosion(mirX(e), e.y, false); } // temiz an gelmedi: yansıma kırılır, Rammer tek dalar
         }
-        if (ml !== -2) { e.rState = 'aim'; e.rT = 36; e.lane = e.ramLane = rl; if (ml >= 0) e.mlane = ml; }
+        if (currentLevel === 8 && ml === -1) { // L8: dalış anında kaçılacak şerit matkapla kapalıysa bekler, çok aşağı inerse hiç dalmaz
+          const tA = 36 + Math.max(0, player.y - e.y - 44) / 13;
+          if (wouldWall(rl, tA - 6, tA + 10)) ml = e.y < H * 0.4 ? -2 : -3;
+        }
+        if (ml === -3) e.rState = 'pass';
+        else if (ml !== -2) { e.rState = 'aim'; e.rT = 36; e.lane = e.ramLane = rl; if (ml >= 0) e.mlane = ml; }
       } // süpürmede bekler
       if (e.mirror) e.mx += (LANE_CENTERS[e.mlane] - e.mx) * 0.18;
       if (e.mirror && e.rState === 'dash' && !e.mHit && !player.dead && Math.abs(e.mx - player.x) < 30 && Math.abs(e.y - player.y) < 44) { e.mHit = true; spawnExplosion(e.mx, e.y, false); damagePlayer('Rammed by the reflection!'); }
@@ -10984,6 +11007,7 @@ function update() {
         }
         if (e.y > H + 50) return false; // kaçtın: dalıp gitti
       }
+      else if (e.rState === 'pass' && e.y > H + 50) return false; // L8: dalmadan geçip gitti
     }
     if (e.spreader) {
       if (e.sprCharge > 0) {
