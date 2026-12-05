@@ -391,6 +391,8 @@ Son: 12) kullanılmayan kod temizliği 13) mağaza hazırlığı. Görseller kul
 
 - TÜM BÖLÜMLERE YAYILDI (2026-12-05, kullanıcı: yayılsın ama çok ince uzun olan iyi durmuyor; telefonda denenecek): `rockV2On` hep açık (tüm kaya bölümleri, %70 yeni şekil); ince uzun kıymık `shard` (indeks 0) hiç kullanılmaz (`ROCK_V2_OK`, `pickRockV2`; L6 küme havuzundan da çıktı). L18 halka / tünel ön-çizimlerinde orta / büyük kayaların %70'i yeni şekil (`rockSrcImg`, `bandRockSprite` / `rockFxSprite` 'v2' sınıfını da alır, `rockV2Ready`). Çarpma alanları değişmedi. L6 iki şeritlik yassı levha (%30) duruyor. sw CACHE v154.
 
+- L18 HALKA YÖN İŞARETİ (2026-12-05, kullanıcı: boşluğun arkasındaki üç ince çizgi ne, çok vektörel; telefonda denenecek): çizgiler kalktı, `drawRingWake`: boşluğun kayma yönünün tersine yumuşak toz bulutu + 18 toz zerresi kenardan geriye savrulur, yavaşlar, kısalır ve söner. Boşluğun ışığı ve bulut `softGlow` (kenarsız ölçekli radyal parıltı; eskiden boşluk ışığı kenarları kesik dikdörtgendi).
+
 ## NOT: Taş çeşitliliği (kullanıcı, 2026-11-06)
 - L6'da taşlar "çok aynı" görünüyor; şekiller çeşitlendirilecek. Demir kayada şimdilik 3 sprite var (`ASSETS/rocks/rock-large-*`, gri boyanıyor). Kullanıcıdan yeni taş görselleri istenecek (uzun, köşeli, çatlak vb.; şeffaf PNG); yeni dosya gelince `sw.js` CACHE + ASSETS güncellenecek.
 

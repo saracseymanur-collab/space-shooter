@@ -3833,17 +3833,14 @@ function drawRing() {
     ctx.fillStyle = lg; ctx.fillRect(0, r.y - RING_H, W, RING_H * 2);
     // boşluk: aydınlık şerit + kayma yönünü gösteren iz
     ctx.globalCompositeOperation = 'lighter';
-    const bg = ctx.createRadialGradient(gx, r.y, 4, gx, r.y, LANE_SP * 0.5);
-    bg.addColorStop(0, 'rgba(255,220,255,0.25)'); bg.addColorStop(1, 'rgba(255,220,255,0)');
-    ctx.fillStyle = bg; ctx.fillRect(gx - LANE_SP / 2, r.y - RING_H, LANE_SP, RING_H * 2);
+    softGlow(gx, r.y, LANE_SP * 0.5, RING_H * 0.9, '255,220,255', 0.25);
     const dir = ringDir(r);
     if (r.tr != null && r.t < r.tr && r.t >= r.tr - RING_REV_WARN) { // geri dönecek: iki yanda yeni yöne bakan oklar yanıp söner
       const on = Math.floor(frameCount / 5) % 2, nd = -dir;
       ctx.fillStyle = `rgba(255,170,90,${on ? 0.95 : 0.35})`;
       [gx - LANE_SP * 0.42, gx + LANE_SP * 0.42].forEach(ax => { ctx.beginPath(); ctx.moveTo(ax + nd * 13, r.y); ctx.lineTo(ax - nd * 8, r.y - 13); ctx.lineTo(ax - nd * 8, r.y + 13); ctx.closePath(); ctx.fill(); });
     }
-    ctx.strokeStyle = 'rgba(230,200,255,0.55)'; ctx.lineWidth = 2;
-    for (let k = 1; k <= 3; k++) { const x = gx - dir * (14 + k * 14); ctx.globalAlpha = 0.7 - k * 0.18; ctx.beginPath(); ctx.moveTo(x, r.y - RING_H * 0.55); ctx.lineTo(x, r.y + RING_H * 0.55); ctx.stroke(); }
+    drawRingWake(r, gx, dir, '230,200,255');
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     // enkaz parçaları
     r.chunks.forEach(c => {
@@ -3856,6 +3853,36 @@ function drawRing() {
     ctx.restore();
   });
 }
+// Kayma yönü (2026-12-05, kullanıcı: üç ince çizgi fazla vektörel): boşluğun arkasında yumuşak toz izi; ince toz
+// zerreleri boşluğun kenarından geriye savrulur, uzaklaştıkça yavaşlar, söner ve kısalır (hareket izi gibi)
+let softDot = null;
+function getSoftDot() {
+  if (softDot) return softDot;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return softDot = c;
+}
+function softGlow(x, y, rx, ry, rgb, a) { // kenarsız elips parıltı (radyal gradyan, ölçekli; kesilmez)
+  ctx.save(); ctx.translate(x, y); ctx.scale(rx / ry, 1);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.5, `rgba(${rgb},${a * 0.45})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g; ctx.fillRect(-ry, -ry, ry * 2, ry * 2); ctx.restore();
+}
+function drawRingWake(r, gx, dir, rgb) {
+  if (r.wSeed == null) r.wSeed = Math.random() * 1000;
+  const x0 = gx - dir * LANE_SP * 0.32, L = LANE_SP * 0.95, y = r.y;
+  softGlow(x0 - dir * L * 0.3, y, L * 0.6, RING_H * 0.5, `${rgb}`, 0.12); // toz bulutu: kenarı olmayan yumuşak parıltı
+  const dot = getSoftDot(), hs = n => { const v = Math.sin(r.wSeed * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < 18; i++) {
+    const h1 = hs(i), h2 = hs(i + 40), h3 = hs(i + 80);
+    const t = (frameCount * (0.011 + 0.012 * h2) + h1) % 1, e = 1 - (1 - t) * (1 - t); // geriye savrulur, yavaşlar
+    const x = x0 - dir * (6 + e * L), yy = y + (h3 - 0.5) * RING_H * (0.7 + 0.6 * e);
+    const a = (1 - t) * (0.3 + 0.4 * h1), sz = 2 + 3 * h2, sx = sz * (1 + 1.8 * (1 - t)); // başta uzun iz, sonra nokta
+    ctx.globalAlpha = a; ctx.drawImage(dot, x - sx * 0.8, yy - sz, sx * 1.6, sz * 2);
+  }
+  ctx.globalAlpha = 1;
+}
 function drawRingRocks(r) { // tünelle aynı kaya dili; boşluk aydınlık + kayma yönü izi
   const g = ringGap(r), gx = LANE_CENTERS[0] + g * LANE_SP, P = ringCanvas(r), Wc = 3 * LANE_SP, dir = ringDir(r);
   ctx.save();
@@ -3865,11 +3892,8 @@ function drawRingRocks(r) { // tünelle aynı kaya dili; boşluk aydınlık + ka
   let ox = ((gx % Wc) + Wc) % Wc; // halka koordinatı 0 = boşluk merkezi
   [ox - Wc, ox].forEach(x0 => ctx.drawImage(P.cv, x0, r.y - RING_CV_H / 2, Wc, RING_CV_H));
   ctx.globalCompositeOperation = 'lighter';
-  const bg = ctx.createRadialGradient(gx, r.y, 4, gx, r.y, LANE_SP * 0.5);
-  bg.addColorStop(0, 'rgba(255,226,210,0.14)'); bg.addColorStop(1, 'rgba(255,226,210,0)');
-  ctx.fillStyle = bg; ctx.fillRect(gx - LANE_SP / 2, r.y - RING_H, LANE_SP, RING_H * 2);
-  ctx.strokeStyle = 'rgba(255,214,190,0.45)'; ctx.lineWidth = 2;
-  for (let k = 1; k <= 3; k++) { const x = gx - dir * (14 + k * 14); ctx.globalAlpha = 0.6 - k * 0.15; ctx.beginPath(); ctx.moveTo(x, r.y - RING_H * 0.5); ctx.lineTo(x, r.y + RING_H * 0.5); ctx.stroke(); }
+  softGlow(gx, r.y, LANE_SP * 0.5, RING_H * 0.9, '255,226,210', 0.14); // boşluğun ışığı (eskiden kenarları kesik dikdörtgen)
+  drawRingWake(r, gx, dir, '255,214,190');
   ctx.globalAlpha = 1;
   P.glints.forEach(q => { // buz parıltıları
     const a = Math.max(0, Math.sin(frameCount * 0.09 + q.ph)) ** 6; if (a < 0.05) return;
