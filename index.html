@@ -1090,6 +1090,7 @@ canvas.addEventListener('touchend', e => {
     if (dx < 0) cineNext(); else cinePrev();
     return;
   }
+  if (state === 'osintro' && absDx > absDy && absDx > 30) { osIntroSwipe(dx); return; }
 
   // Menüde yatay swipe → kart değiştir
   if (state === 'menu' && absDx > absDy && absDx > 20) {
@@ -1132,6 +1133,7 @@ canvas.addEventListener('mouseup', e => {
     if (dx < 0) cineNext(); else cinePrev();
     suppressClick = true;
   }
+  if (state === 'osintro' && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) { osIntroSwipe(dx); suppressClick = true; }
 });
 
 canvas.addEventListener('click', e => {
@@ -11832,6 +11834,10 @@ const OS_INTRO = [
 ];
 let osIntroPg = 0, osDailyBtn2 = null, osSetBtn = null, osSetRows = [], osHelpBtn = null, osStageRet = 'os';
 function osOpen() { osMode = true; if (osIntroSeen) state = 'os'; else { osIntroPg = 0; osDiff = 1; state = 'osintro'; } }
+function osIntroSwipe(dx) { // tanıtım kartlarında kaydırma: sola → sonraki, sağa → önceki
+  if (dx < 0 && osIntroPg < 3) { Sound.sfx.click(); osIntroPg++; }
+  else if (dx > 0 && osIntroPg > 0) { Sound.sfx.click(); osIntroPg--; }
+}
 function osBackFrom() { // geri: alt ekrandan ana ekrana, ana ekrandan menüye
   if (state === 'osstage') { osStageUp = null; state = osStageRet; osStageRet = 'os'; }
   else if (state === 'os' || (state === 'osintro' && !osIntroSeen)) { osMode = false; state = 'menu'; }
