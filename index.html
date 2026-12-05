@@ -1025,7 +1025,7 @@ const EDGE_PX = 30;
 function edgeBack(startX, dx, dy) {
   if (dx < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return false;
   // 2026-12-05 (kullanıcı: Open Space'te geri kaydırma kayboldu): Open Space ekranlarında (tanıtım kartları hariç) başka yatay kaydırma yok → her yerden sağa kaydırma geri
-  const anyX = isOsSub(state) && state !== 'osintro' && dx >= 80;
+  const r0 = canvas.getBoundingClientRect(), anyX = isOsSub(state) && state !== 'osintro' && dx >= 80 && startX - r0.left < r0.width * 0.35; // kullanıcı: her yerden değil, sol bölgeden (sol %35)
   if (!anyX && startX - canvas.getBoundingClientRect().left > EDGE_PX) return false;
   if (state === 'play' && briefing) {
     if (bossStage) { bossStage = 0; briefAnimT = BOSS_CARD_T.start + 16; } // mekanik kartından atmosfer kartına
@@ -11342,7 +11342,7 @@ const UI_FONT = "'Orbitron', 'Exo 2', sans-serif";
 const MONO_FONT = "'Exo 2', sans-serif"; // küçük etiketler (eskiden Share Tech Mono)
 const SECTOR_COLORS = ['#3fd3ff', '#ffc531', '#ff4fd8', '#ff7a2f', '#ffe08a']; // 5. = Open Space
 // Kart görselleri (yoksa çizimle yedeklenir)
-const CARD_IMG_SRC = ['ASSETS/cards/deep-space.jpg', 'ASSETS/cards/asteroid-belt.jpg', 'ASSETS/cards/nebula.jpg', 'ASSETS/cards/black-hole.jpg', 'ASSETS/story/ending-g8-v1.jpg'];
+const CARD_IMG_SRC = ['ASSETS/cards/deep-space.jpg', 'ASSETS/cards/asteroid-belt.jpg', 'ASSETS/cards/nebula.jpg', 'ASSETS/cards/black-hole.jpg', 'ASSETS/cards/open-space-v1.jpg'];
 const cardImgs = CARD_IMG_SRC.map(src => { if (!src) return null; const im = new Image(); im.src = src; return im; });
 // Harf aralıklı metin; maxW'ya sığmazsa yazı küçülür
 function drawSpaced(text, x, y, size, weight, family, spacing, maxW, align = 'center') {
