@@ -7791,6 +7791,13 @@ function drawYard(fadeA, lit) { // lit: true = tamamen aydınlık (sonraki sayfa
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   return true;
 }
+// 2026-12-05 (kullanıcı: 3→4'ün üç sayfasında hep aynı görsel): görseller gelene kadar aynı görselin farklı kadrajı
+// z: yakınlık, fx / fy: görselde odak (ekranda aynı yerde kalır), sayfada 10 sn'de %5 yavaş yaklaşma
+const ZONE_FRAMES = { 2: [{ z: 1, fx: 0.5, fy: 0.24 }, { z: 1.4, fx: 0.5, fy: 0.36 }, { z: 1.7, fx: 0.5, fy: 0.39 }] };
+function drawZoneFramed(img, f, t) {
+  const z = f.z * (1 + 0.05 * Math.min(1, t / 600)), px = f.fx * W, py = f.fy * H;
+  ctx.drawImage(img, px - px * z, py - py * z, W * z, H * z);
+}
 function drawZoneTransition() {
   ctx.fillStyle = '#000008';
   ctx.fillRect(0, 0, W, H);
@@ -7803,6 +7810,10 @@ function drawZoneTransition() {
     const fa = zoneTransPage === 1 ? Math.min(1, zoneTransT / 40) : 1;
     if (fa < 1) ctx.drawImage(tImg, 0, 0, W, H);
     if (!drawYard(fa, zoneTransPage > 1) && fa < 1) ctx.drawImage(tImg, 0, 0, W, H);
+  } else if (hasImg && ZONE_FRAMES[zoneTransIdx]) { // sayfa başına farklı kadraj; önceki kadrajdan yumuşak geçiş
+    const F = ZONE_FRAMES[zoneTransIdx], cur = F[Math.min(zoneTransPage, F.length - 1)];
+    if (carry) drawZoneFramed(tImg, F[Math.min(zoneTransPage - 1, F.length - 1)], 600);
+    ctx.globalAlpha = zoneTransAlpha; drawZoneFramed(tImg, cur, zoneTransT); ctx.globalAlpha = 1;
   } else if (hasImg) { ctx.globalAlpha = carry ? 1 : zoneTransAlpha; ctx.drawImage(tImg, 0, 0, W, H); ctx.globalAlpha = 1; }
 
   const nextZone = zoneTransIdx + 2;
