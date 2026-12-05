@@ -9827,7 +9827,8 @@ function drawBriefing() {
   const lines = (osMission ? osNewInfo() : [B.line, ...B.tips]).flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
   const lineH = 21;
   const lys = paraYs(lines, lineH);
-  const ch = 92 + 100 + lys.total + 22 + 48 + 24;
+  const VH = osStalkTip() ? 150 : 100; // Stalker + Stardust çizimi daha uzun alan ister
+  const ch = 92 + VH + lys.total + 22 + 48 + 24;
   const cy = Math.max(HUD_H + 20, H * 0.46 - ch / 2);
   briefCard = { x: cx, y: cy, w: cw, h: ch };
 
@@ -9849,14 +9850,14 @@ function drawBriefing() {
   ctx.fillStyle = zc;
   drawSpaced(osMission ? osLabel() : `${MENU_CARDS[currentZone - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
   ctx.fillStyle = '#fff';
-  drawSpaced(osDustTip() ? 'STARDUST' : B.title, W / 2, cy + 62, 20, 700, UI_FONT, 3, cw - 40);
+  drawSpaced(osStalkTip() || osDustTip() ? osCardTitle() : B.title, W / 2, cy + 62, 20, 700, UI_FONT, 3, cw - 40);
 
   // Görsel anlatım
-  if (osDustTip()) drawDustVisual(W / 2, cy + 92 + 40); else drawBriefVisual(B.vis, W / 2, cy + 92 + 48, zc);
+  if (osStalkTip()) drawStalkDustVisual(W / 2, cy + 92 + 72); else if (osDustTip()) drawDustVisual(W / 2, cy + 92 + 40); else drawBriefVisual(B.vis, W / 2, cy + 92 + 48, zc);
 
   // Tek temel mekanik
   ctx.font = `600 15px ${TEXT_FONT}`; ctx.fillStyle = '#e8f3ff'; ctx.textAlign = 'center';
-  lines.forEach((t, k) => ctx.fillText(t, W / 2, cy + 92 + 100 + lineH / 2 + lys[k]));
+  lines.forEach((t, k) => ctx.fillText(t, W / 2, cy + 92 + VH + lineH / 2 + lys[k]));
 
   // START butonu
   const bw = 200, bh = 48, bx = W / 2 - bw / 2, by = cy + ch - 24 - bh;
@@ -10040,6 +10041,7 @@ function showToast(text, color, dur = 150) { toasts.push({ text, color: color ||
 // 2026-12-02 (kullanıcı): RETRY / RESTART bölüm kartlarını tekrar göstermez, doğrudan 3-2-1 ile başlar (haritadan girince kartlar yine çıkar)
 function retryLevel() { startLevel(currentLevel); if (briefing) beginLevelPlay(); }
 function beginLevelPlay() {
+  if (osStalkTip()) markSeen('stalker'); // kartta anlatıldı: oyun içinde durdurma kartı çıkmaz
   briefing = false;
   countdown = 90; // 3 · 2 · 1 (her biri 0.5 sn), ardından GO
   levelPlayT = 0; lastWaveSeen = 1; toasts = []; formOn = false; formGap = -1; runnerDone = false; slowMoT = 0; gunT = 99999; // ilk Gunner ~4 sn sonra (aşağıda aralığa göre ayarlanır)
@@ -11834,8 +11836,32 @@ function drawDustVisual(cx, cy) { // kartta Stardust: şeritte süzülen parılt
 }
 function osNewInfo() { // Open Space kartı: sadece oyuncunun hikâyede öğrenmediği şeyler (2026-12-05, kullanıcı)
   const out = []; // ek kural / günlük sinyal kartı yok (kullanıcı: oyuncu mekanikleri biliyor); sadece ilk Stardust kartı
+  if (osStalkTip()) out.push('NEW THREAT: the Stalker follows your lane, then locks on. Move when you see LOCKED!');
   if (osDustTip()) out.push('Fly through the golden stardust to collect it. Spend it in the hangar.');
   return out;
+}
+// Yeni tehdit görev kartında anlatılır (2026-12-05, kullanıcı: yeni şey kapakta, oyun içinde durdurma kartı değil)
+function osStalkTip() { return !!osMission && !!osExtra && !!osExtra.stalker && !seenIntro.stalker; }
+function osCardTitle() { const a = osStalkTip(), b = osDustTip(); return a && b ? 'STALKER · STARDUST' : a ? 'STALKER' : 'STARDUST'; }
+function drawStalkDustVisual(cx, cy) { // kartta: Stalker seni takip eder, kilitlenir; gemi yana kaçar, dalış boşa gider, gemi Stardust toplar
+  const T = frameCount % 210, LX = l => cx + (l - 1) * 62, top = cy - 68, sh = 38, sw = sh * SHIP_W / SHIP_H, shipY = cy + 66 - sh;
+  const sx = T < 92 ? LX(1) : T < 104 ? LX(1) + (LX(2) - LX(1)) * ((T - 92) / 12) : LX(2); // kilitten sonra yana kaçar
+  for (let k = 0; k < 5; k++) { // sağ şeritte Stardust akar; gemiye değenler toplanır
+    const y = top + ((frameCount * 1.1 + k * 19) % (shipY - top + 8)), near = Math.abs(sx - LX(2)) < 10 && y > shipY - 8;
+    if (!near) drawDustIcon(LX(2), y, 5.5, Math.min(1, (shipY + 8 - y) / 14, (y - top) / 14));
+  }
+  const spr = getStalkerSprite(), ew = 36, eh = ew * 1.1;
+  let ey = top + 4, ex = LX(1); const lock = T >= 58 && T < 104, dash = T >= 104 && T < 130;
+  if (T < 58) ex = sx; if (dash) ey = top + 4 + (T - 104) * 9;
+  if (T < 58) { ctx.save(); ctx.strokeStyle = 'rgba(200,255,60,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 7]); ctx.lineDashOffset = -frameCount * 2; ctx.beginPath(); ctx.moveTo(ex, ey + eh / 2); ctx.lineTo(ex, shipY + sh); ctx.stroke(); ctx.restore(); }
+  if (lock) {
+    const k = (T - 58) / 46; ctx.strokeStyle = `rgba(225,255,130,${0.45 + 0.45 * k})`; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const off = (frameCount * (2 + 4 * k)) % 22; ctx.beginPath();
+    for (let y = ey + eh / 2 + off; y < shipY + sh; y += 22) { ctx.moveTo(LX(1) - 8, y - 4); ctx.lineTo(LX(1), y + 3); ctx.lineTo(LX(1) + 8, y - 4); }
+    ctx.stroke(); ctx.fillStyle = `rgba(225,255,130,${0.6 + 0.4 * Math.sin(frameCount * 0.5)})`; drawSpaced('LOCKED', LX(1) - 58, cy, 8, 700, MONO_FONT, 1.5);
+  }
+  if (spr && T < 130) { ctx.save(); ctx.globalAlpha = dash ? Math.max(0, 1 - (T - 104) / 26) : 1; ctx.translate(ex + (lock ? (Math.random() - 0.5) * 2 : 0), ey + eh / 2); ctx.drawImage(spr, -ew / 2, -eh / 2, ew, eh); ctx.restore(); }
+  if (spaceshipImg.complete && spaceshipImg.naturalWidth) ctx.drawImage(spaceshipImg, sx - sw / 2, shipY, sw, sh);
 }
 function osSkipBrief() { if (briefing && !osNewInfo().length) beginLevelPlay(); } // yeni bilgi yoksa kart yok, doğrudan 3-2-1
 function osHp(hp) { return osMission && osMods.armored ? Math.min(3, hp + 1) : hp; }
