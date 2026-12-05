@@ -1023,7 +1023,10 @@ let mouseSwipeFired = false;
 // 2026-12-02 (kullanıcı): sol kenardan içeri kaydırma = geri (iOS alışkanlığı). Oynanışta şerit değiştirme olduğu için orada çalışmaz.
 const EDGE_PX = 30;
 function edgeBack(startX, dx, dy) {
-  if (startX - canvas.getBoundingClientRect().left > EDGE_PX || dx < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return false;
+  if (dx < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return false;
+  // 2026-12-05 (kullanıcı: Open Space'te geri kaydırma kayboldu): Open Space ekranlarında (tanıtım kartları hariç) başka yatay kaydırma yok → her yerden sağa kaydırma geri
+  const anyX = isOsSub(state) && state !== 'osintro' && dx >= 80;
+  if (!anyX && startX - canvas.getBoundingClientRect().left > EDGE_PX) return false;
   if (state === 'play' && briefing) {
     if (bossStage) { bossStage = 0; briefAnimT = BOSS_CARD_T.start + 16; } // mekanik kartından atmosfer kartına
     else { briefing = false; state = 'map'; }
