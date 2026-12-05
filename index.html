@@ -473,8 +473,10 @@ const MENU_CARDS = [
 ];
 // DEV / test modunda tüm bölgeler açık görünür
 function isZoneLocked(i) { if (MENU_CARDS[i].os) return !storyDone() && !devMode && !TEST_MODE; return MENU_CARDS[i].locked && !devMode && !TEST_MODE; }
-let osMode = false, osMission = 0, osBtn = null; // osMode: Open Space ekranlarında · osMission: oynanan görev (0 = hikâye)
-let osNext = (() => { try { const o = JSON.parse(localStorage.getItem('ss_os') || '{}'); return Math.max(21, o.m | 0); } catch(e) { return 21; } })();
+let osMode = false, osMission = 0; // osMode: Open Space ekranlarında · osMission: oynanan görev (0 = hikâye, <0 = günlük sinyal)
+const _osSaved = (() => { try { return JSON.parse(localStorage.getItem('ss_os') || '{}') || {}; } catch(e) { return {}; } })();
+let osNext = Math.max(21, _osSaved.m | 0), osDiff = [0, 1, 2].includes(_osSaved.diff) ? _osSaved.diff : 1, osDust = _osSaved.dust | 0;
+let osSkins = Array.isArray(_osSaved.skins) ? _osSaved.skins : ['orig'], osSkin = _osSaved.skin || 'orig', osDailyDone = _osSaved.d | 0, osSig = _osSaved.sig | 0;
 function storyDone() { try { return localStorage.getItem('ss_complete') === '1'; } catch(e) { return false; } }
 const BOSS_NAMES = ['', 'VOID VANGUARD', 'ROCK TITAN', 'COMMAND CENTER', 'VOID LEADER'];
 let menuIdx  = 0;   // hedef kart indexi
@@ -689,6 +691,7 @@ function getLevelConfig() {
     for (const k of ['fireMul', 'diver', 'formation', 'gunner']) if (t[k] != null) o[k] = t[k];
   }
   o.interval *= WAVE_DENSITY;
+  if (osMission && osIntMul !== 1) o.interval *= osIntMul; // Open Space: zorluk / ek kural
   for (const k of ['gunner', 'hunter', 'link', 'snake', 'sweeper', 'burster']) if (o[k]) o[k] = Math.round(o[k] * WAVE_DENSITY);
   return o;
 }
@@ -952,6 +955,7 @@ document.addEventListener('keydown', e => {
     if ((e.code === 'Enter' || e.code === 'Space') && !isZoneLocked(menuIdx)) { if (MENU_CARDS[menuIdx].os) { osMode = true; state = 'os'; } else { currentZone = menuIdx + 1; state = 'map'; } }
     return;
   }
+  if (state === 'oshangar' || state === 'osstage') { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { osStageUp = null; state = 'os'; } return; }
   if (state === 'os') {
     if (e.code === 'Escape') { osMode = false; state = 'menu'; }
     if (e.code === 'Enter' || e.code === 'Space') startMission(osNext);
@@ -1019,6 +1023,7 @@ function edgeBack(startX, dx, dy) {
     else { briefing = false; state = 'map'; }
   } else if (state === 'map') state = 'menu';
   else if (state === 'os') { osMode = false; state = 'menu'; }
+  else if (state === 'oshangar' || state === 'osstage') { osStageUp = null; state = 'os'; }
   else if (state === 'paused') state = 'play';
   else if (state === 'gameover') state = 'map';
   else return false;
@@ -1247,11 +1252,7 @@ canvas.addEventListener('click', e => {
     if (currentLevel === 20 && boss && boss.orb) { if (touchParried) { touchParried = false; return; } orbParry(); return; } // L20: küreyi geri çevir (dokunmatikte touchstart'ta yapıldı)
   }
 
-  if (state === 'os') {
-    if (mx < 100 && my < 56) { Sound.sfx.click(); osMode = false; state = 'menu'; return; }
-    if (osBtn && inBtn(osBtn, mx, my)) { Sound.sfx.click(); startMission(osNext); }
-    return;
-  }
+  if (state === 'os' || state === 'oshangar' || state === 'osstage') { osTap(mx, my); return; }
   if (state === 'map') {
     if (mapPress) return;
     // Geri (sol üst)
@@ -1295,7 +1296,7 @@ function startLevel(level) {
   player.x = LANE_CENTERS[1];
   player.dead = false; player.deathTimer = 0; player.flash = 0; player.invuln = 0;
   player.shieldTimer = 0; player.doubleTimer = 0; player.tripleTimer = 0;
-  if (osMission) { mineDone = true; archiveDone = true; l19Sig = -1; } // Open Space: hikâye anları (maden sayfası, arşiv mesajı, L19 sinyali) yok
+  if (osMission) osApply(); // Open Space: hikâye anları yok, ek kurallar, Stardust
   state = 'play';
 }
 
@@ -1331,7 +1332,7 @@ function spawnEnemy(yOffset = 0) {
     if (!ok.includes(lane)) lane = ok[Math.floor(Math.random() * ok.length)];
   }
   if (cfg && cfg.mirror && lane === 1 && Math.random() < cfg.mirror.side) { const sides = [0, 2].filter(l => free.includes(l)); if (sides.length) lane = sides[Math.floor(Math.random() * sides.length)]; } // L17: yansıması olsun
-  const hp    = cfg ? cfg.hp()    : getEnemyHp();
+  const hp    = osHp(cfg ? cfg.hp()    : getEnemyHp());
   const speed = cfg ? cfg.speed() : getEnemySpeed();
   const canShoot = cfg ? cfg.canShoot : true;
   const zigzag   = cfg ? cfg.zigzag   : false;
@@ -1665,6 +1666,7 @@ function getRunnerSprite() {
   return runnerSprite;
 }
 function spawnRunner() {
+  if (osMission && osMods.nopow) return false;
   if (bandBlocksSpawn()) return false; // L18: halka / tünel girerken kargo da gelmez
   const pl = playerLaneNow();
   const free = [0, 1, 2].filter(l => !enemies.some(e => e.lane === l && (e.y < 70 || e.burster))); // üst üste binmesin; Burster şeridine girmesin
@@ -2121,7 +2123,7 @@ function spawnBoss(wave) {
   const bossNum = Math.floor(wave / 5);
   const special = currentLevel % 5 === 0; // her bölgenin 5. bölümü
   const BOSS_HP = { 5: 30, 10: 70, 15: 90, 20: ORBIT_HP }; // 20: The Last Orbit
-  const hp = BOSS_HP[currentLevel] ?? 25 + bossNum * 10;
+  const hp = Math.round((BOSS_HP[currentLevel] ?? 25 + bossNum * 10) * (osMission ? osBossMul : 1)); // Open Space: boss güçlenir
   boss = {
     x: W / 2, y: currentZone <= 2 ? -130 : special ? H * 0.14 : H * 0.13, // Void Vanguard yukarıdan kadraja süzülür
     vx: currentLevel === 10 ? 2.2 : special ? 1.9 : 1.2 + bossNum * 0.2,
@@ -2140,6 +2142,13 @@ function spawnBoss(wave) {
 }
 
 function bossDefeated() {
+  if (osMission) { // Open Space boss görevi: hikâye / bölge ilerlemesi yok
+    for (let i = 0; i < 8; i++) spawnExplosion(boss.x + (Math.random() - 0.5) * 130, boss.y + (Math.random() - 0.5) * 80, true);
+    lasers = []; eBullets = []; boss = null; osFinish();
+    Sound.sfx.bigBoom(); Sound.sfx.victory();
+    levelCompleteType = 'clear'; osResult.bossWin = true; victoryTime = 0; victoryParticles = []; state = 'levelcomplete';
+    return;
+  }
   if (currentLevel === LEVEL_COUNT && !(finalChoice && finalChoice.done)) { startFinalChoice(); return; } // final: patlamaz, çağrı gelir
   for (let i = 0; i < 8; i++)
     spawnExplosion(boss.x + (Math.random() - 0.5) * 130, boss.y + (Math.random() - 0.5) * 80, true);
@@ -2259,6 +2268,7 @@ function drawShards() {
 }
 
 function spawnPowerup(x, y) {
+  if (osMission && osMods.nopow) return; // Open Space ek kuralı
   if (currentLevel === 6) return; // L6 ASTEROID RUN: güçlendirme yok
   if (currentZone === 2) {
     if (Math.random() > 0.06) return;
@@ -8008,7 +8018,7 @@ function drawShip(x, y) {
 
   // Spaceship görseli (altta)
   if (spaceshipImg.complete && spaceshipImg.naturalWidth > 0) {
-    ctx.drawImage(spaceshipImg, -SHIP_W / 2, -SHIP_H / 2, SHIP_W, SHIP_H);
+    ctx.drawImage(osShipImg(), -SHIP_W / 2, -SHIP_H / 2, SHIP_W, SHIP_H); // Open Space: hangardaki gemi
   }
   if (cockpitLight > 0) { // final: savaş modundan çıkınca kokpit aydınlanır
     const ca = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter';
@@ -9599,7 +9609,7 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   ctx.fillStyle = `rgba(0,0,0,${0.2 + 0.78 * fade(0, T.dark)})`; ctx.fillRect(0, 0, W, H);
   const tw = W - 60;
   ctx.font = `600 16px ${TEXT_FONT}`;
-  const lines = [B.line, ...B.tips].flatMap((q, i) => [...(i ? [''] : []), ...wrapText(q, tw).map(r => r.text)]);
+  const lines = [osMission ? (OS_LINES[currentLevel] || B.line) : B.line, ...B.tips].flatMap((q, i) => [...(i ? [''] : []), ...wrapText(q, tw).map(r => r.text)]);
   const lineH = 23;
   briefCard = { x: 0, y: 64, w: W, h: H - 64 }; // MAP (sol üst) dışında her yer kartın içi
   const acc = ['', '255,80,200', '255,150,60', '120,220,255', '255,70,70'][z]; // boss'un tek renk vurgusu
@@ -9611,7 +9621,7 @@ function drawBossBriefing(B) { // 2026-12-01 (kullanıcı): çerçeve yok, tam e
   bossArtTop = labY - 14; // ışıklı / çekirdekli sahne üstteki boşluğun ortasına yerleşir
   if (art) { drawBossArt(z, t, fade(T.dark, 50)); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; }
   ctx.globalAlpha = fade(T.presence, 30) * 0.6; ctx.fillStyle = '#cfd8e0';
-  drawSpaced(`${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, labY, 11, 600, MONO_FONT, 2.5);
+  drawSpaced(osMission ? osLabel() : `${MENU_CARDS[z - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, labY, 11, 600, MONO_FONT, 2.5);
   if (!art) { // eşik görseli: büyük, yazıların üstündeki boşluğun ortasında
     const vy = (64 + bossArtTop) / 2;
     ctx.globalAlpha = fade(T.dark, 40);
@@ -9722,7 +9732,7 @@ function drawBriefing() {
   const cw = W - 48, cx = 24;
   ctx.font = `600 15px ${TEXT_FONT}`;
   // Ana cümle + ipuçları; boş satır araya boşluk koyar
-  const lines = [osMission ? (OS_LINES[currentLevel] || B.line) : B.line, ...B.tips].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
+  const lines = [osMission && !bossStage ? (OS_LINES[currentLevel] || B.line) : B.line, ...B.tips, ...(osMission ? Object.keys(osMods).map(k => OS_MODS[k].tip) : [])].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
   const lineH = 21;
   const lys = paraYs(lines, lineH);
   const ch = 92 + 100 + lys.total + 22 + 48 + 24;
@@ -9745,7 +9755,7 @@ function drawBriefing() {
 
   ctx.textBaseline = 'middle';
   ctx.fillStyle = zc;
-  drawSpaced(osMission ? `OPEN SPACE  ·  MISSION ${osMission}` : `${MENU_CARDS[currentZone - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
+  drawSpaced(osMission ? osLabel() : `${MENU_CARDS[currentZone - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
   ctx.fillStyle = '#fff';
   drawSpaced(B.title, W / 2, cy + 62, 20, 700, UI_FONT, 3, cw - 40);
 
@@ -10080,6 +10090,7 @@ function drawHUD() {
 
   // Canlar: sağ üstte üç kalp
   for (let k = 0; k < 3; k++) drawHeart(W - 70 + k * 24, TOP_Y + 1, 8.5, k < lives);
+  if (osMission) drawOsHud(TOP_Y);
 
   // Ortada dalga ilerlemesi: etiket + eğik segmentler
   if (!boss) {
@@ -10259,11 +10270,11 @@ function update() {
 
   // Müzik: o anki ekrana göre bölge, yoğunluk ve ses seviyesi
   {
-    const mz = state === 'menu' ? menuIdx + 1 : state === 'zonetransition' ? zoneTransIdx + 2 : state === 'intro' ? (isEndingPanels(cinePanels) ? 4 : 1) : currentZone;
+    const mz = state === 'menu' ? Math.min(4, menuIdx + 1) : (state === 'os' || state === 'oshangar' || state === 'osstage') ? 4 : state === 'zonetransition' ? zoneTransIdx + 2 : state === 'intro' ? (isEndingPanels(cinePanels) ? 4 : 1) : currentZone;
     const lastWave = !boss && currentLevel % 5 !== 0 && getWave() >= currentLevel * 5;
     const intense = state === 'play' && !briefing && !introCard && (!!boss || lastWave) && currentLevel !== 7;
     const inLevel = state === 'play' || state === 'paused' || state === 'gameover' || state === 'levelcomplete' || state === 'finalchoice';
-    const track = state === 'menu' || state === 'map' ? 'menu' : inLevel && boss ? 'boss' : 'zone';
+    const track = state === 'menu' || state === 'map' || state === 'os' || state === 'oshangar' || state === 'osstage' ? 'menu' : inLevel && boss ? 'boss' : 'zone';
     Sound.setMusic(mz, intense, state === 'paused' ? 0.45 : state === 'play' && !briefing ? (unmakeDuck() ?? (currentLevel === 7 ? 0.35 : 1)) : 0.75, track, inLevel ? (currentLevel - 1) % 5 : 0);
   }
 
@@ -10441,6 +10452,7 @@ function update() {
   if (currentLevel === currentZone * 5 && currentWave - (currentLevel - 1) * 5 > bossPreWaves() && !boss && !enemies.length && !pendingEnemies.length && !(currentLevel === 15 && gates.length)) { if (currentLevel === 20) { if (!unmakeT) startUnmake(); } else spawnBoss(currentLevel * 5); } // L20: önce her şey birbirine girer
   if (currentLevel === 20 && !boss && unmakeT > 0 && unmakeT < UNMAKE_BIRTH && state === 'play') updateUnmakeIntro();
 
+  if (osMission && state === 'play' && !briefing && !(countdown > 0)) updateOsDust(); // Open Space: Stardust
   // Level tamamlama: 5 dalgayı geçince bölüm biter (boss seviyesi hariç)
   const _zoneLastLevel = currentZone * 5;
   if (slowMoT > 0) slowMoT--;
@@ -10460,7 +10472,7 @@ function update() {
     if (duelSignal <= 0) l19Sig = -1;
   } else if (currentLevel !== _zoneLastLevel && !boss && currentWave > currentLevel * 5 && enemies.length === 0 && slowMoT <= 0 && !asteroids.some(a => a.sl) && !stealthScans.length && !drills.length && !drifters.length) {
     if (currentLevel === 6 && mineV2() && !mineDone) { if (!mineCard) { mineCard = { t: 0 }; Sound.sfx.wave(); } return; } // önce maden sayfası, sonra LEVEL CLEAR
-    if (osMission) { osNext = Math.max(osNext, osMission + 1); osSave(); } // Open Space: hikâye ilerlemesine dokunmaz
+    if (osMission) osFinish(); // Open Space: hikâye ilerlemesine dokunmaz
     else {
     levelStates[currentLevel - 1] = 'completed';
     levelStates[currentLevel] = 'unlocked';
@@ -11562,9 +11574,14 @@ function drawMapPath(zc, base, nextI) {
 // --- OPEN SPACE (2026-12-05): hikâye bitince açılan sonsuz görevler ---
 // Her görev numarası herkes için hep aynı: 15 mekaniklik havuz her blokta tohumlu karıştırılır (art arda aynı mekanik yok).
 // Görev hikâyedeki kaynak bölümü (currentLevel) aynen oynatır; hikâye ilerlemesine ve hikâye anlarına dokunmaz.
+// Zorluk: oyun hızı (osSpeed) + düşman sıklığı (osIntMul); mekanik değişmez. Her 10 görevde boss, her 10'un 5'inde nefes görevi.
+// 31+: bazı görevlere ek kural (OS_MODS). Rütbe görev numarasından, Stardust görevlerde toplanır, hangarda gemi alınır.
+// Günlük sinyal: herkese aynı ek görev (yerel tarih), her çözülen sinyal projeye katkı (Yeni Astra → …).
 const OS_FIRST = 21;
 const OS_POOL = [2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19]; // boss'suz, L1 (öğretici) hariç
+const OS_BOSSES = [5, 10, 15]; // L20 final (ağabey) Open Space'te yok
 const OS_LINES = { // kartın ana cümlesi: hikâye yerine sadece mekanik
+  5: 'A rebuilt Vanguard blocks the route. Good luck.',
   9: 'The pods carry survivors. Shooting a pod costs a life!',
   11: 'The nebula hides ships and explosives. Each radar ping shows them for a moment.',
   12: 'Lightning strikes a whole lane.',
@@ -11574,55 +11591,385 @@ const OS_LINES = { // kartın ana cümlesi: hikâye yerine sadece mekanik
   18: 'Wreckage circles here in rings.',
   19: 'Space itself drags you sideways.',
 };
-function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext })); } catch(e) {} }
+const OS_DIFFS = ['EASY', 'NORMAL', 'HARD'];
+const OS_MODS = {
+  armored: { name: 'ARMORED SHIPS', tip: 'Modifier: ships take one extra hit.' },
+  dense:   { name: 'CROWDED SKIES', tip: 'Modifier: more ships than usual.' },
+  fast:    { name: 'OVERDRIVE',     tip: 'Modifier: everything moves faster.' },
+  nopow:   { name: 'NO SUPPLIES',   tip: 'Modifier: no power-ups this time.' },
+  onelife: { name: 'ONE LIFE',      tip: 'Modifier: a single hit ends the run.' },
+};
+const OS_RANKS = [[0, 'CADET'], [25, 'PILOT'], [50, 'LIEUTENANT'], [100, 'CAPTAIN'], [150, 'COMMANDER'], [200, 'ACE'], [300, 'LEGEND']];
+const OS_SKINS = [ // görünüş; hepsi aynı güç. Kullanıcı yeni gemiler üretince burada görselle değişir (şimdilik renk)
+  { id: 'orig',    name: 'ORIGINAL', rank: 0,   cost: 0 },
+  { id: 'eclipse', name: 'ECLIPSE',  rank: 25,  cost: 300,  tint: '#ffcf5a' },
+  { id: 'crimson', name: 'CRIMSON',  rank: 50,  cost: 800,  tint: '#ff3d5e' },
+  { id: 'aurora',  name: 'AURORA',   rank: 100, cost: 1500, tint: '#3dffb0' },
+  { id: 'void',    name: 'VOID',     rank: 150, cost: 2500, tint: '#a65cff' },
+  { id: 'solar',   name: 'SOLAR',    rank: 200, cost: 4000, tint: '#ff8a1f' },
+];
+const OS_SIG_NAMES = { 2: 'SPLIT SIGNAL', 3: 'RAM SIGNAL', 4: 'BURST SIGNAL', 6: 'ROCK SIGNAL', 7: 'DARK SIGNAL', 8: 'DRILL SIGNAL', 9: 'POD SIGNAL', 11: 'GHOST SIGNAL', 12: 'STORM SIGNAL', 13: 'WARP SIGNAL', 14: 'DATA SIGNAL', 16: 'RIFT SIGNAL', 17: 'MIRROR SIGNAL', 18: 'RING SIGNAL', 19: 'DRIFT SIGNAL' };
+const OS_SIG_LINES = ['A supply convoy is under attack.', 'A lost pod is calling for help.', 'Raiders were spotted on the route.', 'A relay went silent. Find out why.', 'An old Void ship woke up.', 'Colonists need an escort home.', 'Strange readings near the route.'];
+const OS_STEP = [5, 12, 20, 30, 45, 60]; // proje başına sinyal eşikleri
+const OS_PROJECTS = [
+  { name: 'NEW ASTRA', img: 'ASSETS/story/ending-g4-v2.jpg', stages: [
+    ['COMMUNICATION STATION', 'Astra can call home again. Every day, more voices answer.'],
+    ['POWER GENERATOR', 'The colony lights stay on through the night.'],
+    ['MEDICAL BAY', 'The wounded of the war are finally cared for.'],
+    ['RESIDENTIAL DISTRICT', 'Families leave the shelters for real homes.'],
+    ['RESEARCH CENTER', 'They study the black hole now, instead of fearing it.'],
+    ['NEW ASTRA', 'New Astra stands. The lost colony is a home again.']] },
+  { name: 'BELT OUTPOST', img: 'ASSETS/story/mine-base-v2.jpg', stages: [
+    ['SUPPLY DOCK', 'Ships can refuel in the belt again.'],
+    ['ORE REFINERY', 'The old mine works for the colony now.'],
+    ['REPAIR BAY', 'Damaged ships no longer drift home alone.'],
+    ['CREW QUARTERS', 'Miners live here by choice, not by force.'],
+    ['SIGNAL TOWER', 'The belt is mapped. No one gets lost here anymore.'],
+    ['BELT OUTPOST', 'The outpost guards the halfway point home.']] },
+  { name: 'NEBULA BEACON', img: 'ASSETS/backgrounds/nebula-v3.jpg', stages: [
+    ['RELAY BUOY', 'The first light shines inside the nebula.'],
+    ['STORM SHIELD', 'Ships pass the ion storms safely.'],
+    ['NAVIGATION ARRAY', 'Hidden paths through the nebula are charted.'],
+    ['PILOT STATION', 'Young pilots train where the war was fought.'],
+    ['DEEP SCANNER', 'Nothing hides in the nebula anymore.'],
+    ['NEBULA BEACON', 'The beacon guides every ship between the stars.']] },
+  { name: 'HORIZON OBSERVATORY', img: 'ASSETS/story/trans-3-4-v3.jpg', stages: [
+    ['SURVEY PROBE', 'A probe circles the black hole, listening.'],
+    ['GRAVITY ANCHOR', 'A station holds its place at the edge.'],
+    ['LISTENING POST', 'Old signals from the war are finally heard.'],
+    ['OBSERVATION DECK', 'People come to watch the light bend.'],
+    ['DEEP ARRAY', 'The black hole is no longer a mystery.'],
+    ['HORIZON OBSERVATORY', 'At the edge of the dark, a light that stays.']] },
+];
+const _osProjImgs = {};
+function osProjImg(p) { const src = OS_PROJECTS[p].img; if (!_osProjImgs[src]) { const im = new Image(); im.src = src; _osProjImgs[src] = im; } return _osProjImgs[src]; }
+
 function osRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const _osBlocks = [];
 function osBlock(b) {
   if (_osBlocks[b]) return _osBlocks[b];
   const prev = b > 0 ? osBlock(b - 1) : null, r = osRng(0x51A7 + b * 7919), a = [...OS_POOL];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  if (prev && a[0] === prev[prev.length - 1]) [a[0], a[1]] = [a[1], a[0]]; // bloklar arası da art arda aynı mekanik yok
+  if (prev) { // bloklar arası: yeni bloğun ilk 4'ü önceki bloğun son 4'üyle aynı olmasın (art arda / çok yakın tekrar yok)
+    const tail = prev.slice(-4);
+    for (let i = 0; i < 4; i++) if (tail.includes(a[i])) { const j = a.findIndex((v, q) => q >= 4 && !tail.includes(v)); if (j > 0) [a[i], a[j]] = [a[j], a[i]]; }
+  }
   return (_osBlocks[b] = a);
 }
-function osSource(n) { const k = Math.max(0, n - OS_FIRST); return osBlock(Math.floor(k / OS_POOL.length))[k % OS_POOL.length]; }
-function startMission(n) { osMode = true; osMission = n; startLevel(osSource(n)); }
-function drawOpenSpace() {
-  const zc = SECTOR_COLORS[4], img = cardImgs[4];
+// Görev n'in tanımı: kaynak bölüm, boss mu, nefes mi, ek kural
+function osDef(n) {
+  if (n % 10 === 0) return { src: OS_BOSSES[(n / 10) % 3], boss: true, mod: null };
+  const k = Math.max(0, n - OS_FIRST - (Math.floor((n - 1) / 10) - 2)); // boss görevleri (30, 40, …) sayılmaz
+  const src = osBlock(Math.floor(k / OS_POOL.length))[k % OS_POOL.length];
+  const calm = n % 10 === 5, r = osRng(n * 2654435761)();
+  let mod = null;
+  if (n >= 31 && !calm && r < 0.55) mod = ['armored', 'dense', 'fast', 'nopow'][Math.floor(r / 0.55 * 4)];
+  return { src, boss: false, calm, mod };
+}
+function osSource(n) { return osDef(n).src; }
+function osSpeedFor(n, diff, mod) {
+  const d = n % 10;
+  let s = 1 + Math.min(0.2, Math.max(0, n - OS_FIRST) * 0.004) + (d === 5 ? -0.06 : d === 9 ? 0.04 : 0) + [-0.14, 0, 0.1][diff] + (mod === 'fast' ? 0.08 : 0);
+  return Math.max(0.8, Math.min(1.3, s));
+}
+function osThreat(n, diff) { if (n % 10 === 0) return 5; const def = osDef(n); return Math.max(1, Math.min(5, Math.round((osSpeedFor(n, diff, def.mod) - 0.8) / 0.5 * 4) + 1 + (def.mod && def.mod !== 'fast' ? 1 : 0))); }
+function osRank(n) { let r = OS_RANKS[0][1]; for (const [t, nm] of OS_RANKS) if (n >= t) r = nm; return r; } // n: geçilen en yüksek görev
+function osNextRank(n) { return OS_RANKS.find(([t]) => t > n) || null; }
+function osRankAt(t) { return (OS_RANKS.find(([x]) => x === t) || [0, 'CADET'])[1]; }
+// Günlük sinyal: yerel tarihten gün numarası (1 = 2026-12-01)
+function osDay() { const d = new Date(); return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026, 11, 1)) / 86400000) + 1; }
+function osDailyDef(day) {
+  const r = osRng(day * 40503 + 17), src = OS_POOL[Math.floor(r() * OS_POOL.length)];
+  const mod = ['onelife', 'armored', 'dense', 'fast', 'nopow'][Math.floor(r() * 5)];
+  return { src, mod, name: OS_SIG_NAMES[src] || 'UNKNOWN SIGNAL', line: OS_SIG_LINES[Math.floor(r() * OS_SIG_LINES.length)] };
+}
+function osProjState(sig) { // hangi proje, kaçıncı aşama, sonraki eşik
+  const p = Math.floor(sig / 60);
+  if (p >= OS_PROJECTS.length) return { p: OS_PROJECTS.length - 1, stage: 6, done: true, have: 60, need: 60 };
+  const have = sig - p * 60; let stage = 0; while (stage < 6 && have >= OS_STEP[stage]) stage++;
+  return { p, stage, done: false, have, need: OS_STEP[Math.min(5, stage)] };
+}
+function osPopulation(sig) { return 1200 + sig * 85; }
+
+function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext, diff: osDiff, dust: osDust, skins: osSkins, skin: osSkin, d: osDailyDone, sig: osSig })); } catch(e) {} }
+let osSpeed = 1, osIntMul = 1, osBossMul = 1, osMods = {}, osDaily = 0, osDustArr = [], osDustT = 0, osDustGot = 0, osResult = null, osStageUp = null, osHangarSel = 0, osMsg = '', osMsgT = 0;
+let osBtn = null, osDiffBtns = [], osDailyBtn = null, osProjBtn = null, osHangarBtn = null, osHangarRows = [];
+function osSetup(n, def, diff) { // görev ayarlarını uygula
+  osSpeed = osSpeedFor(n, diff, def.mod);
+  osIntMul = [1.15, 1, 0.9][diff] * (def.mod === 'dense' ? 0.82 : 1) * (def.calm ? 1.12 : 1);
+  osBossMul = (1 + Math.min(0.6, Math.floor(Math.max(0, n - OS_FIRST) / 30) * 0.15)) * [0.8, 1, 1.2][diff];
+  osMods = def.mod ? { [def.mod]: true } : {};
+}
+function startMission(n) { osMode = true; osDaily = 0; osMission = n; const def = osDef(n); osSetup(n, def, osDiff); startLevel(def.src); }
+function startDaily() {
+  const day = osDay(), def = osDailyDef(day);
+  osMode = true; osDaily = day; osMission = -day; // negatif: günlük sinyal
+  osSpeed = 1.05 + (def.mod === 'fast' ? 0.08 : 0); osIntMul = def.mod === 'dense' ? 0.82 : 1; osBossMul = 1; osMods = { [def.mod]: true };
+  startLevel(def.src);
+}
+function osApply() { // startLevel sonunda (yeniden deneme dahil)
+  mineDone = true; archiveDone = true; l19Sig = -1; // hikâye anları (maden sayfası, arşiv mesajı, L19 sinyali) yok
+  if (osMods.onelife) lives = 1;
+  if (LEVEL_BRIEFS[currentLevel] && LEVEL_BRIEFS[currentLevel].mech) bossStage = 1; // boss görevinde atmosfer (hikâye) kartı atlanır
+  osDustArr = []; osDustT = 90; osDustGot = 0; osResult = null;
+}
+function osHp(hp) { return osMission && osMods.armored ? Math.min(3, hp + 1) : hp; }
+function osLabel() { return osDaily ? `DAILY SIGNAL  ·  ${String(osDaily).padStart(3, '0')}` : `OPEN SPACE  ·  MISSION ${osMission}`; }
+function osFinish() { // görev bitti (bölüm sonu ya da boss)
+  const res = { dust: osDustGot, promo: null, daily: false, stage: null };
+  if (osDaily) {
+    if (osDailyDone !== osDaily) {
+      const before = osProjState(osSig);
+      osDailyDone = osDaily; osSig++; osDust += 25; res.dust += 25; res.daily = true;
+      const after = osProjState(osSig);
+      if (after.p !== before.p || after.stage !== before.stage) { const p = after.stage === 0 ? before.p : after.p, st = after.stage === 0 ? 6 : after.stage; osStageUp = { p, stage: st }; res.stage = OS_PROJECTS[p].stages[st - 1][0]; }
+    }
+  } else if (osMission + 1 > osNext) {
+    const prevRank = osRank(osNext - 1);
+    osNext = osMission + 1;
+    const nr = osRank(osNext - 1);
+    if (nr !== prevRank) res.promo = nr;
+  }
+  osResult = res; osDustArr = []; osSave();
+}
+// --- Stardust: görevlerde şeritlerde süzülen parıltılar (toplamak isteğe bağlı: risk / ödül) ---
+function updateOsDust() {
+  if (--osDustT <= 0 && !boss) {
+    osDustT = 130 + Math.floor(Math.random() * 70);
+    const lane = Math.floor(Math.random() * 3), n = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) osDustArr.push({ x: LANE_CENTERS[lane], y: -20 - i * 34, ph: Math.random() * 6 });
+  }
+  const py = player.y;
+  osDustArr = osDustArr.filter(d => {
+    d.y += 3.4;
+    if (!player.dead && Math.abs(d.x - player.x) < 32 && Math.abs(d.y - py) < 42) {
+      osDustGot++; osDust++; spawnCollectEffect(d.x, d.y, '#ffe08a');
+      if (Sound.sfx.coin) Sound.sfx.coin(); else if (osDustGot % 3 === 0) Sound.sfx.click();
+      return false;
+    }
+    if (asteroids.some(q => Math.abs(q.x - d.x) < (q.wide ? q.wide / 2 : q.size || 30) + 12 && Math.abs(q.y - d.y) < (q.size || 30) + 12)) return false; // kayanın üstünde parıltı olmaz (oyuncuyu kayaya çekmesin)
+    if (ringRows.some(r => r.band ? d.y > r.y - r.len - 30 && d.y < r.y + 30 : Math.abs(r.y - d.y) < 34 && Math.abs(LANE_CENTERS[0] + ringGap(r) * LANE_SP - d.x) > 40)) return false; // L18: halka / tünel kayalarının üstünde de
+    return d.y < H + 30;
+  });
+}
+function drawDustIcon(x, y, r, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y);
+  ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = '#ffc531'; ctx.shadowBlur = r * 1.6;
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, rr = k % 2 ? r * 0.32 : r; ctx.lineTo(Math.cos(ang - Math.PI / 2) * rr, Math.sin(ang - Math.PI / 2) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function drawOsDust() { osDustArr.forEach(d => drawDustIcon(d.x, d.y, 8 + 2 * Math.sin(frameCount * 0.15 + d.ph), 0.95)); }
+function drawOsHud(topY) {
+  ctx.save(); ctx.textBaseline = 'middle';
+  drawDustIcon(W - 70, topY + 26, 6);
+  ctx.fillStyle = '#ffe9a8'; drawSpaced(String(osDustGot), W - 60, topY + 27, 11, 700, MONO_FONT, 1, null, 'left');
+  ctx.restore();
+}
+// --- Hangar: gemi görünümü (sadece Open Space'te) ---
+const _osSkinCv = {};
+function osSkinSprite(id) {
+  const sk = OS_SKINS.find(s => s.id === id);
+  if (!sk || !sk.tint || !spaceshipImg.complete || !spaceshipImg.naturalWidth) return spaceshipImg;
+  if (_osSkinCv[id]) return _osSkinCv[id];
+  const c = document.createElement('canvas'); c.width = spaceshipImg.naturalWidth; c.height = spaceshipImg.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(spaceshipImg, 0, 0);
+  g.globalCompositeOperation = 'color'; g.fillStyle = sk.tint; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(spaceshipImg, 0, 0);
+  return (_osSkinCv[id] = c);
+}
+function osShipImg() { return osMission && osSkin !== 'orig' ? osSkinSprite(osSkin) : spaceshipImg; }
+function osTapSkin(i) {
+  const sk = OS_SKINS[i], best = osNext - 1;
+  osHangarSel = i;
+  if (osSkins.includes(sk.id)) { osSkin = sk.id; osMsg = `${sk.name} EQUIPPED`; }
+  else if (best < sk.rank) { osMsg = `REACH ${osRankAt(sk.rank)} (MISSION ${sk.rank}) FIRST`; }
+  else if (osDust < sk.cost) { osMsg = `YOU NEED ${sk.cost - osDust} MORE STARDUST`; }
+  else { osDust -= sk.cost; osSkins.push(sk.id); osSkin = sk.id; osMsg = `${sk.name} UNLOCKED`; Sound.sfx.clear && Sound.sfx.clear(); }
+  osMsgT = 120; osSave();
+}
+// --- Ekran yardımcıları ---
+function osBackdrop(img, dark) {
   ctx.fillStyle = '#03040d'; ctx.fillRect(0, 0, W, H);
   if (img && img.complete && img.naturalWidth) {
     const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * sc, ih = img.naturalHeight * sc;
     ctx.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
-    ctx.fillStyle = 'rgba(2,3,12,0.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(2,3,12,${dark})`; ctx.fillRect(0, 0, W, H);
   } else drawStars();
-  ctx.save();
-  ctx.textBaseline = 'middle';
+}
+function osBack(zc) {
   ctx.fillStyle = zc; ctx.strokeStyle = zc; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(22, 26); ctx.lineTo(15, 32); ctx.lineTo(22, 38); ctx.stroke();
   drawSpaced('BACK', 30, 32, 13, 700, TEXT_FONT, 2, null, 'left');
-  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
-  drawSpaced('OPEN SPACE', W / 2, 104, 24, 700, UI_FONT, 3, W - 40);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = 'rgba(220,235,255,0.7)';
-  drawSpaced(`MISSIONS CLEARED  ·  ${osNext - OS_FIRST}`, W / 2, 138, 11, 600, MONO_FONT, 2);
-  const my = H * 0.44;
-  ctx.fillStyle = 'rgba(220,235,255,0.75)';
-  drawSpaced('NEXT MISSION', W / 2, my - 58, 12, 600, MONO_FONT, 4);
-  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 22;
-  drawSpaced(String(osNext), W / 2, my, 64, 700, UI_FONT, 4);
-  ctx.shadowBlur = 0;
-  ctx.font = `600 15px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(232,243,255,0.85)'; ctx.textAlign = 'center';
-  ctx.fillText('The war is over, but space is not safe.', W / 2, my + 70);
-  ctx.fillText('Guard the route between Earth and Astra.', W / 2, my + 94);
-  const bw = CARD_PLAY.w, bh = CARD_PLAY.h, bx = W / 2 - bw / 2, by = H * 0.7;
-  osBtn = { x: bx, y: by, w: bw, h: bh };
-  chamferPath(bx, by, bw, bh, 14);
-  const pg = ctx.createLinearGradient(0, by, 0, by + bh);
-  pg.addColorStop(0, zc + '55'); pg.addColorStop(1, zc + '18');
+}
+function osPanel(x, y, w, h, col, glow) {
+  chamferPath(x, y, w, h, 12);
+  ctx.fillStyle = 'rgba(6,10,24,0.82)'; ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = glow ? 2 : 1.2; if (glow) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+  ctx.stroke(); ctx.shadowBlur = 0;
+}
+function osButton(r, label, col, pulse) {
+  chamferPath(r.x, r.y, r.w, r.h, 12);
+  const pg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+  pg.addColorStop(0, col + '55'); pg.addColorStop(1, col + '18');
   ctx.fillStyle = '#060a18'; ctx.fill(); ctx.fillStyle = pg; ctx.fill();
-  const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.08);
-  ctx.strokeStyle = zc; ctx.lineWidth = 2; ctx.shadowColor = zc; ctx.shadowBlur = 8 + 8 * pulse; ctx.stroke(); ctx.shadowBlur = 0;
-  ctx.fillStyle = '#eafcff';
-  drawSpaced('LAUNCH', W / 2, by + bh / 2 + 1, 16, 700, UI_FONT, 4);
+  ctx.strokeStyle = col; ctx.lineWidth = 2;
+  if (pulse) { ctx.shadowColor = col; ctx.shadowBlur = 8 + 8 * (0.6 + 0.4 * Math.sin(frameCount * 0.08)); }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#eafcff'; drawSpaced(label, r.x + r.w / 2, r.y + r.h / 2 + 1, 15, 700, UI_FONT, 3, r.w - 16);
+}
+function drawOpenSpace() {
+  const zc = SECTOR_COLORS[4];
+  osBackdrop(cardImgs[4], 0.66);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  osBack(zc);
+  drawDustIcon(W - 74, 32, 7); ctx.fillStyle = '#ffe9a8'; drawSpaced(String(osDust), W - 62, 33, 13, 700, MONO_FONT, 1, null, 'left');
+  const best = osNext - 1;
+  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
+  drawSpaced('OPEN SPACE', W / 2, 86, 24, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
+  ctx.fillStyle = zc; drawSpaced(osRank(best), W / 2, 118, 13, 700, UI_FONT, 3);
+  const nr = osNextRank(best);
+  ctx.fillStyle = 'rgba(220,235,255,0.65)';
+  drawSpaced(nr ? `NEXT RANK: ${nr[1]} AT MISSION ${nr[0]}` : 'HIGHEST RANK', W / 2, 140, 10, 600, MONO_FONT, 1.5);
+  // Sıradaki görev
+  const def = osDef(osNext), y0 = 176;
+  osPanel(20, y0, W - 40, 222, zc, false);
+  ctx.fillStyle = 'rgba(220,235,255,0.75)';
+  drawSpaced(def.boss ? 'BOSS MISSION' : def.calm ? 'NEXT MISSION  ·  CALM' : 'NEXT MISSION', W / 2, y0 + 24, 11, 600, MONO_FONT, 3);
+  ctx.fillStyle = '#fff'; ctx.shadowColor = def.boss ? '#ff4d66' : zc; ctx.shadowBlur = 20;
+  drawSpaced(String(osNext), W / 2, y0 + 66, 46, 700, UI_FONT, 3); ctx.shadowBlur = 0;
+  const th = osThreat(osNext, osDiff);
+  ctx.fillStyle = 'rgba(220,235,255,0.6)'; drawSpaced('THREAT', W / 2 - 58, y0 + 106, 9, 600, MONO_FONT, 2);
+  for (let k = 0; k < 5; k++) { const sx = W / 2 - 20 + k * 16; ctx.beginPath(); ctx.moveTo(sx + 3, y0 + 102); ctx.lineTo(sx + 14, y0 + 102); ctx.lineTo(sx + 11, y0 + 110); ctx.lineTo(sx, y0 + 110); ctx.closePath(); ctx.fillStyle = k < th ? (th >= 5 ? '#ff4d66' : zc) : 'rgba(255,255,255,0.12)'; ctx.fill(); }
+  ctx.fillStyle = def.mod ? '#ffb347' : 'rgba(220,235,255,0.5)';
+  drawSpaced(def.mod ? `+ ${OS_MODS[def.mod].name}` : def.boss ? 'A BOSS WAITS AT THE END' : ' ', W / 2, y0 + 128, 10, 700, MONO_FONT, 2);
+  osBtn = { x: W / 2 - 100, y: y0 + 146, w: 200, h: 46 };
+  osButton(osBtn, 'LAUNCH', zc, true);
+  // Zorluk
+  osDiffBtns = [];
+  const dw = (W - 40 - 16) / 3;
+  OS_DIFFS.forEach((d, i) => {
+    const r = { x: 20 + i * (dw + 8), y: y0 + 208, w: dw, h: 0 };
+    osDiffBtns.push({ x: r.x, y: y0 + 232, w: dw, h: 34 });
+  });
+  osDiffBtns.forEach((r, i) => {
+    chamferPath(r.x, r.y, r.w, r.h, 8);
+    ctx.fillStyle = i === osDiff ? zc + '33' : 'rgba(6,10,24,0.8)'; ctx.fill();
+    ctx.strokeStyle = i === osDiff ? zc : 'rgba(255,255,255,0.2)'; ctx.lineWidth = i === osDiff ? 1.8 : 1; ctx.stroke();
+    ctx.fillStyle = i === osDiff ? '#fff' : 'rgba(220,235,255,0.55)';
+    drawSpaced(OS_DIFFS[i], r.x + r.w / 2, r.y + r.h / 2 + 1, 11, 700, UI_FONT, 2);
+  });
+  // Günlük sinyal
+  const day = osDay(), dd = osDailyDef(day), dy = y0 + 282, done = osDailyDone === day;
+  const sc = '#3fd3ff';
+  osPanel(20, dy, W - 40, 112, sc, !done && frameCount % 60 < 40);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = done ? 'rgba(220,235,255,0.55)' : sc;
+  drawSpaced(done ? 'SIGNAL DECODED' : 'INCOMING SIGNAL', 36, dy + 20, 10, 700, MONO_FONT, 2.5, null, 'left');
+  ctx.fillStyle = 'rgba(220,235,255,0.55)';
+  drawSpaced(`DAILY ${String(day).padStart(3, '0')}`, W - 36 - 70, dy + 20, 10, 600, MONO_FONT, 2, null, 'left');
+  ctx.fillStyle = '#fff'; drawSpaced(dd.name, 36, dy + 46, 16, 700, UI_FONT, 2, W - 200, 'left');
+  ctx.font = `600 13px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(232,243,255,0.8)';
+  ctx.fillText(done ? 'Come back tomorrow for a new signal.' : dd.line, 36, dy + 72);
+  ctx.fillStyle = '#ffb347'; drawSpaced(done ? (() => { const t = new Date(), m = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) - t, s = Math.floor(m / 1000); return `NEXT IN ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; })() : `+ ${OS_MODS[dd.mod].name}`, 36, dy + 94, 10, 700, MONO_FONT, 2, null, 'left');
+  ctx.textAlign = 'center';
+  osDailyBtn = done ? null : { x: W - 36 - 110, y: dy + 38, w: 110, h: 38 };
+  if (osDailyBtn) osButton(osDailyBtn, 'INVESTIGATE', sc, false);
+  // Proje
+  const ps = osProjState(osSig), P = OS_PROJECTS[ps.p], py = dy + 124;
+  osProjBtn = { x: 20, y: py, w: W - 40, h: 86 };
+  osPanel(20, py, W - 40, 86, '#7dffb0', false);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#7dffb0'; drawSpaced(P.name, 36, py + 20, 12, 700, UI_FONT, 2, W - 160, 'left');
+  ctx.fillStyle = 'rgba(220,235,255,0.6)';
+  drawSpaced(ps.done ? 'ALL PROJECTS COMPLETE' : `STAGE ${ps.stage}/6  ·  ${ps.have}/${ps.need} SIGNALS`, 36, py + 42, 10, 600, MONO_FONT, 1.5, null, 'left');
+  const bw = W - 72, f = ps.done ? 1 : Math.min(1, ps.have / ps.need);
+  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(36, py + 56, bw, 5);
+  ctx.fillStyle = '#7dffb0'; ctx.fillRect(36, py + 56, bw * f, 5);
+  ctx.fillStyle = 'rgba(220,235,255,0.6)';
+  drawSpaced(`POPULATION ${osPopulation(osSig).toLocaleString('en-US')}`, 36, py + 74, 10, 600, MONO_FONT, 1.5, null, 'left');
+  ctx.textAlign = 'center';
+  // Hangar
+  osHangarBtn = { x: W / 2 - 90, y: py + 100, w: 180, h: 40 };
+  osButton(osHangarBtn, 'HANGAR', zc, false);
+  ctx.restore();
+}
+function drawOsHangar() {
+  const zc = SECTOR_COLORS[4];
+  osBackdrop(cardImgs[4], 0.78);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  osBack(zc);
+  drawDustIcon(W - 74, 32, 7); ctx.fillStyle = '#ffe9a8'; drawSpaced(String(osDust), W - 62, 33, 13, 700, MONO_FONT, 1, null, 'left');
+  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
+  drawSpaced('HANGAR', W / 2, 86, 24, 700, UI_FONT, 3); ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(220,235,255,0.6)'; drawSpaced('LOOKS ONLY  ·  EVERY SHIP FLIES THE SAME', W / 2, 114, 9, 600, MONO_FONT, 1.5);
+  const sk = OS_SKINS[osHangarSel], img = osSkinSprite(sk.id);
+  if (img && (img.width || img.naturalWidth)) { const s = 1.9, wv = SHIP_W * s, hv = SHIP_H * s; ctx.save(); ctx.translate(W / 2, 200 + Math.sin(frameCount * 0.05) * 4); ctx.drawImage(img, -wv / 2, -hv / 2, wv, hv); ctx.restore(); }
+  ctx.fillStyle = '#fff'; drawSpaced(sk.name, W / 2, 282, 15, 700, UI_FONT, 3);
+  osHangarRows = [];
+  const best = osNext - 1;
+  OS_SKINS.forEach((s, i) => {
+    const r = { x: 20, y: 308 + i * 60, w: W - 40, h: 52 };
+    osHangarRows.push(r);
+    const owned = osSkins.includes(s.id), eq = osSkin === s.id, open = best >= s.rank;
+    osPanel(r.x, r.y, r.w, r.h, eq ? zc : 'rgba(255,255,255,0.25)', eq);
+    const ic = osSkinSprite(s.id);
+    if (ic && (ic.width || ic.naturalWidth)) { ctx.globalAlpha = open || owned ? 1 : 0.35; ctx.drawImage(ic, r.x + 12, r.y + 8, 36, 36); ctx.globalAlpha = 1; }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = open || owned ? '#fff' : 'rgba(220,235,255,0.45)';
+    drawSpaced(s.name, r.x + 60, r.y + 18, 13, 700, UI_FONT, 2, null, 'left');
+    ctx.fillStyle = 'rgba(220,235,255,0.55)';
+    drawSpaced(s.rank ? `${osRankAt(s.rank)} RANK` : 'STARTER', r.x + 60, r.y + 36, 9, 600, MONO_FONT, 1.5, null, 'left');
+    ctx.textAlign = 'right';
+    if (eq) { ctx.fillStyle = zc; drawSpaced('EQUIPPED', r.x + r.w - 76, r.y + 26, 10, 700, MONO_FONT, 1.5, null, 'left'); }
+    else if (owned) { ctx.fillStyle = 'rgba(220,235,255,0.75)'; drawSpaced('EQUIP', r.x + r.w - 58, r.y + 26, 10, 700, MONO_FONT, 1.5, null, 'left'); }
+    else { drawDustIcon(r.x + r.w - 70, r.y + 26, 5, open ? 1 : 0.4); ctx.fillStyle = open ? (osDust >= s.cost ? '#ffe9a8' : '#ff8a9a') : 'rgba(220,235,255,0.4)'; drawSpaced(String(s.cost), r.x + r.w - 60, r.y + 27, 11, 700, MONO_FONT, 1, null, 'left'); }
+    ctx.textAlign = 'center';
+  });
+  if (osMsgT > 0) { osMsgT--; ctx.globalAlpha = Math.min(1, osMsgT / 20); ctx.fillStyle = '#ffe08a'; drawSpaced(osMsg, W / 2, H - 40, 11, 700, MONO_FONT, 1.5, W - 30); ctx.globalAlpha = 1; }
+  ctx.restore();
+}
+function drawOsStage() {
+  const S = osStageUp; if (!S) { state = 'os'; return; }
+  const P = OS_PROJECTS[S.p], st = P.stages[S.stage - 1];
+  osBackdrop(osProjImg(S.p), 0.5);
+  const g = ctx.createLinearGradient(0, H * 0.45, 0, H); g.addColorStop(0, 'rgba(2,3,12,0)'); g.addColorStop(1, 'rgba(2,3,12,0.92)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#7dffb0'; drawSpaced(`${P.name}  ·  STAGE ${S.stage}/6`, W / 2, H * 0.6, 11, 700, MONO_FONT, 2.5, W - 30);
+  ctx.fillStyle = '#fff'; ctx.shadowColor = '#7dffb0'; ctx.shadowBlur = 16;
+  drawSpaced(st[0], W / 2, H * 0.65, 20, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
+  ctx.font = `600 16px ${TEXT_FONT}`; ctx.fillStyle = '#e8f3ff';
+  wrapText(st[1], W - 80).forEach((r, k) => ctx.fillText(r.text, W / 2, H * 0.72 + k * 24));
+  ctx.fillStyle = 'rgba(220,235,255,0.6)';
+  drawSpaced(`POPULATION ${osPopulation(osSig).toLocaleString('en-US')}`, W / 2, H * 0.82, 10, 600, MONO_FONT, 2);
+  ctx.globalAlpha = 0.5 + 0.4 * Math.sin(frameCount * 0.08); ctx.fillStyle = '#fff';
+  drawSpaced('TAP TO CONTINUE', W / 2, H - 70, 11, 600, MONO_FONT, 3);
+  ctx.restore();
+}
+function osTap(mx, my) { // Open Space ekranlarında dokunma
+  if (state === 'osstage') { Sound.sfx.click(); osStageUp = null; state = 'os'; return; }
+  if (mx < 100 && my < 56) { Sound.sfx.click(); if (state === 'oshangar') state = 'os'; else { osMode = false; state = 'menu'; } return; }
+  if (state === 'oshangar') { const i = osHangarRows.findIndex(r => inBtn(r, mx, my)); if (i >= 0) { Sound.sfx.click(); osTapSkin(i); } return; }
+  if (osBtn && inBtn(osBtn, mx, my)) { Sound.sfx.click(); startMission(osNext); return; }
+  const di = osDiffBtns.findIndex(r => inBtn(r, mx, my)); if (di >= 0) { Sound.sfx.click(); osDiff = di; osSave(); return; }
+  if (osDailyBtn && inBtn(osDailyBtn, mx, my)) { Sound.sfx.click(); startDaily(); return; }
+  if (osProjBtn && inBtn(osProjBtn, mx, my)) { const ps = osProjState(osSig); if (ps.stage > 0 || ps.p > 0) { Sound.sfx.click(); osStageUp = ps.stage > 0 ? { p: ps.p, stage: ps.stage } : { p: ps.p - 1, stage: 6 }; state = 'osstage'; } return; }
+  if (osHangarBtn && inBtn(osHangarBtn, mx, my)) { Sound.sfx.click(); osHangarSel = Math.max(0, OS_SKINS.findIndex(s => s.id === osSkin)); state = 'oshangar'; }
+}
+function drawOsResultExtra(C) {
+  if (!osResult) return;
+  const lines = [];
+  if (osResult.dust) lines.push(['dust', `+${osResult.dust} STARDUST`, '#ffe9a8']);
+  if (osResult.daily) lines.push(['', 'SIGNAL DECODED  ·  +1 TO ' + OS_PROJECTS[Math.min(OS_PROJECTS.length - 1, osProjState(osSig - 1).p)].name, '#3fd3ff']);
+  if (osResult.promo) lines.push(['', `PROMOTED  ·  ${osResult.promo}`, '#ffe08a']);
+  if (osResult.stage) lines.push(['', `NEW STAGE  ·  ${osResult.stage}`, '#7dffb0']);
+  ctx.save(); ctx.textBaseline = 'middle';
+  lines.forEach(([ic, t, col], k) => {
+    const y = C.y + C.h + 30 + k * 26;
+    ctx.fillStyle = col; drawSpaced(t, W / 2 + (ic ? 10 : 0), y, 12, 700, MONO_FONT, 2, W - 40);
+    if (ic) { ctx.font = `700 12px ${MONO_FONT}`; drawDustIcon(W / 2 - ctx.measureText(t).width / 2 - 22, y, 6); }
+  });
   ctx.restore();
 }
 
@@ -11761,9 +12108,9 @@ function drawResult() {
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `700 11px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(200,230,255,0.65)';
-  const label = isBoss ? `${BOSS_NAMES[currentZone]} DEFEATED` : osMission ? `OPEN SPACE · MISSION ${osMission}` : `${MENU_CARDS[currentZone - 1].name.toUpperCase()} · LEVEL ${currentLevel}`;
+  const label = isBoss ? `${BOSS_NAMES[currentZone]} DEFEATED` : osMission ? (osResult && osResult.bossWin ? `${BOSS_NAMES[currentZone]} DEFEATED` : osLabel().replace(/  /g, ' ')) : `${MENU_CARDS[currentZone - 1].name.toUpperCase()} · LEVEL ${currentLevel}`;
   ctx.fillText(label, W / 2, C.y + 40);
-  const title = isBoss ? (currentLevel === LEVEL_COUNT ? 'VICTORY' : 'ZONE CLEAR') : osMission ? 'MISSION CLEAR' : 'LEVEL CLEAR';
+  const title = isBoss ? (currentLevel === LEVEL_COUNT ? 'VICTORY' : 'ZONE CLEAR') : osMission ? (osDaily ? 'SIGNAL DECODED' : 'MISSION CLEAR') : 'LEVEL CLEAR';
   ctx.fillStyle = '#fff';
   ctx.shadowColor = accent; ctx.shadowBlur = 14;
   drawSpaced(title, W / 2, C.y + 82, 24, 700, UI_FONT, 3, C.w - 40);
@@ -11796,6 +12143,7 @@ function drawResult() {
   });
   ctx.restore();
 
+  if (osMission && vt > 30) drawOsResultExtra(C);
   if (vt > RESULT_BTN_AT) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (vt - RESULT_BTN_AT) / 15);
@@ -11817,6 +12165,8 @@ function render() {
   if (state === 'menu') { drawMenu(); return; }
   if (state === 'map') { drawMap(); return; }
   if (state === 'os') { drawOpenSpace(); return; }
+  if (state === 'oshangar') { drawOsHangar(); return; }
+  if (state === 'osstage') { drawOsStage(); return; }
 
   riftAngTick();
   if (riftAng) drawRiftBackdrop(); // L16 ters dönme: arka plan ayrı döner (kenarsız)
@@ -11880,6 +12230,7 @@ function render() {
   if (hsOn() && state === 'play') drawHandshake();
   if (currentLevel === 10 && press) drawPress();
   if (currentLevel === 10 && crane && state !== 'levelcomplete') drawCrane(); // sisin üstünde: net kırmızı
+  if (osMission && osDustArr.length) drawOsDust();
   powerups.forEach(drawPowerup); // güçlendirmeler her zaman net: sisin üstünde
   drawLasers();
   eBullets.forEach(drawEBullet);
@@ -11933,11 +12284,11 @@ const _STEP = 1000 / 60;
 const GAME_SPEED = 1.2;
 function loop(timestamp) {
   requestAnimationFrame(loop);
-  if (state === 'map' && osMode) state = 'os'; // Open Space'te 'harita' = görev ekranı
+  if (state === 'map' && osMode) state = osStageUp ? 'osstage' : 'os'; // Open Space'te 'harita' = görev ekranı (yeni proje aşaması varsa önce o)
   if (_lastTime === 0) { _lastTime = timestamp; }
   const delta = Math.min(timestamp - _lastTime, 100);
   _lastTime = timestamp;
-  _accum += delta * (state === 'play' && !briefing && !(countdown > 0) && !introCard ? GAME_SPEED * (currentLevel === 16 ? riftScaleCur : 1) : 1); // oynanış hızı (menü, kart, 3-2-1 normal)
+  _accum += delta * (state === 'play' && !briefing && !(countdown > 0) && !introCard ? GAME_SPEED * (currentLevel === 16 ? riftScaleCur : 1) * (osMission ? osSpeed : 1) : 1); // oynanış hızı (menü, kart, 3-2-1 normal)
   while (_accum >= _STEP) {
     _slowFlip = !_slowFlip;
     if (!(slowMoT > 0 && _slowFlip)) update(); // ağır çekimde her ikinci adım atlanır
