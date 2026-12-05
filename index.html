@@ -476,7 +476,8 @@ function isZoneLocked(i) { if (MENU_CARDS[i].os) return !storyDone() && !devMode
 let osMode = false, osMission = 0; // osMode: Open Space ekranlarında · osMission: oynanan görev (0 = hikâye, <0 = günlük sinyal)
 const _osSaved = (() => { try { return JSON.parse(localStorage.getItem('ss_os') || '{}') || {}; } catch(e) { return {}; } })();
 let osNext = Math.max(21, _osSaved.m | 0), osDiff = [0, 1, 2].includes(_osSaved.diff) ? _osSaved.diff : 1, osDust = _osSaved.dust | 0;
-let osSkins = Array.isArray(_osSaved.skins) ? _osSaved.skins : ['orig'], osSkin = _osSaved.skin || 'orig', osDailyDone = _osSaved.d | 0, osSig = _osSaved.sig | 0;
+let osSkins = Array.isArray(_osSaved.skins) ? _osSaved.skins : ['orig'], osSkin = _osSaved.skin || 'orig', osDailyDone = _osSaved.d | 0, osSig = _osSaved.sig | 0, osIntroSeen = !!_osSaved.i;
+function isOsSub(s) { return s === 'os' || s === 'oshangar' || s === 'osstage' || s === 'osintro' || s === 'osset' || s === 'osdaily'; }
 function storyDone() { try { return localStorage.getItem('ss_complete') === '1'; } catch(e) { return false; } }
 const BOSS_NAMES = ['', 'VOID VANGUARD', 'ROCK TITAN', 'COMMAND CENTER', 'VOID LEADER'];
 let menuIdx  = 0;   // hedef kart indexi
@@ -952,13 +953,17 @@ document.addEventListener('keydown', e => {
   if (state === 'menu') {
     if (e.code === 'ArrowLeft')  menuIdx = Math.max(0, menuIdx - 1);
     if (e.code === 'ArrowRight') menuIdx = Math.min(MENU_CARDS.length - 1, menuIdx + 1);
-    if ((e.code === 'Enter' || e.code === 'Space') && !isZoneLocked(menuIdx)) { if (MENU_CARDS[menuIdx].os) { osMode = true; state = 'os'; } else { currentZone = menuIdx + 1; state = 'map'; } }
+    if ((e.code === 'Enter' || e.code === 'Space') && !isZoneLocked(menuIdx)) { if (MENU_CARDS[menuIdx].os) osOpen(); else { currentZone = menuIdx + 1; state = 'map'; } }
     return;
   }
-  if (state === 'oshangar' || state === 'osstage') { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { osStageUp = null; state = 'os'; } return; }
-  if (state === 'os') {
-    if (e.code === 'Escape') { osMode = false; state = 'menu'; }
-    if (e.code === 'Enter' || e.code === 'Space') startMission(osNext);
+  if (isOsSub(state)) {
+    if (e.code === 'Escape') osBackFrom();
+    else if (e.code === 'Enter' || e.code === 'Space') {
+      if (state === 'os') startMission(osNext);
+      else if (state === 'osstage') osBackFrom();
+      else if (state === 'osintro') { if (osIntroPg < 3) osIntroPg++; else { osIntroSeen = true; osSave(); state = 'os'; } }
+      else if (state === 'osdaily' && osDailyBtn) startDaily();
+    }
     return;
   }
   if (state === 'map') {
@@ -1022,8 +1027,7 @@ function edgeBack(startX, dx, dy) {
     if (bossStage) { bossStage = 0; briefAnimT = BOSS_CARD_T.start + 16; } // mekanik kartından atmosfer kartına
     else { briefing = false; state = 'map'; }
   } else if (state === 'map') state = 'menu';
-  else if (state === 'os') { osMode = false; state = 'menu'; }
-  else if (state === 'oshangar' || state === 'osstage') { osStageUp = null; state = 'os'; }
+  else if (isOsSub(state)) osBackFrom();
   else if (state === 'paused') state = 'play';
   else if (state === 'gameover') state = 'map';
   else return false;
@@ -1192,7 +1196,7 @@ canvas.addEventListener('click', e => {
     // OYNA butonu (merkez kart, kilitli değilse)
     if (!isZoneLocked(menuIdx)) {
       const py = CARD.y + CARD_PLAY.dy;
-      if (Math.abs(mx - W / 2) < CARD_PLAY.w / 2 && my > py && my < py + CARD_PLAY.h) { Sound.sfx.click(); if (MENU_CARDS[menuIdx].os) { osMode = true; state = 'os'; return; } currentZone = menuIdx + 1; state = 'map'; return; }
+      if (Math.abs(mx - W / 2) < CARD_PLAY.w / 2 && my > py && my < py + CARD_PLAY.h) { Sound.sfx.click(); if (MENU_CARDS[menuIdx].os) { osOpen(); return; } currentZone = menuIdx + 1; state = 'map'; return; }
     }
     return;
   }
@@ -1252,7 +1256,7 @@ canvas.addEventListener('click', e => {
     if (currentLevel === 20 && boss && boss.orb) { if (touchParried) { touchParried = false; return; } orbParry(); return; } // L20: küreyi geri çevir (dokunmatikte touchstart'ta yapıldı)
   }
 
-  if (state === 'os' || state === 'oshangar' || state === 'osstage') { osTap(mx, my); return; }
+  if (isOsSub(state)) { osTap(mx, my); return; }
   if (state === 'map') {
     if (mapPress) return;
     // Geri (sol üst)
@@ -9732,7 +9736,7 @@ function drawBriefing() {
   const cw = W - 48, cx = 24;
   ctx.font = `600 15px ${TEXT_FONT}`;
   // Ana cümle + ipuçları; boş satır araya boşluk koyar
-  const lines = [osMission && !bossStage ? (OS_LINES[currentLevel] || B.line) : B.line, ...B.tips, ...(osMission ? Object.keys(osMods).map(k => OS_MODS[k].tip) : [])].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
+  const lines = [osMission && !bossStage ? (OS_LINES[currentLevel] || B.line) : B.line, ...B.tips, ...(osMission ? Object.keys(osMods).map(k => OS_MODS[k].tip) : []), ...(osMission && !boss && !bossStage && osDust === 0 && osSkins.length === 1 ? ['Fly through the golden stardust to collect it. Spend it in the hangar.'] : [])].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
   const lineH = 21;
   const lys = paraYs(lines, lineH);
   const ch = 92 + 100 + lys.total + 22 + 48 + 24;
@@ -10270,11 +10274,11 @@ function update() {
 
   // Müzik: o anki ekrana göre bölge, yoğunluk ve ses seviyesi
   {
-    const mz = state === 'menu' ? Math.min(4, menuIdx + 1) : (state === 'os' || state === 'oshangar' || state === 'osstage') ? 4 : state === 'zonetransition' ? zoneTransIdx + 2 : state === 'intro' ? (isEndingPanels(cinePanels) ? 4 : 1) : currentZone;
+    const mz = state === 'menu' ? Math.min(4, menuIdx + 1) : isOsSub(state) ? 4 : state === 'zonetransition' ? zoneTransIdx + 2 : state === 'intro' ? (isEndingPanels(cinePanels) ? 4 : 1) : currentZone;
     const lastWave = !boss && currentLevel % 5 !== 0 && getWave() >= currentLevel * 5;
     const intense = state === 'play' && !briefing && !introCard && (!!boss || lastWave) && currentLevel !== 7;
     const inLevel = state === 'play' || state === 'paused' || state === 'gameover' || state === 'levelcomplete' || state === 'finalchoice';
-    const track = state === 'menu' || state === 'map' || state === 'os' || state === 'oshangar' || state === 'osstage' ? 'menu' : inLevel && boss ? 'boss' : 'zone';
+    const track = state === 'menu' || state === 'map' || isOsSub(state) ? 'menu' : inLevel && boss ? 'boss' : 'zone';
     Sound.setMusic(mz, intense, state === 'paused' ? 0.45 : state === 'play' && !briefing ? (unmakeDuck() ?? (currentLevel === 7 ? 0.35 : 1)) : 0.75, track, inLevel ? (currentLevel - 1) % 5 : 0);
   }
 
@@ -11691,7 +11695,7 @@ function osProjState(sig) { // hangi proje, kaçıncı aşama, sonraki eşik
 }
 function osPopulation(sig) { return 1200 + sig * 85; }
 
-function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext, diff: osDiff, dust: osDust, skins: osSkins, skin: osSkin, d: osDailyDone, sig: osSig })); } catch(e) {} }
+function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext, diff: osDiff, dust: osDust, skins: osSkins, skin: osSkin, d: osDailyDone, sig: osSig, i: osIntroSeen ? 1 : 0 })); } catch(e) {} }
 let osSpeed = 1, osIntMul = 1, osBossMul = 1, osMods = {}, osDaily = 0, osDustArr = [], osDustT = 0, osDustGot = 0, osResult = null, osStageUp = null, osHangarSel = 0, osMsg = '', osMsgT = 0;
 let osBtn = null, osDiffBtns = [], osDailyBtn = null, osProjBtn = null, osHangarBtn = null, osHangarRows = [];
 function osSetup(n, def, diff) { // görev ayarlarını uygula
@@ -11818,80 +11822,180 @@ function osButton(r, label, col, pulse) {
   ctx.stroke(); ctx.shadowBlur = 0;
   ctx.fillStyle = '#eafcff'; drawSpaced(label, r.x + r.w / 2, r.y + r.h / 2 + 1, 15, 700, UI_FONT, 3, r.w - 16);
 }
-function drawOpenSpace() {
-  const zc = SECTOR_COLORS[4];
-  osBackdrop(cardImgs[4], 0.66);
-  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+// --- Ana ekran (2026-12-05 sade: tek ana iş = sıradaki görev) ---
+const OS_DIFF_INFO = ['Slower and calmer. Enjoy the ride.', 'The pace you know from the story.', 'Faster and denser. For true aces.'];
+const OS_INTRO = [
+  ['OPEN SPACE', 'The war is over, but space is not safe yet. Fly endless missions and rise in rank.'],
+  ['STARDUST', 'Glowing stardust drifts through the lanes. Fly through it to collect it, then spend it in the hangar on new ships.'],
+  ['DAILY SIGNAL', 'A new signal arrives every day. Each one you decode helps rebuild Astra.'],
+  ['CHOOSE YOUR PACE', '']
+];
+let osIntroPg = 0, osDailyBtn2 = null, osSetBtn = null, osSetRows = [], osHelpBtn = null, osStageRet = 'os';
+function osOpen() { osMode = true; if (osIntroSeen) state = 'os'; else { osIntroPg = 0; osDiff = 1; state = 'osintro'; } }
+function osBackFrom() { // geri: alt ekrandan ana ekrana, ana ekrandan menüye
+  if (state === 'osstage') { osStageUp = null; state = osStageRet; osStageRet = 'os'; }
+  else if (state === 'os' || (state === 'osintro' && !osIntroSeen)) { osMode = false; state = 'menu'; }
+  else state = 'os';
+}
+function drawGear(x, y, r, col) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(frameCount * 0.004);
+  ctx.fillStyle = col; ctx.beginPath();
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 + Math.PI / 16, rr = k % 2 ? r * 0.78 : r; ctx.lineTo(Math.cos(a - 0.12) * rr, Math.sin(a - 0.12) * rr); ctx.lineTo(Math.cos(a + 0.12) * rr, Math.sin(a + 0.12) * rr); }
+  ctx.closePath(); ctx.fill();
+  ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function osTopBar(zc, gear) { // BACK · (ayar) · stardust
   osBack(zc);
-  drawDustIcon(W - 74, 32, 7); ctx.fillStyle = '#ffe9a8'; drawSpaced(String(osDust), W - 62, 33, 13, 700, MONO_FONT, 1, null, 'left');
+  ctx.font = `700 13px ${MONO_FONT}`;
+  const t = String(osDust), right = gear ? W - 58 : W - 22, tw = ctx.measureText(t).width + t.length - 1;
+  ctx.fillStyle = '#ffe9a8'; drawSpaced(t, right - tw, 33, 13, 700, MONO_FONT, 1, null, 'left');
+  drawDustIcon(right - tw - 12, 32, 7);
+  if (gear) { drawGear(W - 28, 32, 11, 'rgba(220,235,255,0.75)'); osSetBtn = { x: W - 52, y: 8, w: 48, h: 48 }; } else osSetBtn = null;
+}
+function drawOpenSpace() {
+  if (!osIntroSeen) { osIntroPg = 0; state = 'osintro'; drawOsIntro(); return; }
+  const zc = SECTOR_COLORS[4];
+  osBackdrop(cardImgs[4], 0.62);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  osTopBar(zc, true);
   const best = osNext - 1;
   ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
-  drawSpaced('OPEN SPACE', W / 2, 86, 24, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
-  ctx.fillStyle = zc; drawSpaced(osRank(best), W / 2, 118, 13, 700, UI_FONT, 3);
-  const nr = osNextRank(best);
-  ctx.fillStyle = 'rgba(220,235,255,0.65)';
-  drawSpaced(nr ? `NEXT RANK: ${nr[1]} AT MISSION ${nr[0]}` : 'HIGHEST RANK', W / 2, 140, 10, 600, MONO_FONT, 1.5);
+  drawSpaced('OPEN SPACE', W / 2, 100, 24, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
+  ctx.fillStyle = zc; drawSpaced(osRank(best), W / 2, 132, 13, 700, UI_FONT, 3);
   // Sıradaki görev
-  const def = osDef(osNext), y0 = 176;
-  osPanel(20, y0, W - 40, 222, zc, false);
-  ctx.fillStyle = 'rgba(220,235,255,0.75)';
-  drawSpaced(def.boss ? 'BOSS MISSION' : def.calm ? 'NEXT MISSION  ·  CALM' : 'NEXT MISSION', W / 2, y0 + 24, 11, 600, MONO_FONT, 3);
-  ctx.fillStyle = '#fff'; ctx.shadowColor = def.boss ? '#ff4d66' : zc; ctx.shadowBlur = 20;
-  drawSpaced(String(osNext), W / 2, y0 + 66, 46, 700, UI_FONT, 3); ctx.shadowBlur = 0;
+  const def = osDef(osNext), cy = H * 0.44;
+  ctx.fillStyle = def.boss ? '#ff8a9a' : 'rgba(220,235,255,0.75)';
+  drawSpaced(def.boss ? 'BOSS MISSION' : 'NEXT MISSION', W / 2, cy - 74, 12, 700, MONO_FONT, 3);
+  ctx.fillStyle = '#fff'; ctx.shadowColor = def.boss ? '#ff4d66' : zc; ctx.shadowBlur = 24;
+  drawSpaced(String(osNext), W / 2, cy - 18, 64, 700, UI_FONT, 3); ctx.shadowBlur = 0;
   const th = osThreat(osNext, osDiff);
-  ctx.fillStyle = 'rgba(220,235,255,0.6)'; drawSpaced('THREAT', W / 2 - 58, y0 + 106, 9, 600, MONO_FONT, 2);
-  for (let k = 0; k < 5; k++) { const sx = W / 2 - 20 + k * 16; ctx.beginPath(); ctx.moveTo(sx + 3, y0 + 102); ctx.lineTo(sx + 14, y0 + 102); ctx.lineTo(sx + 11, y0 + 110); ctx.lineTo(sx, y0 + 110); ctx.closePath(); ctx.fillStyle = k < th ? (th >= 5 ? '#ff4d66' : zc) : 'rgba(255,255,255,0.12)'; ctx.fill(); }
-  ctx.fillStyle = def.mod ? '#ffb347' : 'rgba(220,235,255,0.5)';
-  drawSpaced(def.mod ? `+ ${OS_MODS[def.mod].name}` : def.boss ? 'A BOSS WAITS AT THE END' : ' ', W / 2, y0 + 128, 10, 700, MONO_FONT, 2);
-  osBtn = { x: W / 2 - 100, y: y0 + 146, w: 200, h: 46 };
+  ctx.fillStyle = 'rgba(220,235,255,0.6)'; drawSpaced('THREAT', W / 2 - 58, cy + 36, 9, 600, MONO_FONT, 2);
+  for (let k = 0; k < 5; k++) { const sx = W / 2 - 20 + k * 16; ctx.beginPath(); ctx.moveTo(sx + 3, cy + 32); ctx.lineTo(sx + 14, cy + 32); ctx.lineTo(sx + 11, cy + 40); ctx.lineTo(sx, cy + 40); ctx.closePath(); ctx.fillStyle = k < th ? (th >= 5 ? '#ff4d66' : zc) : 'rgba(255,255,255,0.12)'; ctx.fill(); }
+  osBtn = { x: 40, y: cy + 72, w: W - 80, h: 60 };
   osButton(osBtn, 'LAUNCH', zc, true);
-  // Zorluk
-  osDiffBtns = [];
-  const dw = (W - 40 - 16) / 3;
-  OS_DIFFS.forEach((d, i) => {
-    const r = { x: 20 + i * (dw + 8), y: y0 + 208, w: dw, h: 0 };
-    osDiffBtns.push({ x: r.x, y: y0 + 232, w: dw, h: 34 });
-  });
-  osDiffBtns.forEach((r, i) => {
-    chamferPath(r.x, r.y, r.w, r.h, 8);
-    ctx.fillStyle = i === osDiff ? zc + '33' : 'rgba(6,10,24,0.8)'; ctx.fill();
-    ctx.strokeStyle = i === osDiff ? zc : 'rgba(255,255,255,0.2)'; ctx.lineWidth = i === osDiff ? 1.8 : 1; ctx.stroke();
-    ctx.fillStyle = i === osDiff ? '#fff' : 'rgba(220,235,255,0.55)';
-    drawSpaced(OS_DIFFS[i], r.x + r.w / 2, r.y + r.h / 2 + 1, 11, 700, UI_FONT, 2);
-  });
-  // Günlük sinyal
-  const day = osDay(), dd = osDailyDef(day), dy = y0 + 282, done = osDailyDone === day;
-  const sc = '#3fd3ff';
-  osPanel(20, dy, W - 40, 112, sc, !done && frameCount % 60 < 40);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = done ? 'rgba(220,235,255,0.55)' : sc;
-  drawSpaced(done ? 'SIGNAL DECODED' : 'INCOMING SIGNAL', 36, dy + 20, 10, 700, MONO_FONT, 2.5, null, 'left');
+  // Alt sıra: günlük sinyal + hangar
+  const day = osDay(), fresh = osDailyDone !== day, bw = (W - 52) / 2, by = H - 128;
+  osDailyBtn2 = { x: 20, y: by, w: bw, h: 52 };
+  osHangarBtn = { x: 32 + bw, y: by, w: bw, h: 52 };
+  osButton(osDailyBtn2, 'SIGNAL', '#3fd3ff', false);
+  osButton(osHangarBtn, 'HANGAR', '#b8c8e0', false);
+  if (fresh) { ctx.fillStyle = '#3fd3ff'; ctx.shadowColor = '#3fd3ff'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(osDailyBtn2.x + bw - 12, by + 12, 4 + Math.sin(frameCount * 0.1), 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
   ctx.fillStyle = 'rgba(220,235,255,0.55)';
-  drawSpaced(`DAILY ${String(day).padStart(3, '0')}`, W - 36 - 70, dy + 20, 10, 600, MONO_FONT, 2, null, 'left');
-  ctx.fillStyle = '#fff'; drawSpaced(dd.name, 36, dy + 46, 16, 700, UI_FONT, 2, W - 200, 'left');
-  ctx.font = `600 13px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(232,243,255,0.8)';
-  ctx.fillText(done ? 'Come back tomorrow for a new signal.' : dd.line, 36, dy + 72);
-  ctx.fillStyle = '#ffb347'; drawSpaced(done ? (() => { const t = new Date(), m = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) - t, s = Math.floor(m / 1000); return `NEXT IN ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; })() : `+ ${OS_MODS[dd.mod].name}`, 36, dy + 94, 10, 700, MONO_FONT, 2, null, 'left');
-  ctx.textAlign = 'center';
-  osDailyBtn = done ? null : { x: W - 36 - 110, y: dy + 38, w: 110, h: 38 };
-  if (osDailyBtn) osButton(osDailyBtn, 'INVESTIGATE', sc, false);
+  drawSpaced(fresh ? 'NEW SIGNAL TODAY' : 'DAILY SIGNAL', 20 + bw / 2, by + 70, 9, 600, MONO_FONT, 1.5);
+  drawSpaced('NEW SHIPS', 32 + bw * 1.5, by + 70, 9, 600, MONO_FONT, 1.5);
+  ctx.restore();
+}
+// --- İlk giriş: 3 tanıtım kartı + tek seferlik zorluk seçimi ---
+function drawOsIntro() {
+  const zc = SECTOR_COLORS[4], pg = osIntroPg, [title, body] = OS_INTRO[pg];
+  osBackdrop(cardImgs[4], pg === 0 ? 0.5 : 0.8);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const vy = H * 0.3, f = frameCount;
+  if (pg === 1) { // şeritte süzülen parıltılar + gemi
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 4; k++) { const x = W / 2 + (k - 1.5) * 70; ctx.beginPath(); ctx.moveTo(x, vy - 120); ctx.lineTo(x, vy + 110); ctx.stroke(); }
+    for (let k = 0; k < 5; k++) { const y = vy - 120 + ((f * 1.6 + k * 46) % 230); drawDustIcon(W / 2, y, 8, Math.min(1, (vy + 110 - y) / 40, (y - vy + 120) / 30)); }
+    if (spaceshipImg && spaceshipImg.complete) ctx.drawImage(spaceshipImg, W / 2 - SHIP_W * 0.6, vy + 70, SHIP_W * 1.2, SHIP_H * 1.2);
+  } else if (pg === 2) { // sinyal halkaları
+    for (let k = 0; k < 4; k++) { const t = ((f * 0.012) + k / 4) % 1; ctx.strokeStyle = `rgba(63,211,255,${(1 - t) * 0.7})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, vy, 14 + t * 110, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = '#3fd3ff'; ctx.shadowColor = '#3fd3ff'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(W / 2, vy, 9, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  const col = pg === 1 ? '#ffe08a' : pg === 2 ? '#3fd3ff' : zc;
+  if (pg < 3) {
+    ctx.fillStyle = '#fff'; ctx.shadowColor = col; ctx.shadowBlur = 16;
+    drawSpaced(title, W / 2, H * 0.56, 24, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
+    ctx.font = `600 17px ${TEXT_FONT}`; ctx.fillStyle = '#e8f3ff';
+    wrapText(body, W - 70).forEach((r, k) => ctx.fillText(r.text, W / 2, H * 0.63 + k * 26));
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = k === pg ? col : 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.arc(W / 2 + (k - 1) * 16, H - 110, 4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 0.5 + 0.4 * Math.sin(f * 0.08); ctx.fillStyle = '#fff';
+    drawSpaced('TAP TO CONTINUE', W / 2, H - 70, 11, 600, MONO_FONT, 3);
+    ctx.globalAlpha = 1;
+  } else drawOsDiffPick(zc, 'CHOOSE YOUR PACE', 'You can change it later in settings.');
+  if (osIntroSeen) osBack(zc); // ayarlardan yeniden izlerken geri dönülebilir
+  ctx.restore();
+}
+function drawOsDiffPick(zc, title, note) { // üç büyük zorluk kartı
+  ctx.fillStyle = '#fff'; ctx.shadowColor = zc; ctx.shadowBlur = 16;
+  drawSpaced(title, W / 2, H * 0.2, 22, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
+  osSetRows = [];
+  const rh = 92, y0 = H * 0.27;
+  OS_DIFFS.forEach((d, i) => {
+    const r = { x: 24, y: y0 + i * (rh + 14), w: W - 48, h: rh }, on = i === osDiff;
+    osSetRows.push(r);
+    osPanel(r.x, r.y, r.w, r.h, on ? zc : 'rgba(255,255,255,0.25)', on);
+    ctx.fillStyle = on ? '#fff' : 'rgba(232,243,255,0.85)';
+    drawSpaced(d, W / 2, r.y + 32, 18, 700, UI_FONT, 3);
+    ctx.font = `600 14px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(220,235,255,0.7)';
+    ctx.fillText(OS_DIFF_INFO[i], W / 2, r.y + 62);
+  });
+  ctx.fillStyle = 'rgba(220,235,255,0.55)';
+  drawSpaced(note, W / 2, y0 + 3 * (rh + 14) + 14, 10, 600, MONO_FONT, 1.5, W - 30);
+}
+// --- Ayarlar: zorluk + tanıtımı yeniden izle ---
+function drawOsSettings() {
+  const zc = SECTOR_COLORS[4];
+  osBackdrop(cardImgs[4], 0.85);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  osBack(zc);
+  drawOsDiffPick(zc, 'DIFFICULTY', 'Rewards are the same on every difficulty.');
+  osHelpBtn = { x: W / 2 - 110, y: H - 130, w: 220, h: 46 };
+  osButton(osHelpBtn, 'HOW IT WORKS', '#b8c8e0', false);
+  if (osMsgT > 0) { osMsgT--; ctx.globalAlpha = Math.min(1, osMsgT / 20); ctx.fillStyle = '#ffe08a'; drawSpaced(osMsg, W / 2, H - 50, 11, 700, MONO_FONT, 1.5, W - 30); ctx.globalAlpha = 1; }
+  ctx.restore();
+}
+// --- Günlük sinyal + koloni projesi ---
+function drawOsDaily() {
+  const sc = '#3fd3ff';
+  osBackdrop(cardImgs[4], 0.8);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  osTopBar(sc, false);
+  const day = osDay(), dd = osDailyDef(day), done = osDailyDone === day;
+  ctx.fillStyle = '#fff'; ctx.shadowColor = sc; ctx.shadowBlur = 16;
+  drawSpaced('DAILY SIGNAL', W / 2, 96, 22, 700, UI_FONT, 3); ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(220,235,255,0.55)'; drawSpaced(`SIGNAL ${String(day).padStart(3, '0')}`, W / 2, 124, 10, 600, MONO_FONT, 2);
+  // Bugünün sinyali
+  const y0 = 152;
+  osPanel(20, y0, W - 40, 210, sc, !done);
+  ctx.fillStyle = done ? 'rgba(220,235,255,0.55)' : sc;
+  drawSpaced(done ? 'SIGNAL DECODED' : 'INCOMING SIGNAL', W / 2, y0 + 26, 11, 700, MONO_FONT, 3);
+  ctx.fillStyle = '#fff'; drawSpaced(dd.name, W / 2, y0 + 58, 18, 700, UI_FONT, 2, W - 70);
+  ctx.font = `600 14px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(232,243,255,0.8)';
+  wrapText(done ? 'Come back tomorrow for a new signal.' : dd.line, W - 80).slice(0, 2).forEach((r, k) => ctx.fillText(r.text, W / 2, y0 + 88 + k * 20));
+  if (done) {
+    const t = new Date(), m = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) - t, s = Math.floor(m / 1000);
+    ctx.fillStyle = '#ffb347'; drawSpaced(`NEXT IN ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`, W / 2, y0 + 150, 12, 700, MONO_FONT, 2);
+    osDailyBtn = null;
+  } else {
+    ctx.fillStyle = '#ffb347'; drawSpaced(`RULE: ${OS_MODS[dd.mod].name}`, W / 2, y0 + 128, 10, 700, MONO_FONT, 2, W - 60);
+    osDailyBtn = { x: W / 2 - 110, y: y0 + 146, w: 220, h: 48 };
+    osButton(osDailyBtn, 'INVESTIGATE', sc, true);
+  }
   // Proje
-  const ps = osProjState(osSig), P = OS_PROJECTS[ps.p], py = dy + 124;
-  osProjBtn = { x: 20, y: py, w: W - 40, h: 86 };
-  osPanel(20, py, W - 40, 86, '#7dffb0', false);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#7dffb0'; drawSpaced(P.name, 36, py + 20, 12, 700, UI_FONT, 2, W - 160, 'left');
-  ctx.fillStyle = 'rgba(220,235,255,0.6)';
-  drawSpaced(ps.done ? 'ALL PROJECTS COMPLETE' : `STAGE ${ps.stage}/6  ·  ${ps.have}/${ps.need} SIGNALS`, 36, py + 42, 10, 600, MONO_FONT, 1.5, null, 'left');
-  const bw = W - 72, f = ps.done ? 1 : Math.min(1, ps.have / ps.need);
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(36, py + 56, bw, 5);
-  ctx.fillStyle = '#7dffb0'; ctx.fillRect(36, py + 56, bw * f, 5);
-  ctx.fillStyle = 'rgba(220,235,255,0.6)';
-  drawSpaced(`POPULATION ${osPopulation(osSig).toLocaleString('en-US')}`, 36, py + 74, 10, 600, MONO_FONT, 1.5, null, 'left');
-  ctx.textAlign = 'center';
-  // Hangar
-  osHangarBtn = { x: W / 2 - 90, y: py + 100, w: 180, h: 40 };
-  osButton(osHangarBtn, 'HANGAR', zc, false);
+  const ps = osProjState(osSig), P = OS_PROJECTS[ps.p], py = y0 + 236;
+  ctx.font = `600 14px ${TEXT_FONT}`; ctx.fillStyle = 'rgba(232,243,255,0.8)';
+  ctx.fillText('Each decoded signal helps rebuild Astra.', W / 2, py);
+  const ph = 132;
+  osProjBtn = { x: 20, y: py + 22, w: W - 40, h: ph };
+  osPanel(20, py + 22, W - 40, ph, '#7dffb0', false);
+  const pimg = osProjImg(ps.p);
+  if (pimg && pimg.complete && pimg.naturalWidth) { // küçük görsel
+    const iw = 84, ih = ph - 24, sc2 = Math.max(iw / pimg.naturalWidth, ih / pimg.naturalHeight);
+    ctx.save(); chamferPath(32, py + 34, iw, ih, 8); ctx.clip();
+    ctx.drawImage(pimg, 32 + (iw - pimg.naturalWidth * sc2) / 2, py + 34 + (ih - pimg.naturalHeight * sc2) / 2, pimg.naturalWidth * sc2, pimg.naturalHeight * sc2);
+    ctx.restore();
+  }
+  const tx = 132;
+  ctx.fillStyle = '#7dffb0'; drawSpaced(P.name, tx, py + 48, 12, 700, UI_FONT, 2, W - tx - 30, 'left');
+  ctx.fillStyle = 'rgba(220,235,255,0.65)';
+  drawSpaced(ps.done ? 'ALL PROJECTS COMPLETE' : `STAGE ${ps.stage}/6  ·  ${ps.have}/${ps.need}`, tx, py + 72, 10, 600, MONO_FONT, 1.5, W - tx - 30, 'left');
+  const bw = W - tx - 36, fr = ps.done ? 1 : Math.min(1, ps.have / ps.need);
+  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(tx, py + 88, bw, 5);
+  ctx.fillStyle = '#7dffb0'; ctx.fillRect(tx, py + 88, bw * fr, 5);
+  ctx.fillStyle = 'rgba(220,235,255,0.65)';
+  drawSpaced(`POPULATION ${osPopulation(osSig).toLocaleString('en-US')}`, tx, py + 112, 10, 600, MONO_FONT, 1.5, W - tx - 30, 'left');
+  ctx.fillStyle = 'rgba(220,235,255,0.5)';
+  drawSpaced('+25 STARDUST FOR EACH SIGNAL', W / 2, py + ph + 48, 9, 600, MONO_FONT, 1.5);
   ctx.restore();
 }
 function drawOsHangar() {
@@ -11930,7 +12034,7 @@ function drawOsHangar() {
   ctx.restore();
 }
 function drawOsStage() {
-  const S = osStageUp; if (!S) { state = 'os'; return; }
+  const S = osStageUp; if (!S) { state = osStageRet; osStageRet = 'os'; return; }
   const P = OS_PROJECTS[S.p], st = P.stages[S.stage - 1];
   osBackdrop(osProjImg(S.p), 0.5);
   const g = ctx.createLinearGradient(0, H * 0.45, 0, H); g.addColorStop(0, 'rgba(2,3,12,0)'); g.addColorStop(1, 'rgba(2,3,12,0.92)');
@@ -11948,13 +12052,31 @@ function drawOsStage() {
   ctx.restore();
 }
 function osTap(mx, my) { // Open Space ekranlarında dokunma
-  if (state === 'osstage') { Sound.sfx.click(); osStageUp = null; state = 'os'; return; }
-  if (mx < 100 && my < 56) { Sound.sfx.click(); if (state === 'oshangar') state = 'os'; else { osMode = false; state = 'menu'; } return; }
+  if (state === 'osstage') { Sound.sfx.click(); osBackFrom(); return; }
+  if (state === 'osintro') {
+    if (osIntroSeen && mx < 100 && my < 56) { Sound.sfx.click(); osBackFrom(); return; }
+    if (osIntroPg < 3) { Sound.sfx.click(); osIntroPg++; return; }
+    const i = osSetRows.findIndex(r => inBtn(r, mx, my));
+    if (i >= 0) { Sound.sfx.click(); osDiff = i; osIntroSeen = true; osSave(); state = 'os'; }
+    return;
+  }
+  if (mx < 100 && my < 56) { Sound.sfx.click(); osBackFrom(); return; }
   if (state === 'oshangar') { const i = osHangarRows.findIndex(r => inBtn(r, mx, my)); if (i >= 0) { Sound.sfx.click(); osTapSkin(i); } return; }
+  if (state === 'osset') {
+    const i = osSetRows.findIndex(r => inBtn(r, mx, my));
+    if (i >= 0) { Sound.sfx.click(); osDiff = i; osSave(); osMsg = `${OS_DIFFS[i]} SELECTED`; osMsgT = 90; return; }
+    if (osHelpBtn && inBtn(osHelpBtn, mx, my)) { Sound.sfx.click(); osIntroPg = 0; state = 'osintro'; }
+    return;
+  }
+  if (state === 'osdaily') {
+    if (osDailyBtn && inBtn(osDailyBtn, mx, my)) { Sound.sfx.click(); startDaily(); return; }
+    if (osProjBtn && inBtn(osProjBtn, mx, my)) { const ps = osProjState(osSig); if (ps.stage > 0 || ps.p > 0) { Sound.sfx.click(); osStageUp = ps.stage > 0 ? { p: ps.p, stage: ps.stage } : { p: ps.p - 1, stage: 6 }; osStageRet = 'osdaily'; state = 'osstage'; } }
+    return;
+  }
+  // ana ekran
+  if (osSetBtn && inBtn(osSetBtn, mx, my)) { Sound.sfx.click(); osMsgT = 0; state = 'osset'; return; }
   if (osBtn && inBtn(osBtn, mx, my)) { Sound.sfx.click(); startMission(osNext); return; }
-  const di = osDiffBtns.findIndex(r => inBtn(r, mx, my)); if (di >= 0) { Sound.sfx.click(); osDiff = di; osSave(); return; }
-  if (osDailyBtn && inBtn(osDailyBtn, mx, my)) { Sound.sfx.click(); startDaily(); return; }
-  if (osProjBtn && inBtn(osProjBtn, mx, my)) { const ps = osProjState(osSig); if (ps.stage > 0 || ps.p > 0) { Sound.sfx.click(); osStageUp = ps.stage > 0 ? { p: ps.p, stage: ps.stage } : { p: ps.p - 1, stage: 6 }; state = 'osstage'; } return; }
+  if (osDailyBtn2 && inBtn(osDailyBtn2, mx, my)) { Sound.sfx.click(); state = 'osdaily'; return; }
   if (osHangarBtn && inBtn(osHangarBtn, mx, my)) { Sound.sfx.click(); osHangarSel = Math.max(0, OS_SKINS.findIndex(s => s.id === osSkin)); state = 'oshangar'; }
 }
 function drawOsResultExtra(C) {
@@ -12167,6 +12289,9 @@ function render() {
   if (state === 'os') { drawOpenSpace(); return; }
   if (state === 'oshangar') { drawOsHangar(); return; }
   if (state === 'osstage') { drawOsStage(); return; }
+  if (state === 'osintro') { drawOsIntro(); return; }
+  if (state === 'osset') { drawOsSettings(); return; }
+  if (state === 'osdaily') { drawOsDaily(); return; }
 
   riftAngTick();
   if (riftAng) drawRiftBackdrop(); // L16 ters dönme: arka plan ayrı döner (kenarsız)
