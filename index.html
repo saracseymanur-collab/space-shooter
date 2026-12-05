@@ -397,20 +397,49 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) Soun
 // kart paragrafları arası boşluk (boş satır) tam satırdan kısa (2026-12-02, kullanıcı)
 const PARA_GAP = 0.45;
 function paraYs(lines, lineH) { let y = 0; const ys = lines.map(q => { const r = y; y += q === '' ? lineH * PARA_GAP : lineH; return r; }); ys.total = y; return ys; }
+// 2026-12-05 (kullanıcı: satır sonunda tek "a" kalıyor): satırlar dengeli bölünür (aynı satır sayısıyla en dar genişlik),
+// satır sonunda kısa bağlaç / tanımlık kalmaz, son satır tek kelime kalmaz
+const WRAP_SHORT = new Set(['a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'and', 'or', 'but', 'as', 'is', 'i', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'from', 'with', 'into', 'no', 'not']);
+function wrapGreedy(words, w) {
+  const out = []; let cur = [];
+  words.forEach(x => {
+    if (cur.length && ctx.measureText([...cur, x].join(' ')).width > w) { out.push(cur); cur = [x]; }
+    else cur.push(x);
+  });
+  out.push(cur);
+  return out;
+}
 function wrapText(text, maxWidth) {
   const sentences = (text.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || [text]).map(t => t.trim()).filter(Boolean);
   const lines = []; // { text, gap } — gap: yeni cümlenin ilk satırı
+  const fits = l => ctx.measureText(l.join(' ')).width <= maxWidth;
   sentences.forEach((sen, si) => {
-    const words = sen.split(' ');
-    const out = [];
-    let cur = [];
-    words.forEach(w => {
-      if (cur.length && ctx.measureText([...cur, w].join(' ')).width > maxWidth) { out.push(cur); cur = [w]; }
-      else cur.push(w);
-    });
-    out.push(cur);
+    const plain = sen.split(' ');
+    // kısa bağlaç / tanımlık ve açılan tırnak sonraki kelimeye yapışır: satır sonunda kalmaz
+    const glued = [];
+    for (let k = 0; k < plain.length; k++) {
+      const raw = plain[k], w = raw.toLowerCase().replace(/[^a-z']/g, '');
+      let stick = k < plain.length - 1 && WRAP_SHORT.has(w);
+      if (glued.length && glued[glued.length - 1].q > 0) { const inQ = --glued[glued.length - 1].q > 0; stick = stick || inQ; }
+      let q = 0;
+      if (/^["“]/.test(raw) && !/["”][.!?,]*$/.test(raw)) { // kısa alıntı (≤5 kelime) bölünmez
+        const e = plain.findIndex((x, i) => i > k && /["”][.!?,]*$/.test(x));
+        if (e > k && e - k < 5) { q = e - k; stick = true; }
+      }
+      if (glued.length && glued[glued.length - 1].stick) { const g = glued[glued.length - 1]; g.t += ' ' + raw; g.stick = stick; if (q) g.q = q; }
+      else glued.push({ t: raw, stick, q });
+    }
+    let words = glued.map(g => g.t);
+    if (words.some(x => ctx.measureText(x).width > maxWidth) || wrapGreedy(words, maxWidth).length > wrapGreedy(plain, maxWidth).length) words = plain;
+    let out = wrapGreedy(words, maxWidth);
+    const n = out.length;
+    if (n > 1) { // dengeli: n satırı koruyan en dar genişlik
+      let lo = maxWidth * 0.35, hi = maxWidth;
+      for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (wrapGreedy(words, mid).length <= n) hi = mid; else lo = mid; }
+      out = wrapGreedy(words, hi);
+    }
     // Yetim kelime: son satır tek kelimeyse önceki satırdan bir kelime indir
-    if (out.length > 1 && out[out.length - 1].length === 1 && out[out.length - 2].length > 2) {
+    if (out.length > 1 && out[out.length - 1].length === 1 && out[out.length - 2].length > 2 && fits([out[out.length - 2][out[out.length - 2].length - 1], ...out[out.length - 1]])) {
       const moved = out[out.length - 2].pop();
       out[out.length - 1].unshift(moved);
     }
@@ -2375,18 +2404,21 @@ function drawMineCard() {
   ctx.globalAlpha = a; ctx.drawImage(mineBase2Img, 0, 0, W, H);
   ctx.globalAlpha = ta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 16;
-  drawSpaced('A HIDDEN MINE', W / 2, H * 0.6, 22, 700, UI_FONT, 3, W - 50);
   ctx.shadowBlur = 0;
   ctx.font = STORY_FONT; ctx.fillStyle = '#fff';
-  const lineH = STORY_LINE_H, cy = H * 0.745, textH = wrapText(MINE_CARD_MSG, W - 80).length * lineH + 30, pad = 26;
+  ctx.font = STORY_FONT;
+  const lineH = STORY_LINE_H, cy = storyCY(H * 0.755, MINE_CARD_MSG), textH = storyTextH(MINE_CARD_MSG), pad = STORY_PAD;
   const top = cy - textH / 2 - pad, bot = cy + textH / 2 + pad;
   const grd = ctx.createLinearGradient(40, 0, W - 40, 0);
   grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.5, col); grd.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.strokeStyle = grd; ctx.lineWidth = 1; ctx.globalAlpha = ta * 0.6;
   ctx.beginPath(); ctx.moveTo(40, top); ctx.lineTo(W - 40, top); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(40, bot); ctx.lineTo(W - 40, bot); ctx.stroke();
-  ctx.globalAlpha = ta; ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
-  drawWrapped(MINE_CARD_MSG, W / 2, cy, W - 80, lineH);
+  ctx.globalAlpha = ta; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 16;
+  drawSpaced('A HIDDEN MINE', W / 2, top - STORY_TITLE_GAP, 22, 700, UI_FONT, 3, W - 50);
+  ctx.fillStyle = '#fff'; ctx.font = STORY_FONT; ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
+  drawWrapped(MINE_CARD_MSG, W / 2, cy, STORY_W, lineH);
   ctx.shadowBlur = 0;
   if (t > 80) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(frameCount * 0.06); ctx.fillStyle = 'rgba(255,255,255,0.75)'; drawSpaced('TAP TO CONTINUE', W / 2, H - 60, 12, 600, MONO_FONT, 3); }
   ctx.restore();
@@ -2451,7 +2483,15 @@ function updateSlalom(w) {
     const a = spawnAsteroid('iron', LANE_W * (Math.max(lanes[0], lanes[1])));
     a.size = 56; a.y = -a.size - 10; a.speed = slalomSpd; a.sl = true; a.hitH = 50; // yatık durur, iki şeridi kaplar
     a.rotation = (Math.random() - 0.5) * 0.3; a.rotSpeed = 0;
-    if (rockV2On()) { a.v2 = 1; a.wide = 188; a.rotation = (Math.random() - 0.5) * 0.12; } // 2026-12-04 (kullanıcı: yuvarlak büyük kaya tek şeritte gibi duruyordu): yassı levha, iki şeridin ortalarını da açıkça kaplar
+    if (rockV2On()) { // 2026-12-04 (kullanıcı: yuvarlak büyük kaya tek şeritte gibi duruyordu): iki şeridin ortalarını da açıkça kaplar
+      a.v2 = 1; a.wide = 188; a.rotation = (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.12; a.flipX = Math.random() < 0.5;
+      // 2026-12-05 (kullanıcı: büyük kayalar hep aynı levha, tekrarlı): %70 iki farklı kayanın kaynaşmış kümesi (her şeritte bir gövde, ortada üst üste biner)
+      if (Math.random() < 0.7) {
+        const pool = [0, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5);
+        a.cluster = [-1, 1].map((sd, i) => ({ v2: pool[i], dx: sd * (42 + Math.random() * 6), dy: (Math.random() - 0.5) * 14, len: 100 + Math.random() * 14, rot: Math.random() * Math.PI * 2, flip: Math.random() < 0.5 }));
+        if (Math.random() < 0.5) a.cluster.splice(1, 0, { v2: pool[2], dx: (Math.random() - 0.5) * 16, dy: (Math.random() - 0.5) * 18, len: 64 + Math.random() * 14, rot: Math.random() * Math.PI * 2, flip: Math.random() < 0.5 }); // ortada küçük bağlayıcı kaya
+      }
+    }
   } else lanes.forEach((l, i) => {
     const brk = i > 0 && l !== slalomPin && Math.random() < w.brk;
     const a = spawnAsteroid(brk ? 'normal' : 'iron', LANE_CENTERS[l]);
@@ -4609,7 +4649,7 @@ function updateCenter() {
     showToast(ph === 2 ? 'A SECOND SHIELD RING' : 'THE CORE IS OVERHEATING', ph === 2 ? '#9fe8ff' : '#ff4d66', 100);
   }
   b.twoRings = ph === 2;
-  const sp = ph === 1 ? 0.009 : ph === 2 ? 0.011 : 0.016;
+  const sp = ph === 1 ? 0.011 : ph === 2 ? 0.013 : 0.019; // 2026-12-05 (kullanıcı: L15 kolay): ~%20 hızlı halka, sık darbe, sık ateş, daha çok gemi
   const move = (k, d, v0) => { let v = b[k] + b[d] * v0; if (v > 2) { v = 2; b[d] = -1; } if (v < 0) { v = 0; b[d] = 1; } b[k] = v; };
   // 2026-11-24 (kullanıcı: boss'un hareketi az): BOŞLUKTAN DARBE. Çekirdek şarj olur, dış halka bir şeride kilitlenip durur,
   // o şerit kırmızı yanar, sonra enerji boşluktan o şeride boşalır. Bomba atmak için gittiğin boşluk aynı zamanda tehlike.
@@ -4627,23 +4667,23 @@ function updateCenter() {
     b.gap1 += (P.lane - b.gap1) * 0.25; // dış halka kilitlenir
     if (P.t === CORE_PULSE_WARN) { Sound.sfx.laserFire(); hurtFx = Math.max(hurtFx, 6); enemies = enemies.filter(e => { if (nearestLane(e.x) !== P.lane || e.y < b.y) return true; spawnShipDeath(e); return false; }); }
     if (P.t >= CORE_PULSE_WARN && !P.hit && !player.dead && !(player.invuln > 0) && playerLaneNow() === P.lane) { P.hit = true; damagePlayer('Blasted through the shield gap!'); }
-    if (P.t >= CORE_PULSE_WARN + CORE_PULSE_FIRE) { b.pulse = null; b.pulseT = ph === 1 ? 260 : ph === 2 ? 220 : 170; }
+    if (P.t >= CORE_PULSE_WARN + CORE_PULSE_FIRE) { b.pulse = null; b.pulseT = ph === 1 ? 200 : ph === 2 ? 165 : 125; }
   } else move('gap1', 'd1', sp);
   if (b.twoRings) move('gap2', 'd2', sp * 0.55); // iç halka daha yavaş: boşluklar farklı şeritlerde buluşur
   // bomba kaynağı: ekranda gemi yoksa bombalı küçük gemi iner (2026-11-10: kaçarsa can gider)
-  if (!enemies.length && Math.random() < 0.008) { // 2026-11-10: 0.02 → 0.008, boss sırasında daha az gemi
+  if (!enemies.length && Math.random() < 0.012) { // 2026-11-10: 0.02 → 0.008, boss sırasında daha az gemi; 2026-12-05: 0.012
     spawnSlalomScout(Math.floor(Math.random() * 3), -40);
     const e = enemies[enemies.length - 1];
     e.hp = e.maxHp = 2; e.sl = false; e.speed = 2.8;
   }
   if (b.pulse) { b.fireT = Math.max(b.fireT, 20); b.rowT = Math.max(b.rowT || 0, 30); } // darbe sırasında ateş yok
   if (--b.fireT <= 0) { // çekirdek oyuncunun şeridine ateş eder
-    b.fireT = ph === 3 ? 50 : 70;
+    b.fireT = ph === 3 ? 42 : 58;
     const l = playerLaneNow();
     pushShot({ x: LANE_CENTERS[l], y: b.y + 60, vx: 0, vy: 5, hp: 3, lane: l, fromBoss: true, big: false });
   }
   if (ph === 3 && --b.rowT <= 0) { // aşırı ısınma: iki şeride birden enerji atışı, biri hep açık
-    b.rowT = 100;
+    b.rowT = 80;
     const open = Math.floor(Math.random() * 3);
     [0, 1, 2].filter(l => l !== open).forEach(l => pushShot({ x: LANE_CENTERS[l], y: b.y + 60, vx: 0, vy: 4.6, hp: 3, lane: l, fromBoss: true, big: true }));
   }
@@ -5537,7 +5577,8 @@ const TITAN_COLLAPSE = false; // 2026-11-29 (kullanıcı): madenin yıkılışı
 const TITAN_MARK = 28, TITAN_DIVE_SPD = 32, SHED_T = 76, SHED_BURST = 30; // dalış uyarısı (eski 22) · zırh dökülmesi: toplam / patlama anı (kare)
 function startClaw(b) { // kenardaki şeritte isen o taraftan gelir; ortadaysan rastgele. İki şeridi süpürür, uzak şerit güvenli
   const cur = playerLaneNow(), side = cur === 0 ? 0 : cur === 2 ? 1 : (Math.random() < 0.5 ? 0 : 1);
-  b.claw = { side, t: 0, lanes: side === 0 ? [0, 1] : [2, 1], hit: false, x: side === 0 ? LANE_CENTERS[0] - 34 : LANE_CENTERS[2] + 34 };
+  b.clawN = (b.clawN || 0) + 1; // 2026-12-05 (kullanıcı: ilk pençe anlaşılmıyor, can gidiyor): dövüşün ilk pençesi öğretici: uyarı iki kat uzun + güvenli şerit yeşil
+  b.claw = { side, t: 0, tut: b.clawN === 1, lanes: side === 0 ? [0, 1] : [2, 1], hit: false, x: side === 0 ? LANE_CENTERS[0] - 34 : LANE_CENTERS[2] + 34 };
   b.tState = 'claw'; Sound.sfx.laserWarn();
 }
 // 2026-11-29 (kullanıcı: kol Titan'ın kendi kollarına benzesin): görseldeki kol kesilip kullanılır, gövdede o kol gizlenir.
@@ -5771,7 +5812,7 @@ function updateTitan() {
     case 'returnT': b.y += (TITAN_Y - b.y) * 0.05; if (TITAN_Y - b.y < 6) { b.tState = 'final'; b.tT = 150; } break;
     case 'final': home(); if (b.flash <= 0 && Math.random() < 0.05) wreckSparks(b.x + (Math.random() - 0.5) * 80, b.y, 4); if (--b.tT <= 0) startClaw(b); break; // yaralı, çekirdek açık
     case 'claw': { // pençe süpürmesi: kol iner, eklemler parlar, ok yönü gösterir → iki şeridi süpürür → çekilir
-      home(); const C = b.claw; C.t++;
+      home(); const C = b.claw; if (!(C.tut && C.t < CLAW_WARN - 1 && (C.sub = (C.sub || 0) + 1) % 2)) C.t++; // öğretici pençede uyarı yarı hızda
       const x0 = C.side === 0 ? LANE_CENTERS[0] - 34 : LANE_CENTERS[2] + 34, x1 = C.side === 0 ? LANE_CENTERS[1] + LANE_W * 0.42 : LANE_CENTERS[1] - LANE_W * 0.42;
       if (C.t < CLAW_WARN) C.x = x0;
       else if (C.t < CLAW_WARN + CLAW_SWEEP) { const k = (C.t - CLAW_WARN) / CLAW_SWEEP; C.x = x0 + (x1 - x0) * (k * k * (3 - 2 * k)); }
@@ -6049,6 +6090,14 @@ function drawClawWarn(C, py) { // süpürülecek iki şerit: yatay bant, kesikli
   ctx.fillStyle = `rgba(255,170,80,${0.55 + 0.4 * m})`;
   const span = x1 - x0;
   for (let i = 0; i < 4; i++) { const k = ((i * 70 + frameCount * 6) % span); const x = d > 0 ? x0 + k : x1 - k; [-1, 1].forEach(s => drawChevron(x, py + s * 28, d, 0, 16)); }
+  if (C.tut) { // öğretici: ulaşamayacağı şerit yeşil kesikli kutu + GO HERE
+    const sx = LANE_CENTERS[C.side === 0 ? 2 : 0];
+    ctx.fillStyle = `rgba(90,255,140,${0.1 + 0.08 * blink})`; ctx.fillRect(sx - LANE_W / 2 + 6, top, LANE_W - 12, h);
+    ctx.strokeStyle = 'rgba(110,255,150,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -frameCount;
+    ctx.strokeRect(sx - LANE_W / 2 + 6, top, LANE_W - 12, h); ctx.setLineDash([]);
+    ctx.fillStyle = '#7dffa0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = '#3f8'; ctx.shadowBlur = 10;
+    drawSpaced('SAFE', sx, top - 14, 13, 700, UI_FONT, 3); ctx.shadowBlur = 0;
+  }
   ctx.restore();
 }
 function drawTitan(b) {
@@ -6686,7 +6735,7 @@ function drawStorm() {
         ctx.fillStyle = `rgba(${pc(B,120,190,255)},0.35)`; ctx.beginPath(); ctx.arc(xx, yy, 7, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = `rgba(${pc(B,235,248,255)},1)`; ctx.fillRect(xx - 2, yy - 6, 4, 12);
       }
-      { // çarpacağı yer: geminin hizasında yerde çıtırdayan halka, çakışa yaklaştıkça parlar
+      if (false) { // 2026-12-05 (kullanıcı: düşeceği yer artık anlaşılıyor, hedef gerekmez): geminin hizasındaki çıtırdayan halka kalktı
         const gy = player.y + 6, rx = LANE_W * 0.36, a = (0.25 + 0.6 * p) * fl;
         ctx.strokeStyle = `rgba(${pc(B,160,215,255)},${a})`; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(x, gy, rx, rx * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
@@ -7587,10 +7636,19 @@ function drawAsteroid(a) {
     } else if (a.type === 'iron') {
       ctx.shadowColor = 'rgba(150,200,255,0.8)'; ctx.shadowBlur = 10;
     }
-    ctx.save();
-    ctx.rotate(a.rotation);
-    ctx.drawImage(spr, -dw / 2, -dh / 2, dw, dh);
-    ctx.restore();
+    if (a.cluster) a.cluster.forEach(c => { // iki şeritlik kaya kümesi
+      const cs = getRockSprite('v2', c.v2, tint); if (!cs) return;
+      const ck = c.len / Math.max(cs.width, cs.height);
+      ctx.save(); ctx.translate(c.dx, c.dy); ctx.rotate(c.rot); if (c.flip) ctx.scale(-1, 1);
+      ctx.drawImage(cs, -cs.width * ck / 2, -cs.height * ck / 2, cs.width * ck, cs.height * ck);
+      ctx.restore();
+    });
+    else {
+      ctx.save();
+      ctx.rotate(a.rotation); if (a.flipX) ctx.scale(-1, 1);
+      ctx.drawImage(spr, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    }
     ctx.shadowBlur = 0;
     // Çok canlı kayalarda can barı
     if (a.type === 'normal' && a.maxHp > 1) {
@@ -7670,6 +7728,12 @@ function drawAsteroid(a) {
 // Hikâye metinleri (giriş, bölge geçişi, final) tek stil
 const STORY_FONT = `600 19px 'Exo 2', sans-serif`;
 const STORY_LINE_H = 30;
+// 2026-12-05 (kullanıcı: metinler çizgilere çok yakın): hikâye sayfalarında metin daha dar, çizgilerle arası daha geniş
+const STORY_W = W - 104, STORY_PAD = 38, STORY_TITLE_GAP = 42;
+// 2026-12-05 (kullanıcı: bazı sayfalarda alt çizgi TAP TO CONTINUE'nun altında kalıyor): metin bloğunun alt çizgisi yazının üstünde kalsın
+const STORY_BOT_MAX = H - 86;
+function storyCY(cy, text) { return Math.min(cy, STORY_BOT_MAX - STORY_PAD - storyTextH(text) / 2); }
+function storyTextH(text) { const L = wrapText(text, STORY_W); return L.length * STORY_LINE_H + L.filter(l => l.gap).length * STORY_LINE_H * 0.35; }
 
 // --- Draw: Zone Transition ---
 const ZONE_COLORS = ['', '#4af', '#ffaa55', '#d58cff', '#ff7a4a'];
@@ -7749,13 +7813,20 @@ function drawZoneTransition() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
   // Başlık: sıradaki bölge
+  // 2026-12-05 (kullanıcı: nebulaya varmadan NEBULA yazıyordu): çok sayfalı geçişte önceki sayfalar hâlâ eski sektörde
+  // geçer (başlık: SECTOR 0N CLEARED + eski bölge), son sayfada (yola çıkış) sıradaki bölge belirir
+  const zm = ZONE_TRANSITION_MESSAGES[zoneTransIdx], multi = Array.isArray(zm) && zm.length > 1;
+  const onLast = !multi || zoneTransPage === zm.length - 1;
+  const tZone = onLast ? nextZone : nextZone - 1, tCol = ZONE_COLORS[tZone];
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  if (carry) ctx.globalAlpha = 1;
+  if (carry && !(multi && onLast)) ctx.globalAlpha = 1;
   const low = hasImg && zoneTransIdx === 1; // 2026-12-04: 2→3 tersane görselinde bizim gemi ~0.55H'de, yazılar biraz aşağıda
-  const ty = hasImg ? H * (low ? 0.6 : 0.52) : H * 0.24; // görsel varsa başlık ve metin altta (girişteki gibi)
-  drawSpaced(`SECTOR 0${nextZone}`, W / 2, ty, 12, 600, MONO_FONT, 4);
-  ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 18;
-  drawSpaced(MENU_CARDS[nextZone - 1].name.toUpperCase(), W / 2, ty + 34, 26, 700, UI_FONT, 3, W - 50);
+  ctx.font = STORY_FONT;
+  const zcy = hasImg ? storyCY(H * (low ? 0.8 : 0.765), zoneMsg()) : H * 0.53, ztop = zcy - storyTextH(zoneMsg()) / 2 - STORY_PAD;
+  const ty = Math.min(hasImg ? H * (low ? 0.6 : 0.52) : H * 0.24, ztop - STORY_TITLE_GAP - 34); // görsel varsa başlık ve metin altta (girişteki gibi); başlık çizgiye yapışmasın
+  drawSpaced(onLast ? `SECTOR 0${tZone}` : `SECTOR 0${tZone} CLEARED`, W / 2, ty, 12, 600, MONO_FONT, 4);
+  ctx.fillStyle = tCol; ctx.shadowColor = tCol; ctx.shadowBlur = 18;
+  drawSpaced(MENU_CARDS[tZone - 1].name.toUpperCase(), W / 2, ty + 34, 26, 700, UI_FONT, 3, W - 50);
   ctx.shadowBlur = 0;
   ctx.globalAlpha = a;
 
@@ -7763,18 +7834,18 @@ function drawZoneTransition() {
   ctx.font = STORY_FONT;
   ctx.fillStyle = '#fff';
   const lineH = STORY_LINE_H;
-  const cy = hasImg ? H * (low ? 0.79 : 0.745) : H * 0.53;
-  const textH = wrapText(zoneMsg(), W - 80).length * lineH + 30;
-  const pad = 26;
+  const cy = zcy;
+  const textH = storyTextH(zoneMsg());
+  const pad = STORY_PAD;
   const top = cy - textH / 2 - pad, bot = cy + textH / 2 + pad;
   const grd = ctx.createLinearGradient(40, 0, W - 40, 0);
-  grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.5, col); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.5, tCol); grd.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.strokeStyle = grd; ctx.lineWidth = 1; ctx.globalAlpha = a * 0.6;
   ctx.beginPath(); ctx.moveTo(40, top); ctx.lineTo(W - 40, top); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(40, bot); ctx.lineTo(W - 40, bot); ctx.stroke();
   ctx.globalAlpha = a;
   ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
-  drawWrapped(zoneMsg(), W / 2, cy, W - 80, lineH);
+  drawWrapped(zoneMsg(), W / 2, cy, STORY_W, lineH);
   if (emblemPage && !hasImg) { // Astra amblemi (görsel yüklenemezse) (ilk sayfada). 2026-11-30 (kullanıcı): "...see you among the stars." burada kalktı (sektör 2'de ağabeyle bağı yok; ilk kez L14'te)
     drawAstraEmblem(W / 2, bot + 96, 44, a);
   }
@@ -7816,7 +7887,11 @@ function drawIntro() {
   // Sabit çerçeve: etiket, iki çizgi ve noktalar her panelde aynı yerde durur (sadece metin değişir)
   const isEnding = isEndingPanels(cinePanels);
   const col = '#3fd3ff';
-  const top = Math.round(H * (hasImg ? 0.6 : 0.33)), bot = Math.round(H * (hasImg ? 0.86 : 0.67)); // görsel varsa metin altta
+  // 2026-12-05: çerçeve bu sinematiğin en uzun metnine göre (her panelde aynı yerde), metinle çizgi arası en az STORY_PAD
+  ctx.font = STORY_FONT;
+  const maxTH = cinePanels.reduce((m, t) => Math.max(m, t === 'THE END' ? 44 : storyTextH(t)), 0);
+  const half = Math.max(H * 0.11, maxTH / 2 + STORY_PAD), mid = H * (hasImg ? 0.735 : 0.5);
+  const top = Math.round(mid - half), bot = Math.round(mid + half); // görsel varsa metin altta
   const grd = ctx.createLinearGradient(40, 0, W - 40, 0);
   grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.5, col); grd.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.strokeStyle = grd; ctx.lineWidth = 1; ctx.globalAlpha = 0.6;
@@ -7824,7 +7899,7 @@ function drawIntro() {
   ctx.beginPath(); ctx.moveTo(40, bot); ctx.lineTo(W - 40, bot); ctx.stroke();
   ctx.globalAlpha = 1;
   ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12;
-  drawSpaced(isEnding ? 'EPILOGUE' : 'PROLOGUE', W / 2, top - 30, 14, 700, UI_FONT, 5);
+  drawSpaced(isEnding ? 'EPILOGUE' : 'PROLOGUE', W / 2, top - STORY_TITLE_GAP + 4, 14, 700, UI_FONT, 5);
   ctx.shadowBlur = 0;
   const n = cinePanels.length, dg = 14;
   for (let k = 0; k < n; k++) {
@@ -7845,7 +7920,7 @@ function drawIntro() {
     ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(200,220,255,0.3)'; ctx.shadowBlur = 6;
   }
   ctx.textAlign = 'center'; // drawSpaced hizalamayı sola bırakır
-  drawWrapped(text, W / 2, (top + bot) / 2, W - 80, isTheEnd ? 44 : STORY_LINE_H);
+  drawWrapped(text, W / 2, (top + bot) / 2, STORY_W, isTheEnd ? 44 : STORY_LINE_H);
   ctx.shadowBlur = 0;
   ctx.globalAlpha = 1;
 
@@ -8662,12 +8737,12 @@ const LEVEL_BRIEFS = [
   { title: 'RAMMERS',         vis: 'ram',       line: 'Red ships mark your lane, then ram straight down.', tips: ['Their shields stop your shots. Get out of the way!'] },
   { title: 'BURSTERS',        vis: 'burst',     line: 'Violet ships fire a rapid burst, then rest. Hit them between bursts!', tips: ['A glowing nose means a burst is coming.'] },
   // Boss bölümü: anlatım yok (her şey sektörde öğretildi), boss görünmez — sürpriz + esprili uğurlama
-  // 2026-12-02 (kullanıcı): iki aşamalı boss kartı (atmosfer → mech: çizimli mekanik kartı); L5'te de kalıyor (kullanıcı)
-  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [],
-    mech: { title: 'THE ESCORT', vis: 'gauntlet', line: "Every ship you've faced comes back first.", tips: ['Splitters, then Rammers, then Bursters.', 'Shoot the white cargo ship to win an extra life.'] } },
+  // 2026-12-02 (kullanıcı): iki aşamalı boss kartı (atmosfer → mech: çizimli mekanik kartı)
+  // 2026-12-05 (kullanıcı: yeni bilgi vermiyor): L5'in mekanik kartı (THE ESCORT, çizim 'gauntlet') kalktı, atmosfer kartından oyun başlar
+  { title: 'DANGER AHEAD',    vis: 'eyes',      line: "Something dangerous is waiting for you. Good luck. You'll need it.", tips: [] },
   { title: 'ASTEROID RUN',    vis: 'slalom',    line: 'Weave through the asteroid field at full speed!', tips: ["Iron rocks can't be shot. Other rocks can."] },
   { title: 'STAY DARK',       vis: 'stealth',   line: "Weapons are offline. When the scan comes, hide in an iron rock's shadow!", tips: ['Caught in the light? You lose a life and a Rammer comes for you.'] },
-  { title: 'DRILL LINE',      vis: 'drills',    line: 'Giant drills punch out of the walls. Weapons are back online!', tips: ['The wall cracks and glows right before a drill comes out.'] },
+  { title: 'DRILL LINE',      vis: 'drills',    line: 'Giant drills punch out of the walls.', tips: [] }, // 2026-12-05 (kullanıcı): 'Weapons are back online' ve çatlak ipucu kalktı
   // 2026-11-29 (kullanıcı: kapsüldekilerin zorla çalıştırılanlar olduğu söylenmeli; Astra adı L10 amblemine kadar geçmez)
   { title: 'HOLD FIRE',       vis: 'holdfire',  line: 'The pods carry prisoners forced to work in their mines. Shooting a pod costs a life!', tips: ['Tap to hold fire. Tap again to shoot.', 'Never shoot or touch the red charges!'] },
   { title: 'IT WOKE UP',      vis: 'quake',     line: 'Deep in the mine, something has awoken. Its troops come first.', tips: [],
@@ -8675,7 +8750,7 @@ const LEVEL_BRIEFS = [
   { title: 'RADAR PING',      vis: 'radar',     line: 'The nebula hides their ships and mines. Each radar ping shows them for a moment.', tips: ["Mines can't be shot. Remember where they were!"] },
   { title: 'ION STORM',       vis: 'storm',     line: 'The storm guards their base. Lightning strikes a whole lane.', tips: ['A glowing cloud shows where it will strike.', 'Tap to switch between blue (+) and orange (−).', 'Lightning of your own color is harmless.'] },
   { title: 'GHOST FLEET',     vis: 'warp',      line: 'Their ships warp forward, all at once.', tips: ['They flicker, then jump. A faint copy shows where they land.'] },
-  L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'stream', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Be in each data node\'s lane as it reaches you, in order.', 'Miss a node and only that chain breaks.', 'A gold chain counts twice.'] }
+  L14_TRY === 'handshake' ? { title: 'DATA HANDSHAKE', vis: 'handshake', line: 'Their orders travel through the nebula. Hack their network to find their command center.', tips: ['Follow the data chain: be in each node\'s lane as it reaches you.', 'Miss a node and only that chain breaks.', 'A gold chain counts twice.'] }
   : L14_TRY === 'bounce' ? { title: 'SIGNAL BOUNCE', vis: 'stream', line: 'Their orders travel through the nebula. Catch their signals to find their command center.', tips: ['Signals bounce off the edges. Be in the lane where they land.', 'Red signals are jammed. Shoot the ship holding them first.'] }
   : { title: 'DATA STREAM',     vis: 'stream',    line: 'Their orders travel through the nebula. Copy the data stream to find their command center.', tips: ['The level ends when the archive is full.'] },
   { title: 'CORE BREACH',     vis: 'gate',      line: 'You made it inside their base. Its core is close.', tips: [],
@@ -9212,6 +9287,27 @@ function drawBriefVisual(kind, cx, cy, zc) {
       ctx.fillStyle = '#9fe8ff'; ctx.font = `700 10px ${TEXT_FONT}`; ctx.textAlign = 'center'; ctx.fillText('JAMMED', cx, cy + 34);
       break;
     }
+    case 'handshake': { // 2026-12-05: L14 kartı oyundaki gibi: şeritten şeride kıvrılan veri zinciri, düğümler, 0/1 akışı, gemi ilk düğümün şeridinde
+      const lx = [cx - 62, cx, cx + 62], nodes = [[1, cy - 44], [2, cy - 26], [0, cy - 6]], sy = cy + 8;
+      const fall = 3 * Math.sin(frameCount * 0.05);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const pts = nodes.map(([l, y]) => [lx[l], y + fall]);
+      ctx.strokeStyle = 'rgba(80,255,170,0.22)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+      ctx.font = `700 9px ${MONO_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 4; k++) {
+        const u = ((frameCount * 0.02 + k / 4) % 1), x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u;
+        ctx.fillStyle = `rgba(160,255,210,${0.4 + 0.5 * Math.sin(u * Math.PI)})`; ctx.fillText((i + k) % 2 ? '1' : '0', x, y);
+      }
+      pts.forEach(([x, y], i) => {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 14); g.addColorStop(0, 'rgba(200,255,230,0.95)'); g.addColorStop(0.4, 'rgba(80,255,170,0.5)'); g.addColorStop(1, 'rgba(80,255,170,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+        if (i === pts.length - 1) { ctx.strokeStyle = 'rgba(150,255,210,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 11 + 2 * Math.sin(frameCount * 0.15), 0, Math.PI * 2); ctx.stroke(); }
+      });
+      ctx.restore();
+      if (spaceshipImg.complete) ctx.drawImage(spaceshipImg, lx[0] - 12, sy, 24, 24);
+      break;
+    }
     case 'stream': { // yeşil akış, içinden 0/1 akar, gemi içinde
       const x = cx - 40, w = 60;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -9686,9 +9782,9 @@ const FIRST_SEEN = {
   crane:     { title: 'MAGNETIC CRANE', text: 'The crane drops its load where it stops. Watch where it goes, and get out of the flashing lane!' },
   heat:      { title: 'HOT FLOOR',      text: 'The mine floor heats up under you. Stay in one lane too long and you burn. Keep moving!' },
   press:     { title: 'CRUSHER',        text: 'Presses slam in from the walls. Only the green lane stays open. Get there before they close!' },
-  titanClaw: { title: 'TITAN CLAW',     text: 'The claw sweeps across two lanes. Get to the lane it cannot reach!' },
+  titanClaw: { title: 'TITAN CLAW',     text: 'The claw sweeps across two lanes from the side. Move to the far lane, the one it cannot reach!' },
   corePulse: { title: 'CORE PULSE',     text: 'When the ring stops and a lane turns red, the core fires through its gap. Get out, then come back to throw!' },
-  handshake: { title: 'DATA HANDSHAKE', text: 'Numbered nodes fall in order. Be in each node\'s lane when it reaches you, 1 then 2 then 3. Complete the chain to link with their network. Missing a node only breaks the chain.' },
+  handshake: { title: 'DATA HANDSHAKE', text: 'Data nodes fall in a chain. Be in each node\'s lane when it reaches you. Complete the chain to link with their network. Missing a node only breaks the chain.' },
   bounce:    { title: 'SIGNAL BOUNCE',  text: 'Their signals bounce off the edges. Read where it will land and be in that lane to catch it. A ring marks the spot just before it arrives.' },
   sigJam:    { title: 'JAMMED SIGNAL',  text: 'A red signal is held by a jammer ship in its landing lane. Shoot the ship to free the signal, then catch it.' },
   corrupt:   { title: 'CORRUPTED DATA', text: "Red blocks ride the stream. They can't be shot and cost a life and some archive. Slip out, then back in!" },
@@ -9733,7 +9829,7 @@ function checkFirstSeen() {
   warpSeen = null; // WARP JUMP durdurma kartı kaldırıldı (2026-11-09): bilgi bölüm kartında
   for (const B of bolts) if (B.t > 6 && B.t < B.warn - 20) want('bolt', LANE_CENTERS[B.lane], H * 0.3);
   if (currentLevel === 10 && mineHeat[playerLaneNow()] > 0.3) want('heat', player.x, player.y);
-  if (boss && boss.zone === 2 && boss.claw && boss.claw.t > 18 && boss.claw.t < 34) want('titanClaw', boss.claw.x, player.y);
+  if (boss && boss.zone === 2 && boss.claw && boss.claw.t > 12 && boss.claw.t < 20) want('titanClaw', boss.claw.x, player.y); // erken durur: kart kapanınca kaçmaya vakit kalsın
   if (boss && boss.zone === 3 && boss.pulse && boss.pulse.t > 4 && boss.pulse.t < 30) want('corePulse', LANE_CENTERS[boss.pulse.lane], H * 0.5);
   if (currentLevel === 10 && galOn > 0.9) for (const o of galOps) if (o.y > H * 0.25 && o.y < H * 0.5) { want('gallery', galX(o.w), o.y); break; }
   if (crane && crane.st === 'warn' && crane.t > 4) want('crane', LANE_CENTERS[crane.lane], H * 0.45);
