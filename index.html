@@ -11790,7 +11790,12 @@ requestAnimationFrame(loop);
 if (document.fonts) ['700 20px Orbitron', '500 20px Orbitron', '500 14px "Exo 2"', '600 14px "Exo 2"', '700 14px "Exo 2"'].forEach(f => document.fonts.load(f).catch(() => {}));
 
 // Uygulama arka plana geçince oyunu durdur
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !briefing) state = 'paused'; });
+// 2026-12-05: sistem uyarısı (ör. şarj az) sayfayı gizlemez, sadece odağı alır → blur'da da dur
+function autoPause() { if (state === 'play' && !briefing) state = 'paused'; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+window.addEventListener('blur', autoPause);
+window.addEventListener('pagehide', autoPause);
+document.addEventListener('freeze', autoPause);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');

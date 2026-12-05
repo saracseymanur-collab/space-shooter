@@ -44,7 +44,7 @@ Mobil (iPhone) için tek dosyalık canvas oyunu. Kullanıcı Türkçe konuşur; 
 9. L11 (Nebula ilk bölüm): "mines" kelimesi "maden" gibi algılanır mı (L11 mayınları vs sektör 2 madeni)? Ayrıca mayın görselleri değiştirilsin mi?
 10. L12 ION STORM: şimşeğin düşeceği yer artık anlaşılıyor; hedef (target) gibi görsel gerekmez (geminin hizasındaki halka vb. kaldırılabilir).
 11. L14 DATA HANDSHAKE: bölüm kartı (metin / çizim) doğru mu kontrol edilecek.
-12. OYUN DURMUYOR: iPhone'da "şarj az" uyarısı çıkınca oyun duraklamıyor; yayın sürümünde de böyle olmamalı. Sebep (Claude baktı): oyun sadece `visibilitychange` (sayfa gizlenince) ile duruyor (`state = 'paused'`); sistem uyarısı sayfayı gizlemez, sadece odağı alır. Çözüm: `window` `blur` (ve `pagehide`) olayında da duraklat. Uygulamada (Capacitor) uygulama arka plana geçince / bildirim gelince de durmalı.
+12. OYUN DURMUYOR: iPhone'da "şarj az" uyarısı çıkınca oyun duraklamıyor; yayın sürümünde de böyle olmamalı. Sebep (Claude baktı): oyun sadece `visibilitychange` (sayfa gizlenince) ile duruyor (`state = 'paused'`); sistem uyarısı sayfayı gizlemez, sadece odağı alır. YAPILDI (2026-12-05): `autoPause` artık `visibilitychange`, `window` `blur`, `pagehide`, `freeze` olaylarında da çalışır (telefonda denenecek: iOS şarj uyarısı blur tetiklemezse başka yol aranacak). Uygulamada (Capacitor) uygulama arka plana geçince / bildirim gelince de durmalı.
 13. L15 (sektör 3 final boss'u, Command Center) KOLAY geldi.
 14. Sonraki görsellerde hep aynı görsel var (kullanıcı, sektör 3 sonrası; hangi sayfalar olduğu netleşecek: muhtemelen 3→4 geçişinin 3 sayfasında aynı kara delik görseli `carry` ile kalıyor).
 
