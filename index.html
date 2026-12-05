@@ -693,6 +693,7 @@ function getLevelConfig() {
   }
   o.interval *= WAVE_DENSITY;
   if (osMission && osIntMul !== 1) o.interval *= osIntMul; // Open Space: zorluk / ek kural
+  if (osMission && osExtra) Object.assign(o, osExtra); // Open Space: ikinci mekanik (ör. Rammer)
   for (const k of ['gunner', 'hunter', 'link', 'snake', 'sweeper', 'burster']) if (o[k]) o[k] = Math.round(o[k] * WAVE_DENSITY);
   return o;
 }
@@ -9763,7 +9764,7 @@ function drawBriefing() {
   ctx.fillStyle = zc;
   drawSpaced(osMission ? osLabel() : `${MENU_CARDS[currentZone - 1].name.toUpperCase()}  ·  LEVEL ${String(currentLevel).padStart(2, '0')}`, W / 2, cy + 30, 11, 600, MONO_FONT, 2.5);
   ctx.fillStyle = '#fff';
-  drawSpaced(B.title, W / 2, cy + 62, 20, 700, UI_FONT, 3, cw - 40);
+  drawSpaced(osDustTip() ? 'STARDUST' : B.title, W / 2, cy + 62, 20, 700, UI_FONT, 3, cw - 40);
 
   // Görsel anlatım
   if (osDustTip()) drawDustVisual(W / 2, cy + 92 + 40); else drawBriefVisual(B.vis, W / 2, cy + 92 + 48, zc);
@@ -11665,6 +11666,7 @@ function osBlock(b) {
 // Görev n'in tanımı: kaynak bölüm, boss mu, nefes mi, ek kural
 function osDef(n) {
   if (n % 10 === 0) return { src: OS_BOSSES[(n / 10) % 3], boss: true, mod: null };
+  if (n === OS_FIRST) return { src: 16, boss: false, calm: false, mod: null, extra: { rammer: 0.22 } }; // DENEME (2026-12-05): ikili mekanik, zaman yarıkları + Rammer
   const k = Math.max(0, n - OS_FIRST - (Math.floor((n - 1) / 10) - 2)); // boss görevleri (30, 40, …) sayılmaz
   const src = osBlock(Math.floor(k / OS_POOL.length))[k % OS_POOL.length];
   const calm = n % 10 === 5, r = osRng(n * 2654435761)();
@@ -11697,19 +11699,20 @@ function osProjState(sig) { // hangi proje, kaçıncı aşama, sonraki eşik
 function osPopulation(sig) { return 1200 + sig * 85; }
 
 function osSave() { if (progressSavingOff()) return; try { localStorage.setItem('ss_os', JSON.stringify({ m: osNext, diff: osDiff, dust: osDust, skins: osSkins, skin: osSkin, d: osDailyDone, sig: osSig, i: osIntroSeen ? 1 : 0 })); } catch(e) {} }
-let osSpeed = 1, osIntMul = 1, osBossMul = 1, osMods = {}, osDaily = 0, osDustArr = [], osDustT = 0, osDustGot = 0, osResult = null, osStageUp = null, osHangarSel = 0, osMsg = '', osMsgT = 0;
+let osExtra = null, osSpeed = 1, osIntMul = 1, osBossMul = 1, osMods = {}, osDaily = 0, osDustArr = [], osDustT = 0, osDustGot = 0, osResult = null, osStageUp = null, osHangarSel = 0, osMsg = '', osMsgT = 0;
 let osBtn = null, osDiffBtns = [], osDailyBtn = null, osProjBtn = null, osHangarBtn = null, osHangarRows = [];
 function osSetup(n, def, diff) { // görev ayarlarını uygula
   osSpeed = osSpeedFor(n, diff, def.mod);
   osIntMul = [1.15, 1, 0.9][diff] * (def.mod === 'dense' ? 0.82 : 1) * (def.calm ? 1.12 : 1);
   osBossMul = (1 + Math.min(0.6, Math.floor(Math.max(0, n - OS_FIRST) / 30) * 0.15)) * [0.8, 1, 1.2][diff];
   osMods = def.mod ? { [def.mod]: true } : {};
+  osExtra = def.extra || null;
 }
 function startMission(n) { osMode = true; osDaily = 0; osMission = n; const def = osDef(n); osSetup(n, def, osDiff); startLevel(def.src); osSkipBrief(); }
 function startDaily() {
   const day = osDay(), def = osDailyDef(day);
   osMode = true; osDaily = day; osMission = -day; // negatif: günlük sinyal
-  osSpeed = 1.05 + (def.mod === 'fast' ? 0.08 : 0); osIntMul = def.mod === 'dense' ? 0.82 : 1; osBossMul = 1; osMods = { [def.mod]: true };
+  osSpeed = 1.05 + (def.mod === 'fast' ? 0.08 : 0); osIntMul = def.mod === 'dense' ? 0.82 : 1; osBossMul = 1; osMods = { [def.mod]: true }; osExtra = null;
   startLevel(def.src); osSkipBrief();
 }
 function osApply() { // startLevel sonunda (yeniden deneme dahil)
@@ -11726,7 +11729,7 @@ function drawDustVisual(cx, cy) { // kartta Stardust: şeritte süzülen parılt
   if (spaceshipImg.complete && spaceshipImg.naturalWidth) ctx.drawImage(spaceshipImg, cx - sw / 2, bot, sw, sh);
 }
 function osNewInfo() { // Open Space kartı: sadece oyuncunun hikâyede öğrenmediği şeyler (2026-12-05, kullanıcı)
-  const out = Object.keys(osMods).map(k => OS_MODS[k].tip);
+  const out = []; // ek kural / günlük sinyal kartı yok (kullanıcı: oyuncu mekanikleri biliyor); sadece ilk Stardust kartı
   if (osDustTip()) out.push('Fly through the golden stardust to collect it. Spend it in the hangar.');
   return out;
 }
