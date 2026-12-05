@@ -9738,7 +9738,7 @@ function drawBriefing() {
   const cw = W - 48, cx = 24;
   ctx.font = `600 15px ${TEXT_FONT}`;
   // Ana cümle + ipuçları; boş satır araya boşluk koyar
-  const lines = [osMission && !bossStage ? (OS_LINES[currentLevel] || B.line) : B.line, ...B.tips, ...(osMission ? Object.keys(osMods).map(k => OS_MODS[k].tip) : []), ...(osMission && !boss && !bossStage && osDust === 0 && osSkins.length === 1 ? ['Fly through the golden stardust to collect it. Spend it in the hangar.'] : [])].flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
+  const lines = (osMission ? osNewInfo() : [B.line, ...B.tips]).flatMap((t, i) => [...(i ? [''] : []), ...wrapText(t, cw - 50).map(r => r.text)]);
   const lineH = 21;
   const lys = paraYs(lines, lineH);
   const ch = 92 + 100 + lys.total + 22 + 48 + 24;
@@ -11705,12 +11705,12 @@ function osSetup(n, def, diff) { // görev ayarlarını uygula
   osBossMul = (1 + Math.min(0.6, Math.floor(Math.max(0, n - OS_FIRST) / 30) * 0.15)) * [0.8, 1, 1.2][diff];
   osMods = def.mod ? { [def.mod]: true } : {};
 }
-function startMission(n) { osMode = true; osDaily = 0; osMission = n; const def = osDef(n); osSetup(n, def, osDiff); startLevel(def.src); }
+function startMission(n) { osMode = true; osDaily = 0; osMission = n; const def = osDef(n); osSetup(n, def, osDiff); startLevel(def.src); osSkipBrief(); }
 function startDaily() {
   const day = osDay(), def = osDailyDef(day);
   osMode = true; osDaily = day; osMission = -day; // negatif: günlük sinyal
   osSpeed = 1.05 + (def.mod === 'fast' ? 0.08 : 0); osIntMul = def.mod === 'dense' ? 0.82 : 1; osBossMul = 1; osMods = { [def.mod]: true };
-  startLevel(def.src);
+  startLevel(def.src); osSkipBrief();
 }
 function osApply() { // startLevel sonunda (yeniden deneme dahil)
   mineDone = true; archiveDone = true; l19Sig = -1; // hikâye anları (maden sayfası, arşiv mesajı, L19 sinyali) yok
@@ -11718,6 +11718,12 @@ function osApply() { // startLevel sonunda (yeniden deneme dahil)
   if (LEVEL_BRIEFS[currentLevel] && LEVEL_BRIEFS[currentLevel].mech) bossStage = 1; // boss görevinde atmosfer (hikâye) kartı atlanır
   osDustArr = []; osDustT = 90; osDustGot = 0; osResult = null;
 }
+function osNewInfo() { // Open Space kartı: sadece oyuncunun hikâyede öğrenmediği şeyler (2026-12-05, kullanıcı)
+  const out = Object.keys(osMods).map(k => OS_MODS[k].tip);
+  if (currentLevel % 5 && osDust === 0 && osSkins.length === 1) out.push('Fly through the golden stardust to collect it. Spend it in the hangar.');
+  return out;
+}
+function osSkipBrief() { if (briefing && !osNewInfo().length) beginLevelPlay(); } // yeni bilgi yoksa kart yok, doğrudan 3-2-1
 function osHp(hp) { return osMission && osMods.armored ? Math.min(3, hp + 1) : hp; }
 function osLabel() { return osDaily ? `DAILY SIGNAL  ·  ${String(osDaily).padStart(3, '0')}` : `OPEN SPACE  ·  MISSION ${osMission}`; }
 function osFinish() { // görev bitti (bölüm sonu ya da boss)
