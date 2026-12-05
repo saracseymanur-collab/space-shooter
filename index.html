@@ -2562,7 +2562,7 @@ function updateSlalom(w) {
       a.v2 = 1; a.wide = 188; a.rotation = (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.12; a.flipX = Math.random() < 0.5;
       // 2026-12-05 (kullanıcı: büyük kayalar hep aynı levha, tekrarlı): %70 iki farklı kayanın kaynaşmış kümesi (her şeritte bir gövde, ortada üst üste biner)
       if (Math.random() < 0.7) {
-        const pool = [0, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5);
+        const pool = [2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5);
         a.cluster = [-1, 1].map((sd, i) => ({ v2: pool[i], dx: sd * (42 + Math.random() * 6), dy: (Math.random() - 0.5) * 14, len: 100 + Math.random() * 14, rot: Math.random() * Math.PI * 2, flip: Math.random() < 0.5 }));
         if (Math.random() < 0.5) a.cluster.splice(1, 0, { v2: pool[2], dx: (Math.random() - 0.5) * 16, dy: (Math.random() - 0.5) * 18, len: 64 + Math.random() * 14, rot: Math.random() * Math.PI * 2, flip: Math.random() < 0.5 }); // ortada küçük bağlayıcı kaya
       }
@@ -3688,8 +3688,9 @@ function updateRing(R, ending) {
 // Doğal renkli kayalar, arka katmanda soluk küçük kayalar (derinlik), her kayanın altında gölge, kara deliğin
 // ışığından bir yanda turuncu-mor kenar ışığı, tünel kenarında çakıl, aradaki koyu toz.
 const rockFx = {};
+const rockSrcImg = (cls, idx) => cls === 'v2' ? rockV2Imgs[idx] : rockImgs[cls][idx];
 function rockFxSprite(cls, idx, kind) { // kind: 'shadow' (siyah) · 'rim' (sıcak ışık)
-  const img = rockImgs[cls][idx]; if (!img.complete || !img.naturalWidth) return null;
+  const img = rockSrcImg(cls, idx); if (!img.complete || !img.naturalWidth) return null;
   const key = cls + idx + kind; if (rockFx[key]) return rockFx[key];
   const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in';
@@ -3697,7 +3698,7 @@ function rockFxSprite(cls, idx, kind) { // kind: 'shadow' (siyah) · 'rim' (sıc
   return rockFx[key] = c;
 }
 function bandRockSprite(cls, idx, shade) { // doğal renk, hafif soğuk ton + koyulaştırma
-  const img = rockImgs[cls][idx]; if (!img.complete || !img.naturalWidth) return null;
+  const img = rockSrcImg(cls, idx); if (!img.complete || !img.naturalWidth) return null;
   const key = cls + idx + 'b' + shade; if (rockFx[key]) return rockFx[key];
   const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0);
@@ -3707,7 +3708,7 @@ function bandRockSprite(cls, idx, shade) { // doğal renk, hafif soğuk ton + ko
 }
 const BAND_PAD = 70;
 function buildBandCanvas(r) {
-  if (!ROCK_CLASSES.every(cl => rockImgs[cl].every(im => im.complete && im.naturalWidth))) return null;
+  if (!ROCK_CLASSES.every(cl => rockImgs[cl].every(im => im.complete && im.naturalWidth)) || !rockV2Ready()) return null;
   const Hc = r.len + BAND_PAD * 2, cv = document.createElement('canvas');
   cv.width = Math.round(W * DPR); cv.height = Math.round(Hc * DPR);
   const g = cv.getContext('2d'); g.scale(DPR, DPR);
@@ -3723,7 +3724,8 @@ function buildBandCanvas(r) {
     g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
   const rock = (u, d, sz, layer) => {
-    const cls = sz > 34 ? 'large' : sz > 20 ? 'medium' : 'small', idx = Math.floor(Math.random() * 3), rot = Math.random() * 6.28;
+    let cls = sz > 34 ? 'large' : sz > 20 ? 'medium' : 'small', idx = Math.floor(Math.random() * 3); const rot = Math.random() * 6.28;
+    if (sz > 20 && Math.random() < ROCK_V2_MIX) { cls = 'v2'; idx = pickRockV2(); } // yeni kaya şekilleri (2026-12-05)
     const x = X(u), y = Y(d), back = layer === 'back';
     g.save(); g.translate(x, y); g.rotate(rot);
     const sh = rockFxSprite(cls, idx, 'shadow'), rim = rockFxSprite(cls, idx, 'rim'), body = bandRockSprite(cls, idx, back);
@@ -3782,7 +3784,7 @@ function drawRingBand(r) {
 // boşluk halka koordinatı 0'da; bir tur = ekran genişliği, kayarken iki kopya yan yana çizilir.
 const RING_CV_H = 130, ringCvPool = [];
 function buildRingCanvas() {
-  if (!ROCK_CLASSES.every(cl => rockImgs[cl].every(im => im.complete && im.naturalWidth))) return null;
+  if (!ROCK_CLASSES.every(cl => rockImgs[cl].every(im => im.complete && im.naturalWidth)) || !rockV2Ready()) return null;
   const Wc = 3 * LANE_SP, cv = document.createElement('canvas');
   cv.width = Math.round(Wc * DPR); cv.height = Math.round(RING_CV_H * DPR);
   const g = cv.getContext('2d'); g.scale(DPR, DPR);
@@ -3793,7 +3795,8 @@ function buildRingCanvas() {
     g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
   const rock = (v, y, sz, back) => {
-    const cls = sz > 34 ? 'large' : sz > 20 ? 'medium' : 'small', idx = Math.floor(Math.random() * 3), rot = Math.random() * 6.28;
+    let cls = sz > 34 ? 'large' : sz > 20 ? 'medium' : 'small', idx = Math.floor(Math.random() * 3); const rot = Math.random() * 6.28;
+    if (sz > 20 && Math.random() < ROCK_V2_MIX) { cls = 'v2'; idx = pickRockV2(); } // yeni kaya şekilleri (2026-12-05)
     g.save(); g.translate(X(v), y); g.rotate(rot);
     const sh = rockFxSprite(cls, idx, 'shadow'), rim = rockFxSprite(cls, idx, 'rim'), body = bandRockSprite(cls, idx, back);
     if (!back) {
@@ -7666,7 +7669,10 @@ const rockSprites = {};
 const ROCK_V2_NAMES = ['shard', 'slab', 'wedge', 'cracked', 'fused', 'spiky', 'crescent', 'block'];
 const rockV2Imgs = ROCK_V2_NAMES.map(n => { const im = new Image(); im.src = `ASSETS/rocks/rock-v2-${n}.png`; return im; });
 const ROCK_V2_MIX = 0.7; // yeni şekil oranı
-const rockV2On = () => currentLevel === 6;
+const rockV2On = () => true; // 2026-12-05 (kullanıcı): yeni kayalar tüm bölümlerde (önce sadece L6)
+const ROCK_V2_OK = [1, 2, 3, 4, 5, 6, 7]; // 0 'shard' (ince uzun kıymık) kullanılmaz (kullanıcı: iyi durmuyor)
+const pickRockV2 = () => ROCK_V2_OK[Math.floor(Math.random() * ROCK_V2_OK.length)];
+const rockV2Ready = () => rockV2Imgs.every(im => im.complete && im.naturalWidth);
 function getRockSprite(cls, idx, tint) {
   const img = cls === 'v2' ? rockV2Imgs[idx] : rockImgs[cls][idx];
   if (!img.complete || !img.naturalWidth) return null;
@@ -7699,7 +7705,7 @@ function drawAsteroid(a) {
   // Görselli kaya
   const cls = a.size > 25 ? 'large' : a.size >= 17 ? 'medium' : 'small';
   if (a.spr == null) a.spr = Math.floor(Math.random() * 3);
-  if (a.v2 == null) a.v2 = rockV2On() && Math.random() < ROCK_V2_MIX ? Math.floor(Math.random() * ROCK_V2_NAMES.length) : -1;
+  if (a.v2 == null) a.v2 = rockV2On() && Math.random() < ROCK_V2_MIX ? pickRockV2() : -1;
   const tint = a.type === 'iron' ? 'iron' : a.type === 'explosive' ? 'explosive' : currentZone === 4 ? 'debris' : null;
   const spr = (a.v2 >= 0 && getRockSprite('v2', a.v2, tint)) || getRockSprite(cls, a.spr, tint);
   if (spr) {
