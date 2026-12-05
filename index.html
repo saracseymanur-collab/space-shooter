@@ -6339,9 +6339,21 @@ const BG_SRC = ['ASSETS/backgrounds/deep-space-v2.jpg', 'ASSETS/backgrounds/aste
 const bgImgs = BG_SRC.map(src => { const im = new Image(); im.src = src; return im; });
 // Karartma: kayalı bölgede görseldeki kayalar gerçek kayalarla karışmasın diye daha koyu
 const BG_DIM = [0.12, 0.12, 0.15, 0.1]; // yeni arkaplanlar zaten koyu ve sade: hafif karartma yeter
+// 2026-12-05 (kullanıcı): Open Space görevlerinde sektör görselleri yok: düz siyah + hafif, göreve göre renk değiştiren gradyan + yıldızlar
+const OS_BG_COLS = [[30, 90, 110], [70, 40, 120], [20, 60, 130], [110, 60, 30], [30, 100, 80], [100, 30, 80]];
+function drawOsBackdrop() {
+  ctx.fillStyle = '#020308'; ctx.fillRect(0, 0, W, H);
+  const n = Math.abs(osMission) || 0, a = OS_BG_COLS[n % OS_BG_COLS.length], b = OS_BG_COLS[(n * 7 + 3) % OS_BG_COLS.length];
+  const t = frameCount * 0.0016;
+  const glow = (x, y, r, c, al) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${al})`); g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  glow(W * (0.25 + 0.12 * Math.sin(t)), H * (0.28 + 0.06 * Math.cos(t * 0.7)), H * 0.55, a, 0.2);
+  glow(W * (0.8 + 0.1 * Math.cos(t * 0.8)), H * (0.75 + 0.06 * Math.sin(t * 0.6)), H * 0.5, b, 0.14);
+}
 function drawZoneBackdrop(zone) {
-  const img = bgImgs[zone - 1];
-  if (!img || !img.complete || !img.naturalWidth) return false;
+  if (osMission) drawOsBackdrop();
+  const img = osMission ? null : bgImgs[zone - 1];
+  if (!osMission && (!img || !img.complete || !img.naturalWidth)) return false;
+  if (img) {
   const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.08; // kayma payı
   const iw = img.naturalWidth * sc, ih = img.naturalHeight * sc;
   const t = frameCount * 0.0012;
@@ -6350,6 +6362,7 @@ function drawZoneBackdrop(zone) {
   ctx.drawImage(img, ox, oy, iw, ih);
   ctx.fillStyle = `rgba(2,3,12,${BG_DIM[zone - 1]})`;
   ctx.fillRect(0, 0, W, H);
+  }
   // Önde akan yıldızlar (hız hissi)
   ctx.save();
   const fast = slalomFast(); // L6: yıldızlar uzun çizgi olur
@@ -12498,7 +12511,7 @@ function render() {
   if (boss) drawBoss(boss);
   drawRecoilFx('top');
   if (stormClouds.length) drawStormClouds();
-  if (currentZone === 3 && !boss) { const fc = getLevelConfig(); if (!fc || fc.fog !== 0) drawFog(fc && fc.fog ? fc.fog : 0.4); } // boss sırasında sis yok: üs net görünsün // sis düşmanları örter, mermileri değil
+  if (currentZone === 3 && !boss && !osMission) { const fc = getLevelConfig(); if (!fc || fc.fog !== 0) drawFog(fc && fc.fog ? fc.fog : 0.4); } // boss sırasında sis yok: üs net görünsün // sis düşmanları örter, mermileri değil
   if (radarOn()) { drawNebMines(); drawRadar(); }
   if (currentLevel === 12 && state !== 'levelcomplete') { drawStorm(); if (orbs.length) drawOrbs(); drawIon(); drawShipPolarity(); }
   if (currentLevel === 14 && state === 'play' && corrupt.length) drawCorrupt();
