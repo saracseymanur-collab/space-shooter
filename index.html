@@ -1381,6 +1381,7 @@ function spawnEnemy(yOffset = 0) {
   }
   if (cfg && cfg.splitter && Math.random() < cfg.splitter) { ne.splitter = true; ne.hp = ne.maxHp = 2; ne.canShoot = false; }
   else if (cfg && cfg.mini && Math.random() < cfg.mini) { ne.mini = true; ne.hp = ne.maxHp = 3; ne.canShoot = false; ne.speed = 3; }
+  else if (cfg && cfg.stalker && Math.random() < cfg.stalker && !enemies.some(o => o.rammer && o.rState !== 'dash')) { ne.rammer = true; ne.stalker = true; ne.hp = ne.maxHp = 2; ne.canShoot = false; ne.rState = 'fall'; ne.ramAt = H * (0.06 + Math.random() * 0.06); } // aynı anda tek dalış bekleyen
   // 2026-11-28 (kullanıcı: L5 bazen geçilemez): L5'te dalışını bitirmemiş en fazla 2 Rammer; üçüncüsü normal gemi olur
   else if (cfg && cfg.rammer && Math.random() < cfg.rammer && !(currentLevel === 5 && enemies.filter(o => o.rammer && o.rState !== 'dash' || o.rammer && o.rState === 'dash' && o.y < player.y).length >= 2) && !(currentLevel === 17 && enemies.some(o => o.rammer && o.y < player.y + 40))) { ne.rammer = true; ne.hp = ne.maxHp = 2; ne.canShoot = false; ne.rState = 'fall'; ne.ramAt = H * (0.08 + Math.random() * 0.08);
     if (currentLevel === 17) { ne.hop = false; ne.mirror = true; ne.mlane = hopMirLane(ne, -1); ne.mx = LANE_CENTERS[ne.mlane]; } } // L17: yansıması da dalar
@@ -1558,6 +1559,34 @@ function getSpreaderSprite() {
 // Rammer: kırmızı gövde (sarı gemi şekli)
 const RAM_COL = '#ff2244';
 let rammerSprite = null;
+// STALKER (2026-12-05, Open Space yeni tehdidi, ChatGPT önerisi): Rammer çeşidi; önce senin şeridini takip eder, son anda kilitlenir, sonra dalar
+const STALK_COL = '#c8ff3c', STALK_TRACK = 54, STALK_LOCK = 30;
+let stalkerSprite = null;
+function getStalkerSprite() {
+  const img = enemyImgs[2];
+  if (!img || !img.complete || !img.naturalWidth) return null;
+  if (!stalkerSprite) {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    try {
+      const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+      for (let i = 0; i < px.length; i += 4) {
+        if (!px[i + 3]) continue;
+        const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        if (mx < 50 || (mx - mn) / mx < 0.3) continue;
+        const v = Math.min(255, mx * 1.15) / 255;
+        px[i] = 200 * v; px[i + 1] = 255 * v; px[i + 2] = 60 * v;
+      }
+      g.putImageData(d, 0, 0);
+    } catch (err) {}
+    stalkerSprite = c;
+  }
+  return stalkerSprite;
+}
+function stalkerCanLock(e) { // kilit anında yanındaki şeritlerden en az biri dalış bitene kadar güvenli olmalı
+  const pl = playerLaneNow(), tEnd = STALK_LOCK + Math.max(0, player.y - e.y) / 13 + 10, hw = hazardWindows();
+  return [pl - 1, pl + 1].some(l => l >= 0 && l <= 2 && !hw.some(h => h.lane === l && h.t1 > 0 && h.t0 < tEnd));
+}
 function getRammerSprite() {
   const img = enemyImgs[2];
   if (!img || !img.complete || !img.naturalWidth) return null;
@@ -1635,6 +1664,11 @@ function spawnSplitKids(p) {
   const bl = new Set(enemies.filter(e => e.burster).map(e => e.lane)); // Burster şeridine parça fırlamasın
   let side = [p.lane - 1, p.lane + 1].filter(l => l >= 0 && l <= 2);
   if (side.some(l => bl.has(l))) side = side.filter(l => !bl.has(l)).concat(bl.has(p.lane) ? [] : [p.lane]);
+  if (osMission) { // Open Space ikilisi: parça matkap / şimşek gibi tehlikeli şeride ya da kapsül şeridine fırlamasın
+    const hw = hazardWindows(), bad = l => hw.some(h => h.lane === l && h.t0 < 110 && h.t1 > 0) || drifters.some(d => d.lane === l && d.y > p.y);
+    const ok = side.filter(l => !bad(l));
+    side = ok.length ? ok : bad(p.lane) ? side : [p.lane];
+  }
   if (!side.length) side = [p.lane];
   const lanes = side.length >= 2 ? side.slice(0, 2) : [side[0], side[0]];
   lanes.forEach(lane => pendingEnemies.push({
@@ -1823,6 +1857,8 @@ function updateRecoil() {
       const w = [0, 1, 2].map(l => (l === 1 ? 1.5 : 1) * (b.dives > 0 && l === b.lane ? 0.3 : 1));
       let r = Math.random() * (w[0] + w[1] + w[2]); b.lane = r < w[0] ? 0 : r < w[0] + w[1] ? 1 : 2;
       b.rState = 'dmark'; b.rT = b.rT0 = b.dives ? 18 : 32; b.lag = 0; // tek uyarı (kilit aşaması kaldırıldı)
+      b.stalk = osMission > 0 && b.dives % 2 === 1; // Open Space 30: her ikinci dalış STALKER dalışı (seni takip eder, son anda kilitlenir)
+      if (b.stalk) { b.rT = b.rT0 = 44 + STALK_LOCK; b.lane = playerLaneNow(); }
     }
     else if (ph === 3 && !b.corrDone) { b.dives = 0; b.corrDone = true; toCorridor(); } // faz 3 Ateş Koridoru: koridor ↔ seri döngüsü
     else { b.dives = 0; b.corrDone = false; toCharge(); }
@@ -1860,6 +1896,7 @@ function updateRecoil() {
       } break; // son çarede açık bitince koridor tekrar
     // ── Dev Dalış ──
     case 'dmark': // dalacağı şerit: oklar, süre dolunca dalar (rastgele seçildi, seni takip etmez)
+      if (b.stalk && b.rT > STALK_LOCK) { b.lane = playerLaneNow(); if (b.rT === STALK_LOCK + 1) Sound.sfx.click(); }
       if (--b.rT <= 0) { b.rState = 'dive'; b.diveY0 = b.y; } break;
     // ── Ateş Koridoru ──
     case 'cwarn': // kısa uyarı: boss kızarır, üç şerit hafif kırmızı
@@ -1982,8 +2019,13 @@ function drawRecoilFx(layer) {
       }
       ctx.globalAlpha = 1;
     }
-    if (st === 'dmark') { // Dev Dalış işareti: tüm yol boyunca yumuşak ışık + aşağı akan oklar (▼); dalış yaklaştıkça hızlanır ve parlar
-      const k = 1 - b.rT / (b.rT0 || 20), cx = LANE_CENTERS[b.lane], hw = 42, y0 = b.y + 50, y1 = H;
+    if (st === 'dmark' && b.stalk && b.rT > STALK_LOCK) { // Stalker dalışı, takip: ince kesikli yeşil çizgi seni izler
+      const cx = LANE_CENTERS[b.lane];
+      ctx.save(); ctx.strokeStyle = 'rgba(200,255,60,0.55)'; ctx.lineWidth = 2.5; ctx.setLineDash([10, 12]); ctx.lineDashOffset = -frameCount * 3;
+      ctx.beginPath(); ctx.moveTo(cx, b.y + 50); ctx.lineTo(cx, H); ctx.stroke(); ctx.restore();
+    } else if (st === 'dmark') { // Dev Dalış işareti: tüm yol boyunca yumuşak ışık + aşağı akan oklar (▼); dalış yaklaştıkça hızlanır ve parlar
+      const k = b.stalk ? 1 - b.rT / STALK_LOCK : 1 - b.rT / (b.rT0 || 20), cx = LANE_CENTERS[b.lane], hw = 42, y0 = b.y + 50, y1 = H;
+      if (b.stalk) { ctx.fillStyle = `rgba(225,255,130,${0.6 + 0.4 * Math.sin(frameCount * 0.5)})`; drawSpaced('LOCKED', cx, player.y - 70, 11, 700, MONO_FONT, 2); }
       const g = ctx.createLinearGradient(cx - hw, 0, cx + hw, 0); // ortası dolu, kenarları kaybolur (lazer gibi sert kenar yok)
       g.addColorStop(0, 'rgba(255,34,68,0)'); g.addColorStop(0.5, `rgba(255,34,68,${0.12 + 0.12 * k})`); g.addColorStop(1, 'rgba(255,34,68,0)');
       ctx.fillStyle = g; ctx.fillRect(cx - hw, y0, hw * 2, y1 - y0);
@@ -2205,8 +2247,8 @@ function spawnExplosion(x, y, big) {
 function spawnShipDeath(e) {
   dropTitanBomb(e);
   const tier = e.runner ? 1 : e.maxHp, sz = enemyVarSize(e, ENEMY_SIZES[tier] ?? { w: 80, h: 60 });
-  const col = e.runner ? '#ffffff' : e.splitter ? '#ff8a2a' : e.spreader ? SPREAD_COL : e.seg ? SNAKE_COL : e.rammer ? RAM_COL : (e.sweeper || e.burster) ? SWEEP_COL : ENEMY_GLOW[tier] || '#ff8a40';
-  const spr = e.runner ? getRunnerSprite() : e.splitter ? getSplitterSprite() : e.spreader ? getSpreaderSprite() : e.seg ? getSnakeSprite() : e.rammer ? getRammerSprite() : e.burster ? getSweeperSprite() : (e.runner ? getNeonSprite(enemyImgs[tier], tier) : getNeonSprite(enemyImg(e), enemyImgKey(e)));
+  const col = e.runner ? '#ffffff' : e.splitter ? '#ff8a2a' : e.spreader ? SPREAD_COL : e.seg ? SNAKE_COL : e.stalker ? STALK_COL : e.rammer ? RAM_COL : (e.sweeper || e.burster) ? SWEEP_COL : ENEMY_GLOW[tier] || '#ff8a40';
+  const spr = e.runner ? getRunnerSprite() : e.splitter ? getSplitterSprite() : e.spreader ? getSpreaderSprite() : e.seg ? getSnakeSprite() : e.stalker ? getStalkerSprite() : e.rammer ? getRammerSprite() : e.burster ? getSweeperSprite() : (e.runner ? getNeonSprite(enemyImgs[tier], tier) : getNeonSprite(enemyImg(e), enemyImgKey(e)));
   if (e.guarding) { e.guarding.guardedBy = null; e.guarding.shieldHit = 12; e.guarding = null; } // bağ koptu
   if (e.runner && e.drop) powerups.push({ type: e.drop, x: e.x, y: e.y, speed: 1.8, bobTimer: 0 });
   if (e.mirror) { // yansıma camdan kırılır
@@ -2736,7 +2778,7 @@ function updateDrills(w, ending) {
   else { const long = Math.random() < w.long; addDrill(drillSide, long ? 2.1 : 1.1, w); free = drillSide === 0 ? 2 : 0; if (!long) free = [free, 1]; } // kısa matkap: orta şerit de boş
   if (free !== -1 && Math.random() < w.ship) { // matkapla aynı hizada iner: o sırada şeridi hep boş; kısa matkapta ortaya ya da iki boş şeride birden
     const ls = Array.isArray(free) ? (Math.random() < (w.two || 0) ? free : [free[Math.random() < 0.55 ? 1 : 0]]) : [free];
-    ls.forEach(l => { spawnSlalomScout(l, -30); const e = enemies[enemies.length - 1]; e.speed = drillSpd; if (Math.random() < (w.hp2 || 0)) e.hp = e.maxHp = 2; });
+    ls.forEach(l => { spawnSlalomScout(l, -30); const e = enemies[enemies.length - 1]; e.speed = drillSpd; if (Math.random() < (w.hp2 || 0)) e.hp = e.maxHp = 2; osMakeSplitter(e); });
   }
 }
 // Maden duvarları: bir kez çizilen kaya şeridi, oyun hızıyla aşağı akar
@@ -2860,7 +2902,11 @@ function addConvoyFoe(lane, y, w) {
   e.speed = convoySpd; e.hp = e.maxHp = r < w.hp3 ? 3 : r < w.hp3 + w.hp2 ? 2 : 1;
   // Şeritte hemen önünde kapsül / patlayıcı varsa ateşe vakit az kalır: dayanıklı gemi gelmez
   if (drifters.some(d => d.lane === lane && d.y > y && d.y - y < CONVOY_CLEAR)) e.hp = e.maxHp = 1;
+  osMakeSplitter(e); osMakeStalker(e);
 }
+// Open Space ikilileri: kendi gemisini doğuran bölümlerde (L8 matkap, L9 konvoy) bazı gemiler Splitter olur
+function osMakeSplitter(e) { if (osMission && osExtra && osExtra.splitter && Math.random() < osExtra.splitter) { e.splitter = true; e.hp = e.maxHp = 2; } }
+function osMakeStalker(e) { if (osMission && osExtra && osExtra.stalker && Math.random() < osExtra.stalker && !enemies.some(o => o !== e && o.rammer && o.rState !== 'dash')) { e.rammer = e.stalker = true; e.hp = e.maxHp = 2; e.canShoot = false; e.rState = 'fall'; e.ramAt = H * (0.06 + Math.random() * 0.06); } }
 function mineBlast() {
   Sound.sfx.blast(); alarmFx = 40; hurtFx = 26;
   explosions.push({ x: player.x, y: H / 2, vx: 0, vy: 0, life: 1, decay: 0.04, r: H, color: 'rgba(255,120,40,0.35)', isBombFlash: true });
@@ -7389,7 +7435,7 @@ function drawNebMines() {
 const RADAR_SPD = 13;
 let radarPings = [], radarT = 0, radarReveal = null, mineReveal = null;
 const radarOn = () => currentLevel === 11 && !boss;
-function radarAlpha(e) { return e.runner ? 1 : Math.max(e.seen || 0, e.flash > 0 ? 0.75 : 0); }
+function radarAlpha(e) { return e.runner || e.stalker || e.kid ? 1 : Math.max(e.seen || 0, e.flash > 0 ? 0.75 : 0); }
 function updateRadar(R) {
   if (++radarT >= R.every) { radarT = 0; radarPings.push({ x: player.x, y: player.y, r: 0 }); Sound.sfx.ping(); }
   radarPings = radarPings.filter(p => {
@@ -8210,7 +8256,7 @@ function drawEnemy(e) {
       ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 9; // renkli parıltı yok: canlı renk yeterli, siyah gölge zeminden ayırır
       if (e.flk == null) e.flk = Math.floor(Math.random() * 211); const flick = (frameCount + e.flk) % 211 < 3 || ((frameCount + e.flk) % 211 > 6 && (frameCount + e.flk) % 211 < 8); // bozuk elektrik: arada bir kısa titreme
       if (flick) ctx.globalAlpha *= 0.55;
-      ctx.drawImage((e.splitter && getSplitterSprite()) || (e.spreader && getSpreaderSprite()) || (e.rammer && getRammerSprite()) || ((e.sweeper || e.burster) && getSweeperSprite()) || getNeonSprite(img, ik) || img, -dw / 2, -dh / 2, dw, dh);
+      ctx.drawImage((e.splitter && getSplitterSprite()) || (e.spreader && getSpreaderSprite()) || (e.stalker && getStalkerSprite()) || (e.rammer && getRammerSprite()) || ((e.sweeper || e.burster) && getSweeperSprite()) || getNeonSprite(img, ik) || img, -dw / 2, -dh / 2, dw, dh);
       if (flick) ctx.globalAlpha /= 0.55;
       if (e.splitter) { // ortada parlayan çatlak: "ikiye ayrılacak"
         ctx.shadowBlur = 0; ctx.strokeStyle = `rgba(255,240,220,${0.55 + 0.35 * Math.sin(frameCount * 0.3)})`; ctx.lineWidth = 2;
@@ -8250,23 +8296,31 @@ function drawEnemy(e) {
     ctx.fillRect(-22, dh / 2 - 6, 44, H - e.y); ctx.shadowBlur = 0;
   }
   if (e.rammer && e.rState === 'aim') { // boss dalışı gibi: şeritte yumuşak kırmızı ışık + aşağı akan oklar; gemi titrer
-    const k = 1 - e.rT / 36, lx = LANE_CENTERS[e.ramLane] - e.x, hw = 36, y0 = dh / 2, y1 = H - e.y;
-    const g = ctx.createLinearGradient(lx - hw, 0, lx + hw, 0);
-    g.addColorStop(0, 'rgba(255,34,68,0)'); g.addColorStop(0.5, `rgba(255,34,68,${0.1 + 0.1 * k})`); g.addColorStop(1, 'rgba(255,34,68,0)');
-    ctx.fillStyle = g; ctx.fillRect(lx - hw, y0, hw * 2, y1 - y0);
-    const gap = 38, off = (frameCount * (3 + 5 * k)) % gap;
-    ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(255,90,115,${0.45 + 0.45 * k})`;
-    ctx.beginPath();
-    for (let y = y0 + off; y < y1; y += gap) { ctx.moveTo(lx - 12, y - 6); ctx.lineTo(lx, y + 5); ctx.lineTo(lx + 12, y - 6); }
-    ctx.stroke();
-    ctx.translate((Math.random() - 0.5) * 4, 0);
+    const st = e.stalker, track = st && e.sPhase === 'track'; // Stalker: takipte ince kesikli çizgi, kilitte oklar
+    const k = st ? (track ? 0 : 1 - e.rT / STALK_LOCK) : 1 - e.rT / 36, lx = LANE_CENTERS[e.ramLane] - e.x, hw = 36, y0 = dh / 2, y1 = H - e.y;
+    const c1 = st ? '200,255,60' : '255,34,68', c2 = st ? '225,255,130' : '255,90,115';
+    if (track) {
+      ctx.save(); ctx.strokeStyle = `rgba(${c1},0.5)`; ctx.lineWidth = 2; ctx.setLineDash([10, 12]); ctx.lineDashOffset = -frameCount * 3;
+      ctx.beginPath(); ctx.moveTo(lx, y0); ctx.lineTo(lx, y1); ctx.stroke(); ctx.restore();
+    } else {
+      const g = ctx.createLinearGradient(lx - hw, 0, lx + hw, 0);
+      g.addColorStop(0, `rgba(${c1},0)`); g.addColorStop(0.5, `rgba(${c1},${0.1 + 0.1 * k + (st ? 0.06 : 0)})`); g.addColorStop(1, `rgba(${c1},0)`);
+      ctx.fillStyle = g; ctx.fillRect(lx - hw, y0, hw * 2, y1 - y0);
+      const gap = 38, off = (frameCount * (3 + 5 * k)) % gap;
+      ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(${c2},${0.45 + 0.45 * k})`;
+      ctx.beginPath();
+      for (let y = y0 + off; y < y1; y += gap) { ctx.moveTo(lx - 12, y - 6); ctx.lineTo(lx, y + 5); ctx.lineTo(lx + 12, y - 6); }
+      ctx.stroke();
+      if (st) { ctx.fillStyle = `rgba(${c2},${0.6 + 0.4 * Math.sin(frameCount * 0.5)})`; drawSpaced('LOCKED', lx, player.y - e.y - 62, 10, 700, MONO_FONT, 2); }
+      ctx.translate((Math.random() - 0.5) * 4, 0);
+    }
   }
   if (e.rammer && e.rState === 'dash' && e.dashY0 != null) { // dalış izi: arkasında kaybolan kırmızı kopyalar
-    const spr = getRammerSprite();
+    const spr = e.stalker ? getStalkerSprite() : getRammerSprite();
     if (spr) for (let i = 1; i <= 3; i++) {
       if (e.y - i * 30 < e.dashY0) break;
       ctx.globalAlpha = baseAlpha * 0.35 * (1 - i / 4); ctx.drawImage(spr, -dw / 2, -dh / 2 - i * 30, dw, dh);
-      if (shipShieldImg.naturalWidth) { const sw = dw * 1.25, sh = sw * shipShieldImg.naturalHeight / shipShieldImg.naturalWidth; ctx.drawImage(getTintedShield(BOSS_MOODS.red.tint, shipShieldImg), -sw / 2, -sh / 2 - i * 30, sw, sh); }
+      if (shipShieldImg.naturalWidth) { const sw = dw * 1.25, sh = sw * shipShieldImg.naturalHeight / shipShieldImg.naturalWidth; ctx.drawImage(getTintedShield(e.stalker ? STALK_COL : BOSS_MOODS.red.tint, shipShieldImg), -sw / 2, -sh / 2 - i * 30, sw, sh); }
     }
     ctx.globalAlpha = baseAlpha;
   }
@@ -8293,7 +8347,7 @@ function drawEnemy(e) {
       const wsp = getWhiteSprite(img, ik);
       if (wsp) { ctx.globalAlpha = 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(frameCount * 0.3)); ctx.drawImage(wsp, -dw / 2, -dh / 2, dw, dh); ctx.globalAlpha = baseAlpha; }
     } else if (!e.guardedBy && shipShieldImg.complete && shipShieldImg.naturalWidth) { // eski yuvarlak boss kalkanının kırmızı küçük hali (vurulunca parlar)
-      const sw = dw * 1.25, sh = sw * shipShieldImg.naturalHeight / shipShieldImg.naturalWidth, img2 = getTintedShield(BOSS_MOODS.red.tint, shipShieldImg);
+      const sw = dw * 1.25, sh = sw * shipShieldImg.naturalHeight / shipShieldImg.naturalWidth, img2 = getTintedShield(e.stalker ? STALK_COL : BOSS_MOODS.red.tint, shipShieldImg);
       ctx.globalAlpha = baseAlpha * (0.85 + 0.15 * Math.sin(frameCount * 0.12 + e.x)); ctx.drawImage(img2, -sw / 2, -sh / 2, sw, sh);
       let glow = e.shieldHit > 0 ? 0.6 : 0;
       if (e.rammer && e.rState === 'aim') glow = Math.max(glow, 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(frameCount * 0.6))); // dalış öncesi nabız
@@ -9839,6 +9893,7 @@ const FIRST_SEEN = {
   radar:     { title: 'RADAR PING',     text: 'Enemies hide in the nebula. Each radar ping shows them for a moment. Remember where they are!' },
   nebMine:   { title: 'HIDDEN EXPLOSIVES', text: "Explosives can't be shot and stay hidden too. Remember where the radar showed them and steer clear!" },
   titanBomb: { title: 'BOMBS',          text: 'Fly over bombs to collect them. You will need them for what is coming.' },
+  stalker:   { title: 'STALKER',        text: 'This one follows your lane, then locks on at the last moment. Wait for LOCKED, then move!' },
   orbit:     { title: 'SEND IT BACK',   text: 'When the ring around you turns white, tap anywhere. His orb spins around you and flies back at him. Too late? Dodge it!' },
   titanCore: { title: 'CORE OPEN',      text: 'Get below it and tap anywhere to throw a bomb. A bomb that misses is lost. Your guns barely scratch it.' },
 };
@@ -9889,6 +9944,7 @@ function checkFirstSeen() {
   for (const L of lasers) if (L.t > 2) want(L.meteor ? 'meteor' : L.drill ? 'titanDrill' : 'beam', LANE_CENTERS[L.lane], H * 0.45);
   for (const e of enemies) if (e.phantom && e.alpha > 0.9 && vis(e.y)) want('phantom', e.x, e.y);
   for (const e of enemies) if (e.runner && e.y > HUD_H + 60) want('runner', e.x, e.y);
+  for (const e of enemies) if (e.stalker && e.rState === 'aim' && e.sPhase === 'track' && e.rT < STALK_TRACK - 8) want('stalker', e.x, e.y);
   for (const e of enemies) if (e.diveState === 1) want('diver', e.x, e.y);
   for (const c of ionClouds) if (vis(c.y)) want('ion', LANE_CENTERS[c.lane], c.y);
   for (const b of eBullets) if (vis(b.y)) want('shot', b.x, b.y);
@@ -11008,13 +11064,18 @@ function update() {
           else if (e.y < H * 0.3) ml = -2; // biraz bekle, temiz an gelsin
           else { e.mHit = true; spawnExplosion(mirX(e), e.y, false); } // temiz an gelmedi: yansıma kırılır, Rammer tek dalar
         }
-        if (ml !== -2) { e.rState = 'aim'; e.rT = 36; e.lane = e.ramLane = rl; if (ml >= 0) e.mlane = ml; }
+        if (ml !== -2) { e.rState = 'aim'; e.rT = e.stalker ? STALK_TRACK : 36; e.sPhase = 'track'; e.sWait = 0; e.lane = e.ramLane = rl; if (ml >= 0) e.mlane = ml; }
       } // süpürmede bekler
       if (e.mirror) e.mx += (LANE_CENTERS[e.mlane] - e.mx) * 0.18;
       if (e.mirror && e.rState === 'dash' && !e.mHit && !player.dead && Math.abs(e.mx - player.x) < 30 && Math.abs(e.y - player.y) < 44) { e.mHit = true; spawnExplosion(e.mx, e.y, false); damagePlayer('Rammed by the reflection!'); }
       else if (e.rState === 'aim') { // durmaz: sırasıyla inmeye devam eder, hedef şeride hızlı kayar
-        e.x += (LANE_CENTERS[e.ramLane] - e.x) * 0.18;
-        if (--e.rT <= 0) { e.rState = 'dash'; e.speed = 13; e.dashY0 = e.y; }
+        if (e.stalker && e.sPhase === 'track') e.lane = e.ramLane = playerLaneNow(); // Stalker: kilitlenene kadar seni takip eder
+        e.x += (LANE_CENTERS[e.ramLane] - e.x) * (e.stalker ? 0.22 : 0.18);
+        if (--e.rT <= 0) {
+          if (e.stalker && e.sPhase === 'track') { // kilit: kaçacak yer yoksa biraz daha takip eder
+            if (stalkerCanLock(e) || ++e.sWait > 40) { e.sPhase = 'lock'; e.rT = STALK_LOCK; e.lane = e.ramLane = playerLaneNow(); Sound.sfx.click(); } else e.rT = 1;
+          } else { e.rState = 'dash'; e.speed = 13; e.dashY0 = e.y; }
+        }
       }
       else if (e.rState === 'dash') {
         if (!player.dead && Math.abs(e.x - player.x) < 30 && Math.abs(e.y - player.y) < 44) {
@@ -11666,9 +11727,19 @@ function osBlock(b) {
 // Görev n'in tanımı: kaynak bölüm, boss mu, nefes mi, ek kural
 function osDef(n) {
   if (n % 10 === 0) return { src: OS_BOSSES[(n / 10) % 3], boss: true, mod: null };
-  if (n === OS_FIRST) return { src: 2, boss: false, calm: false, mod: null, extra: { burster: 330 } }; // İKİLİ (2026-12-05, kullanıcı: 21'de basit ikili): Splitter + Burster
-  if (n === OS_FIRST + 1) return { src: 3, boss: false, calm: false, mod: null }; // sırada L2 vardı (Splitter tekrarı olmasın), 21'in yerine L3
-  if (n === 28) return { src: 16, boss: false, calm: false, mod: null, extra: { rammer: 0.17 } }; // İKİLİ (2026-12-05): zaman yarıkları + Rammer; 21'de zor geldi → ilk boss'tan önceki zor bölgeye (28; 29 değil, 30 boss'ta Rammer dalgası var), Rammer 0.22 → 0.17
+  // GÖREV TABLOSU 21-29 (2026-12-05, kullanıcı onayladı; yeni tehdit STALKER 21'de tanıtılır, 24 / 27'de döner, 30'da boss saldırısı)
+  const T = {
+    21: { src: 2, extra: { stalker: 0.12 } },          // Splitter + Stalker tanıtımı (zorluk 2)
+    22: { src: 13, extra: { burster: 380 } },          // Ghost Fleet + Burster (2)
+    23: { src: 8, extra: { splitter: 0.3 } },          // Matkaplar + Splitter (3)
+    24: { src: 12, extra: { stalker: 0.1 } },          // Ters kutuplar + Stalker (3)
+    25: { src: 14, calm: true, extra: { burster: 600 } }, // Data Handshake + az Burster, nefes (1)
+    26: { src: 11, extra: { splitter: 0.3 } },         // Radar + Splitter (3; parçalar hep görünür)
+    27: { src: 9, extra: { stalker: 0.1 } },           // Hold Fire + Stalker (3; Splitter denendi: parçalar kapsül vurmayı ikiye katladı)
+    28: { src: 16, extra: { rammer: 0.17 } },          // Zaman yarıkları + Rammer (4; 21'de zor gelmişti, Rammer 0.22 → 0.17)
+    29: { src: 19, extra: { burster: 340 } },          // Twisted Space + Burster (5)
+  }[n];
+  if (T) return { src: T.src, boss: false, calm: !!T.calm, mod: null, extra: T.extra };
   const k = Math.max(0, n - OS_FIRST - (Math.floor((n - 1) / 10) - 2)); // boss görevleri (30, 40, …) sayılmaz
   const src = osBlock(Math.floor(k / OS_POOL.length))[k % OS_POOL.length];
   const calm = n % 10 === 5, r = osRng(n * 2654435761)();
