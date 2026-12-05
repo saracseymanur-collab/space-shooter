@@ -9766,7 +9766,7 @@ function drawBriefing() {
   drawSpaced(B.title, W / 2, cy + 62, 20, 700, UI_FONT, 3, cw - 40);
 
   // Görsel anlatım
-  drawBriefVisual(B.vis, W / 2, cy + 92 + 48, zc);
+  if (osDustTip()) drawDustVisual(W / 2, cy + 92 + 40); else drawBriefVisual(B.vis, W / 2, cy + 92 + 48, zc);
 
   // Tek temel mekanik
   ctx.font = `600 15px ${TEXT_FONT}`; ctx.fillStyle = '#e8f3ff'; ctx.textAlign = 'center';
@@ -11718,9 +11718,16 @@ function osApply() { // startLevel sonunda (yeniden deneme dahil)
   if (LEVEL_BRIEFS[currentLevel] && LEVEL_BRIEFS[currentLevel].mech) bossStage = 1; // boss görevinde atmosfer (hikâye) kartı atlanır
   osDustArr = []; osDustT = 90; osDustGot = 0; osResult = null;
 }
+function osDustTip() { return !!osMission && currentLevel % 5 && osDust === 0 && osSkins.length === 1; }
+function drawDustVisual(cx, cy) { // kartta Stardust: şeritte süzülen parıltılar gemiye akar
+  const f = frameCount;
+  const sh = 40, sw = sh * SHIP_W / SHIP_H, top = cy - 46, bot = cy + 46 - sh; // gemi alanın altında, yazıya taşmaz
+  for (let k = 0; k < 4; k++) { const y = top + ((f * 1.2 + k * 20) % (bot - top + 6)); drawDustIcon(cx, y, 6, Math.min(1, (bot + 6 - y) / 14, (y - top) / 14)); }
+  if (spaceshipImg.complete && spaceshipImg.naturalWidth) ctx.drawImage(spaceshipImg, cx - sw / 2, bot, sw, sh);
+}
 function osNewInfo() { // Open Space kartı: sadece oyuncunun hikâyede öğrenmediği şeyler (2026-12-05, kullanıcı)
   const out = Object.keys(osMods).map(k => OS_MODS[k].tip);
-  if (currentLevel % 5 && osDust === 0 && osSkins.length === 1) out.push('Fly through the golden stardust to collect it. Spend it in the hangar.');
+  if (osDustTip()) out.push('Fly through the golden stardust to collect it. Spend it in the hangar.');
   return out;
 }
 function osSkipBrief() { if (briefing && !osNewInfo().length) beginLevelPlay(); } // yeni bilgi yoksa kart yok, doğrudan 3-2-1
