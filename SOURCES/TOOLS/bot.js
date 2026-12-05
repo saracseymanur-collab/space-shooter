@@ -11,7 +11,7 @@ damagePlayer = function (cause) { if (!player.dead && player.shieldTimer <= 0 &&
 
 function laneDanger(l, horizon, blind) { // isabet edecek mermi/kaya/lazer: kesin kaçış önceliği
   const lx = LANE_CENTERS[l]; let d = 0;
-  if (typeof caveFalls !== 'undefined') { const hz = []; if (caveFalls.length || caveClaw) caveFallWindows(hz); if (galDrills.length) galDrillHazards(hz); if (typeof turrets !== 'undefined') turrets.length && demoHazards(hz); hz.forEach(h => { if (h.lane === l && h.t0 < horizon && h.t1 > 0) d += 1e6; }); } // L10: düşecek kaya, pençe, duvar matkabı
+  if (typeof caveFalls !== 'undefined') { const hz = []; if (caveFalls.length || caveClaw) caveFallWindows(hz); if (typeof turrets !== 'undefined') turrets.length && demoHazards(hz); hz.forEach(h => { if (h.lane === l && h.t0 < horizon && h.t1 > 0) d += 1e6; }); } // L10: düşecek kaya, pençe, duvar matkabı
   // büyük, ekranı kaplayan uyarılar (lazer, süpürme) "dalgınlıkta" bile görülür; dalgınlık sadece mermi/kaya kaçırmak
   for (const L of lasers) if (L.lane === l) d += 1e6;
   if (typeof bolts !== 'undefined') for (const B of bolts) if (B.lane === l && B.t > 0) d += 1e6;
@@ -55,11 +55,8 @@ function laneDanger(l, horizon, blind) { // isabet edecek mermi/kaya/lazer: kesi
   }
   if (boss && boss.zone === 2 && boss.claw && boss.claw.lanes.includes(l) && boss.claw.t < CLAW_WARN + CLAW_SWEEP) d += 1e6 / (1 + Math.max(0, CLAW_WARN - boss.claw.t)); // L10 pençe
   if (boss && boss.zone === 3 && boss.pulse && boss.pulse.lane === l) d += 1e6 / (1 + Math.max(0, CORE_PULSE_WARN - boss.pulse.t)); // L15 boşluktan darbe
-  if (typeof crane !== 'undefined' && (crane || craneDrops.length)) { const hz = []; craneHazards(hz); for (const h of hz) if (h.lane === l && h.t1 > -4 && h.t0 < horizon * 2) d += 1e5 / (1 + Math.max(0, h.t0)); } // L10 vinç
   if (typeof press !== 'undefined' && press && l !== press.open) d += 1e6 / (1 + Math.max(0, PRESS_WARN - press.t)); // L10 pres
   if (typeof mineHeat !== 'undefined' && currentLevel === 10 && mineHeat[l] > 0.55) d += 4e3 * (mineHeat[l] - 0.55); // L10 ısınan zemin: ısınınca şerit değiştir
-  if (typeof corrupt !== 'undefined') for (const c of corrupt) { if (c.lane !== l) continue; const t = (player.y - c.y) / CORRUPT_SPD; if (t > -10 && t < 30) d += 1e5 / (1 + Math.max(0, t)); } // L14 bozuk veri: sadece yaklaşınca kaç, sonra akışa dön
-  if (typeof orbs !== 'undefined' && orbs.length) { const hz = []; orbHazards(hz, player.y); for (const h of hz) if (h.lane === l && h.t1 > -4 && h.t0 < horizon * 2) d += 1e5 / (1 + Math.max(0, h.t0)); } // L12 yıldırım topu (hareketi görünür, atlama kıvılcımla haber verilir)
   if (boss && boss.zone === 2 && boss.lane === l && (boss.tState === 'mark' || boss.tState === 'dive' || boss.tState === 'strike')) d += 1e6; // L10: matkap dalışı
   if (blind) return d;
   for (const b of eBullets) { const vy = b.vy || 4; if (vy <= 0) continue; const t = (player.y - b.y) / vy; if (t < -8 || t > horizon) continue;
@@ -84,12 +81,9 @@ function hitWithin(l, t0, t1) {
   if (typeof bolts !== 'undefined') for (const B of bolts) if (B.lane === l && B.t > 0 && B.t > B.warn - t1 && B.t < B.warn + B.fire - t0) return true;
   if (boss && boss.zone === 2 && boss.claw && boss.claw.lanes.includes(l) && CLAW_WARN + CLAW_SWEEP - boss.claw.t > t0 && CLAW_WARN - boss.claw.t < t1) return true;
   if (boss && boss.zone === 3 && boss.pulse && boss.pulse.lane === l && CORE_PULSE_WARN + CORE_PULSE_FIRE - boss.pulse.t > t0 && CORE_PULSE_WARN - boss.pulse.t < t1) return true;
-  if (typeof crane !== 'undefined' && (crane || craneDrops.length)) { const hz = []; craneHazards(hz); if (hz.some(h => h.lane === l && h.t1 > t0 && h.t0 < t1)) return true; }
   if (typeof press !== 'undefined' && press && l !== press.open && PRESS_WARN + PRESS_CLOSE + PRESS_HOLD - press.t > t0 && PRESS_WARN - press.t < t1) return true;
-  if (typeof corrupt !== 'undefined') for (const c of corrupt) { if (c.lane !== l) continue; const t = (player.y - c.y) / CORRUPT_SPD; if (t > t0 - 8 && t < t1 + 8) return true; }
-  if (typeof orbs !== 'undefined' && orbs.length) { const hz = []; orbHazards(hz, player.y); if (hz.some(h => h.lane === l && h.t1 > t0 && h.t0 < t1)) return true; }
   if (typeof ccWallLanes !== 'undefined' && ccWallLanes().includes(l)) return true;
-  if (typeof caveFalls !== 'undefined') { const hz = []; if (caveFalls.length || caveClaw) caveFallWindows(hz); if (galDrills.length) galDrillHazards(hz); if (typeof turrets !== 'undefined') turrets.length && demoHazards(hz); if (hz.some(h => h.lane === l && h.t1 > t0 && h.t0 < t1)) return true; } // L10 dalga 3-5
+  if (typeof caveFalls !== 'undefined') { const hz = []; if (caveFalls.length || caveClaw) caveFallWindows(hz); if (typeof turrets !== 'undefined') turrets.length && demoHazards(hz); if (hz.some(h => h.lane === l && h.t1 > t0 && h.t0 < t1)) return true; } // L10 dalga 3-5
   return false;
 }
 function trapped() {
@@ -113,7 +107,6 @@ function laneValue(l) {
   else if (boss && boss.zone === 3 && typeof coreGapLane !== 'undefined') { if (coreOpenFor(l)) v += 400; else if (!boss.twoRings && Math.round(boss.gap1 ?? 1) === l) v += 150; else if (boss.twoRings && Math.round(((boss.gap1 ?? 1) + (boss.gap2 ?? 1)) / 2) === l) v += 150; } // L15: boşluk(lar)ın baktığı şerit
   else if (boss && Math.abs(boss.x - LANE_CENTERS[l]) < 80) v += boss.shielded === false ? 400 : 60; // açık boss = öncelik (insan gibi)
   for (const p of powerups) if (nearestLane(p.x) === l) v += 25;
-  if (typeof streamLane !== 'undefined' && currentLevel === 14 && l === streamLane) v += 120; // L14: akışta kal
   if (typeof bombDrops !== 'undefined') for (const q of bombDrops) if (nearestLane(q.x) === l) v += 300; // L10: bomba topla
   if (typeof haulers !== 'undefined') for (const h of haulers) if (!h.leaving && h.lane === l) v += 800; // L9: yük gemisinin şeridine git
   { // L8: en yakın sıradaki kırılır kayanın şeridine git
