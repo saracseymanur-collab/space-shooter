@@ -136,7 +136,40 @@ const Sound = (() => {
     const keep = ac.createOscillator(), kg = ac.createGain();
     kg.gain.value = 0.00001; keep.connect(kg); kg.connect(ac.destination); keep.start();
     voices = []; nextChordAt = 0; nextTwinkleAt = 0; nextPulseAt = 0; curDuck = -1;
+    // Ses v2 (2026-12-06): uzay yankısı (üretilmiş, kısa) + gerçek ses dosyaları
+    verb = ac.createConvolver(); const L = Math.floor(ac.sampleRate * 1.4), ir = ac.createBuffer(2, L, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2); }
+    verb.buffer = ir; verbIn = ac.createGain(); verbIn.gain.value = 0.22; verbIn.connect(verb); verb.connect(sfxBus);
+    loadSamples();
   }
+  // --- Ses v2: gerçek ses dosyaları (Kenney CC0, ASSETS/sfx) + sağ/sol konum + yankı. ?snd=old eski sesler ---
+  const V2 = !/[?&]snd=old/.test(location.search);
+  const SAMPLES = ['boom-a', 'boom-b', 'boom-c', 'boom-big', 'thump-big', 'hurt', 'click', 'clear'];
+  let bufs = {}, verb = null, verbIn = null, panX = null;
+  function loadSamples() {
+    if (!V2) return;
+    const ctx = ac; bufs = {};
+    SAMPLES.forEach(n => fetch(`ASSETS/sfx/${n}.m4a`).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => {
+      const p = ctx.decodeAudioData(a, ok, no); if (p && p.then) p.then(ok, no);
+    })).then(b => { if (ctx === ac) bufs[n] = b; }).catch(() => {}));
+  }
+  const has = (...n) => V2 && n.every(k => bufs[k]);
+  const takePan = () => { const x = panX; panX = null; return x == null ? 0 : Math.max(-0.7, Math.min(0.7, (x / 390 - 0.5) * 1.4)); };
+  // Dosya çal: vol, rate (perde/hız), delay, pan (-1..1), wet (yankı payı)
+  function play(n, { vol = 0.3, rate = 1, delay = 0, pan = 0, wet = 0, lp = 0, len = 0 } = {}) {
+    if (!ready() || !bufs[n]) return;
+    const t = ac.currentTime + delay, s = ac.createBufferSource(), g = ac.createGain();
+    s.buffer = bufs[n]; s.playbackRate.value = rate; g.gain.value = vol;
+    if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.5; s.connect(f); f.connect(g); } else s.connect(g); // lp: tiz çıtırtıyı yumuşat
+    if (len) { g.gain.setValueAtTime(vol, t + len * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + len); } // len: kısa kes, kuyruk yok
+    let out = g;
+    if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+    out.connect(sfxBus);
+    if (wet && verbIn) { const w = ac.createGain(); w.gain.value = wet; out.connect(w); w.connect(verbIn); }
+    s.start(t); if (len) s.stop(t + len + 0.02);
+  }
+  const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+  const vary = (k = 0.08) => 1 - k + Math.random() * 2 * k;
   // iPhone: ses yalnızca bir dokunuşun SONUNDA açılabilir; açılırken duyulmayan kısa bir ses çalınır.
   // Kesintiden (kilit ekranı, bildirim, uzun duraklama) sonra açılamazsa bir sonraki dokunuşta baştan kurulur.
   function init() {
@@ -189,15 +222,19 @@ const Sound = (() => {
   let lastShot = 0;
   const sfx = {
     // Ateş: kısık, boğuk "pıf"; perdesi her atışta biraz değişir
-    shoot()     { const n = performance.now(); if (n - lastShot < 90) return; lastShot = n;
+    shoot()     { const n = performance.now(), pan = takePan(); if (n - lastShot < 90) return; lastShot = n;
                   noise({ dur: 0.045, vol: 0.02, freq: 1300 + Math.random() * 700 });
                   tone({ type: 'triangle', f: 200 + Math.random() * 50, f2: 110, dur: 0.05, vol: 0.014 }); },
     // İsabet (ölmeden): kısa metalik "tık"
-    hit()       { const v = 0.9 + Math.random() * 0.2; tone({ type: 'square', f: 540 * v, f2: 320 * v, dur: 0.04, vol: 0.035 }); tone({ type: 'triangle', f: 1500 * v, dur: 0.03, vol: 0.02 }); },
+    hit()       { const v = 0.9 + Math.random() * 0.2, pan = takePan();
+                  tone({ type: 'square', f: 540 * v, f2: 320 * v, dur: 0.04, vol: 0.035 }); tone({ type: 'triangle', f: 1500 * v, dur: 0.03, vol: 0.02 }); },
     // Düşman gemisi patlaması: büyüklüğe göre farklı karakter, her seferinde perde biraz değişir
     // Gemi parçalanması: tek, tok "gümp" (büyük gemi daha pes ve dolgun). Kısa vuruş + alçalan bas, kuyruk yok
     shipBoom(tier = 1) {
-      const v = 0.94 + Math.random() * 0.12, k = [0, 1, 0.82, 0.66][tier] || 1;
+      const v = 0.94 + Math.random() * 0.12, k = [0, 1, 0.82, 0.66][tier] || 1, pan = takePan();
+      if (has('boom-a', 'boom-b', 'boom-c')) { // v2 sade: eski gümp aynen, altında hafif gerçek doku (kısa, tizi kesik, yankısız)
+        play(pick('boom-a', 'boom-b', 'boom-c'), { vol: 0.05 + 0.015 * tier, rate: v * 0.9, pan: pan * 0.4, lp: 1400, len: 0.22 + 0.04 * tier });
+      }
       tone({ type: 'sine', f: 170 * k * v, f2: 42 * k, dur: 0.2 + 0.05 * tier, vol: 0.2 + 0.04 * tier, attack: 0.003 });
       noise({ dur: 0.07, vol: 0.1 + 0.02 * tier, freq: 700 * k, end: 150 });
     },
@@ -210,11 +247,14 @@ const Sound = (() => {
     },
     explode()   { this.shipBoom(2); },
     // Boss patlaması: uzun, katmanlı
-    bigBoom()   { noise({ dur: 1.3, vol: 0.45, freq: 900, end: 50 }); tone({ type: 'sine', f: 110, f2: 28, dur: 1.1, vol: 0.35 });
+    bigBoom()   { if (has('boom-big', 'thump-big')) { play('boom-big', { vol: 0.28, lp: 2200, wet: 0.15 }); play('thump-big', { vol: 0.35, lp: 400 });
+                    tone({ type: 'sine', f: 100, f2: 28, dur: 0.9, vol: 0.18 }); return; }
+                  noise({ dur: 1.3, vol: 0.45, freq: 900, end: 50 }); tone({ type: 'sine', f: 110, f2: 28, dur: 1.1, vol: 0.35 });
                   [0.15, 0.35, 0.6, 0.85].forEach(d => { noise({ dur: 0.3, vol: 0.2, freq: 1400, delay: d, end: 100 }); }); },
     // Meteor geçişi: hışırtı
     whoosh()    { noise({ dur: 0.7, vol: 0.12, freq: 300, type: 'bandpass', q: 0.7, end: 3000 }); },
-    hurt()      { tone({ type: 'sawtooth', f: 320, f2: 60, dur: 0.35, vol: 0.18 }); noise({ dur: 0.25, vol: 0.2, freq: 2500 }); },
+    hurt()      { if (has('hurt')) { play('hurt', { vol: 0.28, rate: 0.85, lp: 2500, len: 0.35 }); tone({ type: 'sawtooth', f: 280, f2: 60, dur: 0.3, vol: 0.09 }); return; } // v2: gövdeye metal darbe + bas + alçalan uyarı
+                  tone({ type: 'sawtooth', f: 320, f2: 60, dur: 0.35, vol: 0.18 }); noise({ dur: 0.25, vol: 0.2, freq: 2500 }); },
     shield()    { tone({ type: 'sine', f: 900, f2: 1400, dur: 0.12, vol: 0.08 }); },
     powerup()   { [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.1, vol: 0.12, delay: i * 0.055 })); },
     bomb()      { noise({ dur: 0.9, vol: 0.4, freq: 3000 }); tone({ type: 'sine', f: 200, f2: 40, dur: 0.7, vol: 0.3 }); },
@@ -228,13 +268,14 @@ const Sound = (() => {
     crackle()   { noise({ dur: 0.18, vol: 0.05, freq: 5000, type: 'highpass', q: 1, end: 2500 }); },
     ping()      { tone({ type: 'sine', f: 1500, f2: 1100, dur: 0.22, vol: 0.025 }); },
     crystal()   { tone({ type: 'triangle', f: 1500, f2: 2100, dur: 0.07, vol: 0.05 }); },
-    click()     { tone({ type: 'square', f: 660, f2: 990, dur: 0.05, vol: 0.05 }); },
+    click()     { if (has('click')) { play('click', { vol: 0.24, rate: 0.72, lp: 1600 }); return; } tone({ type: 'square', f: 660, f2: 990, dur: 0.05, vol: 0.05 }); },
     lampOn()    { tone({ type: 'square', f: 120, f2: 70, dur: 0.07, vol: 0.05 }); noise({ dur: 0.12, vol: 0.06, freq: 900, end: 200 }); }, // 2→3 tersane lambası yanar
     clank()     { tone({ type: 'square', f: 190, f2: 90, dur: 0.08, vol: 0.06 }); noise({ dur: 0.06, vol: 0.07, freq: 1800, end: 500 }); }, // L10: galeri duvarına çarpma
     laserWarn() { tone({ type: 'square', f: 880, dur: 0.07, vol: 0.06 }); tone({ type: 'square', f: 880, dur: 0.07, vol: 0.06, delay: 0.14 }); },
     laserFire() { tone({ type: 'sawtooth', f: 220, f2: 70, dur: 0.5, vol: 0.16 }); noise({ dur: 0.45, vol: 0.18, freq: 4000 }); },
     bossIn()    { tone({ type: 'sawtooth', f: 55, f2: 110, dur: 1.4, vol: 0.22, attack: 0.3 }); tone({ type: 'sawtooth', f: 82, f2: 165, dur: 1.4, vol: 0.14, attack: 0.3 }); },
-    clear()     { [523, 659, 784].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.22, vol: 0.13, delay: i * 0.1 })); tone({ type: 'triangle', f: 1047, dur: 0.5, vol: 0.13, delay: 0.3 }); },
+    clear()     { if (has('clear')) { play('clear', { vol: 0.22 }); [659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.4, vol: 0.05, delay: 0.12 + i * 0.1 })); return; }
+                  [523, 659, 784].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.22, vol: 0.13, delay: i * 0.1 })); tone({ type: 'triangle', f: 1047, dur: 0.5, vol: 0.13, delay: 0.3 }); },
     victory()   { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone({ type: 'square', f, dur: i === 6 ? 0.7 : 0.14, vol: 0.07, delay: i * 0.13 })); },
     count(n)    { tone({ type: 'triangle', f: n === 1 ? 660 : 520, dur: 0.12, vol: 0.12 }); },
     go()        { tone({ type: 'triangle', f: 880, f2: 1320, dur: 0.25, vol: 0.13 }); noise({ dur: 0.3, vol: 0.06, freq: 3000 }); },
@@ -305,6 +346,74 @@ const Sound = (() => {
     voices.push({ out, end: t + L + 3.7 });
     chordIdx++; chordN++;
   }
+  // --- Müzik v2 (2026-12-06, kullanıcı seçti; music-lab.html): menü B uzay sessizliği · bölüm C yumuşak nabız / E atmosfer · boss G karanlık nabız.
+  // Hikâye ekranları (giriş, geçiş, sonlar) eski müzikte. ?music=old: eski müzik her yerde.
+  const NEWM = !/[?&]music=old/.test(location.search);
+  let mvIn = null, mStep = 0, mNext = 0;
+  function mOut(vol, wet = 0) { const g = ac.createGain(); g.gain.value = vol; g.connect(musicBus); if (wet) { if (!mvIn) { const cv = ac.createConvolver(), L = Math.floor(ac.sampleRate * 3), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); } cv.buffer = ir; mvIn = ac.createGain(); mvIn.gain.value = 0.5; mvIn.connect(cv); cv.connect(musicBus); } const w = ac.createGain(); w.gain.value = wet; g.connect(w); w.connect(mvIn); } return g; }
+  function mEnv(g, t, a, hold, r, peak = 1) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + r); return t + a + hold + r; }
+  function mOsc(type, f, t, end, dest, det = 0) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; o.connect(dest); o.start(t); o.stop(end + 0.05); return o; }
+  function mLp(cut, q, dest) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = q; f.connect(dest); return f; }
+  function mPad(notes, t, dur, { wave = 'sawtooth', cut = 900, vol = 0.05, a = 2.5, r = 3, wet = 0.4 } = {}) {
+    const e = ac.createGain(); e.connect(mOut(vol, wet)); const end = mEnv(e, t, a, Math.max(0, dur - a), r), f = mLp(cut, 0.6, e);
+    f.frequency.setValueAtTime(cut * 0.6, t); f.frequency.linearRampToValueAtTime(cut, t + dur * 0.6);
+    notes.forEach(n => [-8, 8].forEach(d => mOsc(wave, midi(n), t, end, f, d)));
+    voices.push({ out: e, end });
+  }
+  function mBass(n, t, dur, { vol = 0.12, wave = 'triangle', cut = 500 } = {}) { const e = ac.createGain(); e.connect(mOut(vol)); const end = mEnv(e, t, 0.01, dur * 0.5, dur * 0.6); mOsc(wave, midi(n), t, end, mLp(cut, 1, e)); mOsc('sine', midi(n - 12), t, end, e); }
+  function mPluck(n, t, { vol = 0.04, wave = 'triangle', dec = 0.9, cut = 2400, wet = 0.5 } = {}) { const e = ac.createGain(); e.connect(mOut(vol, wet)); const end = mEnv(e, t, 0.005, 0, dec); mOsc(wave, midi(n), t, end, mLp(cut, 1, e)); }
+  function mPiano(n, t, vol = 0.07) { const e = ac.createGain(); e.connect(mOut(vol, 0.55)); const end = mEnv(e, t, 0.008, 0.05, 3.2), f = mLp(1800, 0.5, e); f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(700, t + 2.5); mOsc('triangle', midi(n), t, end, f); mOsc('sine', midi(n + 12), t, end, f, 4); }
+  function mBell(n, t, vol = 0.03, soft = false) { const o = mOut(vol, 0.7); (soft ? [[1, 1], [2, 0.12]] : [[1, 1], [2.76, 0.35], [5.4, 0.12]]).forEach(([k, v]) => { const e = ac.createGain(); e.connect(o); const end = mEnv(e, t, 0.004, 0, 2.8 / k, v); mOsc('sine', midi(n) * k, t, end, e); }); }
+  function mNoise(t, dur, { vol = 0.03, type = 'highpass', f = 7000, q = 0.7, a = 0.002, wet = 0 } = {}) {
+    if (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const e = ac.createGain(); s.connect(fl); fl.connect(e); e.connect(mOut(vol, wet)); const end = mEnv(e, t, a, 0, dur); s.start(t); s.stop(end + 0.05); return fl; }
+  function mKick(t, vol = 0.3) { const e = ac.createGain(); e.connect(mOut(vol)); const end = mEnv(e, t, 0.002, 0.02, 0.28), k = mOsc('sine', 130, t, end, e); k.frequency.exponentialRampToValueAtTime(42, t + 0.18); }
+  function mSwell(t, dur, vol = 0.03) { const fl = mNoise(t, 0.3, { vol, type: 'bandpass', f: 300, q: 2, a: dur, wet: 0.6 }); fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(3000, t + dur); }
+  function mDrone(n, t, dur, { vol = 0.05, cut = 400 } = {}) { const e = ac.createGain(); e.connect(mOut(vol, 0.5)); const end = mEnv(e, t, dur * 0.35, dur * 0.3, dur * 0.5), f = mLp(cut, 2, e); f.frequency.setValueAtTime(cut * 0.5, t); f.frequency.linearRampToValueAtTime(cut * 1.6, t + dur * 0.5); f.frequency.linearRampToValueAtTime(cut * 0.5, t + dur); [-12, 0, 7].forEach((d, i) => mOsc(i ? 'sawtooth' : 'sine', midi(n + d), t, end, f, i * 6 - 6)); voices.push({ out: e, end }); }
+  const mPick = a => a[Math.floor(Math.random() * a.length)];
+  const M_AM = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 64]];    // Am7 Fmaj7 Cmaj7 G6
+  const M_DARK = [[45, 48, 52], [46, 49, 53], [41, 45, 48], [44, 47, 51]];                  // karanlık, yarım ton kaymalı
+  // Bölge başına: stil, akorlar, kök kayması (bölüm varyasyonu VARIANTS.shift üstüne eklenir), filtre
+  const M_ZONE = { 1: { st: 'C', ch: M_AM, sh: 0, cut: 1 }, 2: { st: 'C', ch: M_AM, sh: -5, cut: 0.8 }, 3: { st: 'E', ch: M_AM, sh: -2, cut: 1 }, 4: { st: 'E', ch: M_DARK, sh: 3, cut: 0.75 } };
+  function mStyle() {
+    if (mTrack === 'menu') return { st: 'B', bpm: 60 };
+    const z = M_ZONE[mZone] || M_ZONE[1], sh = z.sh + (mTrack === 'zone' ? VARIANTS[mVar % 4].shift : 0);
+    if (mTrack === 'boss') return { st: 'G', bpm: 90, sh: z.sh };
+    const st = mZone === 2 && mVar === 1 ? 'E' : z.st; // L7 gizlilik: atmosfer
+    return { st, bpm: st === 'C' ? 100 : 72, ch: z.ch, sh, cut: z.cut };
+  }
+  function mPlay(st, i, t, s) {
+    const tr = c => c.map(n => n + (st.sh || 0));
+    if (st.st === 'B') { // uzay sessizliği
+      if (i % 32 === 0) mDrone(mPick([45, 45, 43, 41]), t, s * 40, { vol: 0.06, cut: 380 });
+      if (i % 8 === 0 && Math.random() < 0.25) mBell(mPick([69, 72, 76, 79, 81]), t, 0.018);
+      if (i % 64 === 48) mSwell(t, s * 12, 0.02);
+    } else if (st.st === 'C') { // yumuşak nabız
+      const c = tr(st.ch[Math.floor(i / 16) % 4]);
+      if (i % 16 === 0) mPad(c, t, s * 16, { cut: 1100 * st.cut, vol: 0.026, a: 1 });
+      if (i % 2 === 0) mBass(c[0] - 24 + (i % 8 === 6 ? 12 : 0), t, s * 1.6, { vol: 0.09, wave: 'sawtooth', cut: 420 * st.cut });
+      if (i % 2 === 1 && i % 64 >= 32) mPluck(c[(i >> 1) % c.length] + 12, t, { vol: 0.022, dec: 0.4, cut: 2400 * st.cut });
+      if (mIntense && i % 4 === 2) mNoise(t, 0.045, { vol: 0.012, f: 8000 }); // son dalga: hafif zil
+    } else if (st.st === 'E') { // ritimsiz atmosfer
+      const c = tr(st.ch[(Math.floor(i / 16) + 1) % 4]);
+      if (i % 32 === 0) mPad(c.map(n => n - 12), t, s * 32, { cut: 1000 * st.cut, vol: 0.04, wave: 'triangle' });
+      if (i % 4 === 0) mNoise(t, 0.03, { vol: i % 16 === 0 ? 0.02 : 0.009, type: 'bandpass', f: 3500, q: 4 });
+      if (i % 8 === 4 && Math.random() < 0.4) mBell(mPick(c) + 24, t, 0.014);
+      if (mIntense && i % 8 === 0) mKick(t, 0.12); // son dalga: alçak nabız
+    } else { // G karanlık nabız (boss)
+      const c = tr(M_DARK[Math.floor(i / 16) % 4]);
+      if (i % 16 === 0 || i % 16 === 3) mKick(t, i % 16 ? 0.18 : 0.3);
+      if (i % 32 === 0) { mPad(c.map(n => n - 12), t, s * 32, { cut: 600, vol: 0.04 }); mDrone(c[0] - 12, t, s * 32, { vol: 0.03, cut: 300 }); }
+      if (i % 16 === 8 && Math.random() < 0.6) mPiano(c[1] + 12, t, 0.05);
+      if (i % 64 === 56) mSwell(t, s * 8, 0.025);
+    }
+  }
+  function tick2(now) {
+    const st = mStyle(), s = 60 / st.bpm / 4;
+    if (mNext < now) { mNext = now + 0.05; mStep = 0; }
+    while (mNext < now + 0.45) { mPlay(st, mStep, mNext, s); mStep++; mNext += s; }
+  }
   function tick() {
     if (!live() || !musicOn) return;
     const now = ac.currentTime, z = trackDef();
@@ -313,6 +422,7 @@ const Sound = (() => {
     const duck = mDuck * (mIntense ? 1.1 : 1);
     if (duck !== curDuck) { musicBus.gain.setTargetAtTime(0.5 * duck, now, 0.4); curDuck = duck; }
     padFilter.frequency.setTargetAtTime(z.cutoff * (mIntense ? 1.5 : 1), now, 1.5);
+    if (NEWM && mTrack !== 'story') { tick2(now); return; }
     if (now >= nextChordAt - 0.25) { const t = Math.max(now + 0.05, nextChordAt); playChord(z, t); nextChordAt = t + z.len; }
     // Işıltılar: ara ara, akorun notalarından, yankılı
     if (now >= nextTwinkleAt) {
@@ -365,7 +475,7 @@ const Sound = (() => {
       // Tema değişti: eski akoru yumuşakça söndür, yenisini hemen başlat
       const now = ac.currentTime;
       voices.forEach(v => { v.out.gain.cancelScheduledValues(now); v.out.gain.setTargetAtTime(0.0001, now, 0.8); });
-      nextChordAt = 0; chordIdx = 0; chordN = 0; cycleRot = 0; nextLayerAt = 0; layerN = 0;
+      nextChordAt = 0; chordIdx = 0; chordN = 0; cycleRot = 0; nextLayerAt = 0; layerN = 0; mNext = 0;
     }
     if (live()) mKey = key;
     mZone = zone; mIntense = !!intense; mDuck = duck; mTrack = track; mVar = variant;
@@ -377,7 +487,7 @@ const Sound = (() => {
   }
 
   return {
-    init, sfx, setMusic,
+    init, sfx, setMusic, at(x) { panX = x; },
     get musicOn() { return musicOn; },
     get sfxOn() { return sfxOn; },
     get muted() { return !musicOn && !sfxOn; },
@@ -2166,8 +2276,8 @@ function hazardWindows() {
   const lanesHit = (x, half) => [0, 1, 2].filter(l => Math.abs(x - LANE_CENTERS[l]) < half);
   asteroids.forEach(a => {
     if (a.speed <= 0) return;
-    const t = (py - a.y) / a.speed, d = (a.size * 0.9 + 16) / a.speed;
-    if (t + d > 0) lanesHit(a.x, a.size * 0.9 + 14).forEach(lane => out.push({ lane, t0: t - d, t1: t + d }));
+    const t = (py - a.y) / a.speed, d = (a.hitH || a.size * 0.9 + 16) / a.speed; // 2026-12-06: gerçek çarpmayla aynı ölçü (L6 iki şeritlik kaya önce hiç sayılmıyordu)
+    if (t + d > 0) lanesHit(a.x, a.size * 0.9 + (a.sl || a.amb ? 24 : 12)).forEach(lane => out.push({ lane, t0: t - d, t1: t + d }));
   });
   if (currentLevel === 20) bullets.forEach(b => { if (!b.ret || b.y < py) return; const t = (b.y - py) / b.speed, d = 34 / b.speed; [0, 1, 2].filter(l => Math.abs(b.x - LANE_CENTERS[l]) < 30).forEach(lane => out.push({ lane, t0: t - d, t1: t + d })); }); // L19 foton: dönen mermi
   eBullets.forEach(b => {
@@ -5809,6 +5919,60 @@ function drawPolMark(B, x, y) { // bulutta kutup işareti
   ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(x - 7, y + 30); ctx.lineTo(x + 7, y + 30); if (!B.pol) { ctx.moveTo(x, y + 23); ctx.lineTo(x, y + 37); } ctx.stroke();
   ctx.restore();
 }
+// 2026-12-06 (kullanıcı: bulut değil bizim rengimiz daha net olsun, gemi çok görünmese de olur; üstünde ortaya doğru saydamlaşan yuvarlak gradyan):
+// POL_LOOK 2: geminin üstüne çizilen renk küresi: kenarı dolgun renk, ortası saydam (gemi içinden seçilir). 1 = eski aura + rozet. ?pol=1 ile eskisi.
+const POL_LOOK = /[?&]pol=1/.test(location.search) ? 1 : 2;
+const POL_R = 56, polSphereCv = {};
+function polSphere(col) { // kürenin sabit kısmı bir kez çizilir: ortası saydam, kenara doğru dolgun renk, sol üstte yumuşak parlama
+  if (polSphereCv[col]) return polSphereCv[col];
+  const S = (POL_R + 14) * 2, c = document.createElement('canvas'); c.width = c.height = S * 2; const g = c.getContext('2d'); g.scale(2, 2);
+  const m = S / 2, R = POL_R;
+  let gr = g.createRadialGradient(m, m, 0, m, m, R);
+  gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.5, `rgba(${col},0.04)`); gr.addColorStop(0.8, `rgba(${col},0.22)`); gr.addColorStop(0.95, `rgba(${col},0.55)`); gr.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = gr; g.beginPath(); g.arc(m, m, R, 0, Math.PI * 2); g.fill();
+  gr = g.createRadialGradient(m, m, R * 0.9, m, m, R + 12); gr.addColorStop(0, `rgba(${col},0.35)`); gr.addColorStop(1, `rgba(${col},0)`); // dış hale
+  g.fillStyle = gr; g.beginPath(); g.arc(m, m, R + 12, 0, Math.PI * 2); g.fill();
+  g.save(); g.beginPath(); g.arc(m, m, R * 0.96, 0, Math.PI * 2); g.clip(); // cam parlaması: sol üstte ince hilal
+  gr = g.createRadialGradient(m - R * 0.38, m - R * 0.42, 0, m - R * 0.38, m - R * 0.42, R * 0.55); gr.addColorStop(0, 'rgba(255,255,255,0.32)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(m - R * 0.3, m - R * 0.34, R * 0.6, 0, Math.PI * 2); g.arc(m - R * 0.14, m - R * 0.16, R * 0.6, 0, Math.PI * 2, true); g.fill('evenodd');
+  g.restore();
+  return polSphereCv[col] = c;
+}
+let polWave = 0;
+function drawShipPolarity2() {
+  if (!polOn() || player.dead) return;
+  const col = shipPol ? '255,154,60' : '111,208,255', hot = shipPol ? '255,214,150' : '200,240,255', x = player.x, y = player.y, f = frameCount;
+  if (polFlash === 12) polWave = 1; // renk değişti: dışa yayılan dalga
+  const fl = polFlash > 0 ? polFlash / 12 : 0, R = POL_R * (1 + fl * 0.12), br = 0.9 + 0.1 * Math.sin(f * 0.11);
+  ctx.save();
+  const cv = polSphere(col), S = (POL_R + 14) * 2 * (R / POL_R);
+  ctx.globalAlpha = br; ctx.drawImage(cv, x - S / 2, y - S / 2, S, S); ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'lighter';
+  // kenar: ince çizgi + üzerinde dönen iki parlak enerji yayı (ters yönde)
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(${col},0.55)`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, R * 0.95, 0, Math.PI * 2); ctx.stroke();
+  [[f * 0.035, 1.1, 2.4], [-f * 0.05 + 2, 0.7, 1.6]].forEach(([a, len, w]) => {
+    const g = ctx.createConicGradient ? ctx.createConicGradient(a, x, y) : null;
+    if (g) { g.addColorStop(0, `rgba(${hot},0)`); g.addColorStop(len / (Math.PI * 2) * 0.7, `rgba(${hot},0.95)`); g.addColorStop(len / (Math.PI * 2), `rgba(${hot},0)`); g.addColorStop(1, `rgba(${hot},0)`); ctx.strokeStyle = g; }
+    else ctx.strokeStyle = `rgba(${hot},0.6)`;
+    ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, R * 0.95, a, a + len); ctx.stroke();
+  });
+  // fırtına teması: ara ara kenarda kısa elektrik kıvılcımı
+  if (f % 23 < 3) { const a0 = ((f * 7.3) % 628) / 100; ctx.strokeStyle = `rgba(${hot},0.9)`; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let k = 0; k <= 5; k++) { const a = a0 + k * 0.09, rr = R * (0.95 + (k % 2 ? 0.08 : -0.04)); k ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.stroke(); }
+  // bekleme süresi: kenarda dolan beyaz yay
+  if (polCd > 0) { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, y, R * 0.95, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - polCd / POL_CD)); ctx.stroke(); }
+  // renk değişince dışa yayılan dalga
+  if (polWave > 0) { const k = 1 - polWave; ctx.strokeStyle = `rgba(${hot},${0.8 * polWave})`; ctx.lineWidth = 3 * polWave + 0.5; ctx.beginPath(); ctx.arc(x, y, R * (1 + k * 0.9), 0, Math.PI * 2); ctx.stroke(); polWave = Math.max(0, polWave - 0.06); }
+  ctx.globalCompositeOperation = 'source-over';
+  // + / − işareti: kürenin sağ üst kenarında, parlayan küçük cam rozet
+  const sx = x + R * 0.68, sy = y - R * 0.68;
+  const bg = ctx.createRadialGradient(sx - 2, sy - 2, 0, sx, sy, 10); bg.addColorStop(0, `rgb(${hot})`); bg.addColorStop(1, `rgb(${col})`);
+  ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 10; ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(sx, sy, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(10,8,20,0.9)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(sx - 4.5, sy); ctx.lineTo(sx + 4.5, sy); if (!shipPol) { ctx.moveTo(sx, sy - 4.5); ctx.lineTo(sx, sy + 4.5); } ctx.stroke();
+  ctx.restore();
+  if (polFlash > 0) polFlash--;
+}
 function drawShipPolarity() { // geminin etrafında kutup aurası + işaret; bekleme süresi halkada dolar
   if (!polOn() || player.dead) return;
   const col = shipPol ? '255,154,60' : '111,208,255', x = player.x, y = player.y, fl = 0.7 + 0.3 * Math.sin(frameCount * 0.2);
@@ -7690,7 +7854,7 @@ function drawExplosions() {
 // Diğer ipuçları (tips) oyun sırasında küçük bildirim olarak gelir.
 const LEVEL_BRIEFS = [
   null,
-  { title: 'SWIPE TO MOVE',   vis: 'swipe',     line: 'Swipe left or right to change lanes.', tips: ["Don't let enemies reach the bottom!"] },
+  { title: 'SWIPE TO MOVE',   vis: 'swipe',     line: 'Swipe left or right to change lanes.', tips: ['Your ship fires on its own. Move into an enemy\'s lane to hit it.', "Don't let enemies reach the bottom!"] }, // 2026-12-06: otomatik ateş bilgisi (ChatGPT incelemesi, kullanıcı onayı)
   { title: 'SPLITTERS',       vis: 'split',     line: 'Orange ships split in two when hit. Catch the fast halves!', tips: [] },
   { title: 'RAMMERS',         vis: 'ram',       line: 'Red ships mark your lane, then ram straight down.', tips: ['Their shields stop your shots. Get out of the way!'] },
   { title: 'BURSTERS',        vis: 'burst',     line: 'Violet ships fire a rapid burst, then rest. Hit them between bursts!', tips: ['A glowing nose means a burst is coming.'] },
@@ -9173,7 +9337,7 @@ function update() {
     const lastWave = !boss && currentLevel % 5 !== 0 && getWave() >= currentLevel * 5;
     const intense = state === 'play' && !briefing && !introCard && (!!boss || lastWave) && currentLevel !== 7;
     const inLevel = state === 'play' || state === 'paused' || state === 'gameover' || state === 'levelcomplete' || state === 'finalchoice';
-    const track = state === 'menu' || state === 'map' || isOsSub(state) ? 'menu' : inLevel && boss ? 'boss' : 'zone';
+    const track = state === 'menu' || state === 'map' || isOsSub(state) ? 'menu' : inLevel && boss ? 'boss' : state === 'intro' || state === 'zonetransition' ? 'story' : 'zone';
     Sound.setMusic(mz, intense, state === 'paused' ? 0.45 : state === 'play' && !briefing ? (unmakeDuck() ?? (currentLevel === 7 ? 0.35 : 1)) : 0.75, track, inLevel ? (currentLevel - 1) % 5 : 0);
   }
 
@@ -9323,7 +9487,7 @@ function update() {
     if (frameCount % 3 === 0) spawnCollectEffect(player.x + (Math.random() - 0.5) * 30, player.y - 30, '#9fe8ff'); // kıvılcım
   } else if (player.fireTimer >= (overdriveTimer > 0 ? 5 : player.fireRate)) {
     player.fireTimer = 0;
-    Sound.sfx.shoot();
+    Sound.at(player.x); Sound.sfx.shoot();
     const bColor = overdriveTimer > 0 ? 'overdrive' : player.tripleTimer > 0 ? 'triple' : player.doubleTimer > 0 ? 'double' : 'normal';
     if (player.tripleTimer > 0 || overdriveTimer > 0) {
       bullets.push({ x: player.x - 13, y: player.y - 20, speed: 10, color: bColor });
@@ -9981,12 +10145,12 @@ function update() {
         if (e.hp <= 0) {
           spawnShipDeath(e);
           if (e.splitter) spawnSplitKids(e);
-          Sound.sfx.shipBoom(e.maxHp);
+          Sound.at(e.x); Sound.sfx.shipBoom(e.maxHp);
                 spawnPowerup(e.x, e.y);
         } else {
           spawnExplosion(e.x, e.y, false);
           wreckSparks(b.x, e.y + 10, 5, true); if (Math.random() < 0.5) wreckBit(b.x, e.y + 8);
-          Sound.sfx.hit();
+          Sound.at(e.x); Sound.sfx.hit();
         }
       }
       return !hit;
@@ -11270,7 +11434,7 @@ function render() {
   drawRecoilFx('top');
   if (currentZone === 3 && !boss && !osMission) { const fc = getLevelConfig(); if (!fc || fc.fog !== 0) drawFog(fc && fc.fog ? fc.fog : 0.4); } // boss sırasında sis yok: üs net görünsün // sis düşmanları örter, mermileri değil
   if (radarOn()) { drawNebMines(); drawRadar(); }
-  if (currentLevel === 12 && state !== 'levelcomplete') { drawStorm(); drawShipPolarity(); }
+  if (currentLevel === 12 && state !== 'levelcomplete') { drawStorm(); if (POL_LOOK === 1) drawShipPolarity(); }
   if (hsOn() && state === 'play') drawHandshake();
   if (currentLevel === 10 && press) drawPress();
   if (osMission && osDustArr.length) drawOsDust();
@@ -11286,6 +11450,7 @@ function render() {
   if ((state === 'play' || state === 'paused' || state === 'gameover' || state === 'finalchoice') && !player.dead) {
     drawShip(player.x, player.y);
   }
+  if (currentLevel === 12 && state !== 'levelcomplete' && POL_LOOK === 2) drawShipPolarity2(); // geminin ÜSTÜNDE renk küresi
   if (currentLevel === 7 && state !== 'levelcomplete') drawStealthShadows(); // gölgeye giren gemi kararır
   drawAlarmFx();
   if (riftWorld) ctx.restore();

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Müzik denemeleri</title>
+<style>
+  body { margin: 0; background: #05070d; color: #dfe8ff; font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 16px 120px; }
+  h1 { font-size: 20px; letter-spacing: .08em; margin: 6px 0 4px; }
+  p.sub { color: #8b96b8; margin: 0 0 16px; font-size: 13px; }
+  h2 { font-size: 12px; letter-spacing: .14em; color: #6fd3ff; margin: 22px 0 8px; }
+  .card { border: 1px solid #1d2a44; border-radius: 12px; padding: 12px 14px; margin: 8px 0; background: #0a1020; cursor: pointer; }
+  .card.on { border-color: #6fd3ff; background: #0d1a30; box-shadow: 0 0 0 1px #6fd3ff55; }
+  .card b { display: block; font-size: 15px; }
+  .card span { color: #9aa6c6; font-size: 13px; }
+  .card i { color: #ffb066; font-style: normal; font-size: 12px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #070b16ee; border-top: 1px solid #1d2a44; padding: 10px 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button { background: #12203a; color: #dfe8ff; border: 1px solid #2a3d63; border-radius: 9px; padding: 9px 12px; font: inherit; font-size: 13px; }
+  button:active { background: #1c3158; }
+  #now { width: 100%; text-align: center; color: #6fd3ff; font-size: 12px; }
+</style></head><body>
+<div class="wrap">
+  <h1>MÜZİK DENEMELERİ</h1>
+  <p class="sub">Hepsi kodla üretiliyor (dosya yok, lisans derdi yok). Birine dokun, çalsın. Alttaki düğmelerle üstüne oyun seslerini çalıp müziğin efektlerin altında nasıl durduğunu dinleyebilirsin.</p>
+  <div id="list"></div>
+</div>
+<div class="bar">
+  <div id="now">Bir deneme seç</div>
+  <button id="stop">■ Durdur</button>
+  <button id="fx">Ateş + patlama çal</button>
+  <button id="combat">Savaş taklidi: kapalı</button>
+  <button id="vdn">Ses −</button><button id="vup">Ses +</button>
+</div>
+<script>
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+let ac, master, verbIn, music, timer, cur = null, step = 0, nextT = 0, combat = false, combatT = 0;
+function setup() {
+  if (ac) return;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(ac.destination);
+  master = ac.createGain(); master.gain.value = 0.8; master.connect(comp);
+  music = ac.createGain(); music.gain.value = 0.55; music.connect(master);
+  const verb = ac.createConvolver(), L = ac.sampleRate * 3.2, ir = ac.createBuffer(2, L, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); }
+  verb.buffer = ir; verbIn = ac.createGain(); verbIn.gain.value = 0.5; verbIn.connect(verb); verb.connect(music);
+}
+// ---------- enstrümanlar ----------
+function out(vol, wet = 0) { const g = ac.createGain(); g.gain.value = vol; g.connect(music); if (wet) { const w = ac.createGain(); w.gain.value = wet; g.connect(w); w.connect(verbIn); } return g; }
+function env(g, t, a, hold, r, peak = 1) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + r); return t + a + hold + r; }
+function osc(type, f, t, end, dest, det = 0) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; o.connect(dest); o.start(t); o.stop(end + 0.05); return o; }
+function lp(cut, q = 0.7, dest) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = q; f.connect(dest); return f; }
+function pad(notes, t, dur, { wave = 'sawtooth', cut = 900, vol = 0.05, a = 2.5, r = 3, wet = 0.4 } = {}) {
+  const o = out(vol, wet), e = ac.createGain(); e.connect(o); const end = env(e, t, a, Math.max(0, dur - a), r); const f = lp(cut, 0.6, e);
+  f.frequency.setValueAtTime(cut * 0.6, t); f.frequency.linearRampToValueAtTime(cut, t + dur * 0.6);
+  notes.forEach(n => [-8, 8].forEach(d => osc(wave, midi(n), t, end, f, d)));
+}
+function bass(n, t, dur, { vol = 0.12, wave = 'triangle', cut = 500 } = {}) { const o = out(vol), e = ac.createGain(); e.connect(o); const end = env(e, t, 0.01, dur * 0.5, dur * 0.6); osc(wave, midi(n), t, end, lp(cut, 1, e)); osc('sine', midi(n - 12), t, end, e); }
+function pluck(n, t, { vol = 0.04, wave = 'triangle', dec = 0.9, cut = 2400, wet = 0.5 } = {}) { const o = out(vol, wet), e = ac.createGain(); e.connect(o); const end = env(e, t, 0.005, 0, dec); osc(wave, midi(n), t, end, lp(cut, 1, e)); }
+function piano(n, t, vol = 0.07) { const o = out(vol, 0.55), e = ac.createGain(); e.connect(o); const end = env(e, t, 0.008, 0.05, 3.2); const f = lp(1800, 0.5, e); f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(700, t + 2.5); osc('triangle', midi(n), t, end, f); osc('sine', midi(n + 12), t, end, f, 4); }
+function bell(n, t, vol = 0.03) { const o = out(vol, 0.7); [[1, 1], [2.76, 0.35], [5.4, 0.12]].forEach(([k, v]) => { const e = ac.createGain(); e.connect(o); const end = env(e, t, 0.004, 0, 2.8 / k, v); osc('sine', midi(n) * k, t, end, e); }); }
+function noiseBuf() { if (noiseBuf.b) return noiseBuf.b; const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return noiseBuf.b = b; }
+function noise(t, dur, { vol = 0.03, type = 'highpass', f = 7000, q = 0.7, a = 0.002, wet = 0 } = {}) { const s = ac.createBufferSource(); s.buffer = noiseBuf(); s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const o = out(vol, wet), e = ac.createGain(); s.connect(fl); fl.connect(e); e.connect(o); const end = env(e, t, a, 0, dur); s.start(t); s.stop(end + 0.05); return fl; }
+function kick(t, vol = 0.35) { const o = out(vol), e = ac.createGain(); e.connect(o); const end = env(e, t, 0.002, 0.02, 0.28); const k = osc('sine', 130, t, end, e); k.frequency.exponentialRampToValueAtTime(42, t + 0.18); }
+function tom(t, f = 90, vol = 0.25) { const o = out(vol, 0.3), e = ac.createGain(); e.connect(o); const end = env(e, t, 0.003, 0, 0.5); const k = osc('sine', f * 1.6, t, end, e); k.frequency.exponentialRampToValueAtTime(f, t + 0.12); noise(t, 0.08, { vol: vol * 0.15, type: 'bandpass', f: 400, q: 1 }); }
+function hat(t, vol = 0.018) { noise(t, 0.045, { vol, f: 8000 }); }
+function swell(t, dur, vol = 0.03) { const fl = noise(t, 0.3, { vol, type: 'bandpass', f: 300, q: 2, a: dur, wet: 0.6 }); fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(3000, t + dur); }
+function drone(n, t, dur, { vol = 0.05, cut = 400, wave = 'sawtooth' } = {}) { const o = out(vol, 0.5), e = ac.createGain(); e.connect(o); const end = env(e, t, dur * 0.35, dur * 0.3, dur * 0.5); const f = lp(cut, 2, e); f.frequency.setValueAtTime(cut * 0.5, t); f.frequency.linearRampToValueAtTime(cut * 1.6, t + dur * 0.5); f.frequency.linearRampToValueAtTime(cut * 0.5, t + dur); [-12, 0, 7].forEach((d, i) => osc(i ? wave : 'sine', midi(n + d), t, end, f, i * 6 - 6)); }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const chance = p => Math.random() < p;
+
+// ---------- denemeler: step = 16'lık nota sırası, t = zamanı, s = 16'lık süresi (sn) ----------
+const Am = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 64]];         // Am7 Fmaj7 Cmaj7 G6
+const DARK = [[45, 48, 52], [46, 49, 53], [41, 45, 48], [44, 47, 51]];                      // karanlık, yarım ton kaymalı
+const STYLES = [
+ { g: 'MENÜ / HARİTA', id: 'menu-piano', name: 'A · Sinematik piyano', bpm: 66, use: 'menü, harita, hikâye panelleri',
+   desc: 'Seyrek piyano notaları + sıcak, nefes alan pad. Sakin, duygusal; Interstellar / Journey havası.',
+   step(i, t, s) { const bar = Math.floor(i / 16) % 4, c = Am[bar];
+     if (i % 16 === 0) { pad(c.map(n => n - 12), t, s * 16, { cut: 700, vol: 0.035 }); bass(c[0] - 24, t, s * 14, { vol: 0.07 }); }
+     if ([0, 6, 10].includes(i % 16) && chance(0.8)) piano(pick(c) + 12 + (chance(0.3) ? 12 : 0), t);
+     if (i % 32 === 14 && chance(0.5)) bell(c[2] + 24, t, 0.015); } },
+ { g: 'MENÜ / HARİTA', id: 'menu-drone', name: 'B · Derin uzay sessizliği', bpm: 60, use: 'menü, Open Space ana ekranı',
+   desc: 'Akor yok: tek, çok yavaş açılıp kapanan alçak uğultu + uzaktan çan. En sade, hiç yormaz.',
+   step(i, t, s) { if (i % 32 === 0) drone(pick([45, 45, 43, 41]), t, s * 40, { vol: 0.06, cut: 380 }); if (i % 8 === 0 && chance(0.25)) bell(pick([69, 72, 76, 79, 81]), t, 0.018); if (i % 64 === 48) swell(t, s * 12, 0.02); } },
+
+ { g: 'OYUN İÇİ (BÖLÜMLER)', id: 'play-pulse', name: 'C · Yumuşak nabız (synthwave)', bpm: 100, use: 'sektör 1-2 bölümleri',
+   desc: 'Sekizlik yumuşak bas nabzı + pad + hafif arpej. Hareket hissi verir ama vurmaz; davul yok.',
+   step(i, t, s) { const bar = Math.floor(i / 16) % 4, c = Am[bar];
+     if (i % 16 === 0) pad(c, t, s * 16, { cut: 1100, vol: 0.026, a: 1 });
+     if (i % 2 === 0) bass(c[0] - 24 + (i % 8 === 6 ? 12 : 0), t, s * 1.6, { vol: 0.09, wave: 'sawtooth', cut: 420 });
+     if (i % 2 === 1 && i % 64 >= 32) pluck(c[(i >> 1) % 4] + 12, t, { vol: 0.022, dec: 0.4 }); } },
+ { g: 'OYUN İÇİ (BÖLÜMLER)', id: 'play-beat', name: 'D · Hafif elektronik ritim', bpm: 108, use: 'sektör 1-3 bölümleri, Open Space görevleri',
+   desc: 'Yumuşak tekme + kısık zil + bas hattı + arpej. En enerjik; sürekli çalarsa C\'den daha çok dikkat çeker.',
+   step(i, t, s) { const bar = Math.floor(i / 16) % 4, c = Am[bar];
+     if (i % 4 === 0) kick(t, 0.22); if (i % 4 === 2) hat(t, 0.02); if (i % 16 === 12) noise(t, 0.12, { vol: 0.025, type: 'bandpass', f: 1800, q: 0.8, wet: 0.3 });
+     if (i % 16 === 0) pad(c, t, s * 16, { cut: 900, vol: 0.022, a: 0.6 });
+     if ([0, 3, 6, 10, 12].includes(i % 16)) bass(c[0] - 24 + ([0, 3, 6, 10, 12].indexOf(i % 16) === 2 ? 7 : 0), t, s * 1.5, { vol: 0.1, wave: 'sawtooth', cut: 380 });
+     if (i % 2 === 0) pluck(c[[0, 1, 2, 3, 2, 1, 0, 2][(i >> 1) % 8]] + 12, t, { vol: 0.018, dec: 0.3, wave: 'square', cut: 1800 }); } },
+ { g: 'OYUN İÇİ (BÖLÜMLER)', id: 'play-ambient', name: 'E · Ritimsiz atmosfer (şimdiki oyuna yakın)', bpm: 72, use: 'nebula, gizlilik bölümleri (L7, L11)',
+   desc: 'Şimdiki oyun müziğine benzer: yavaş akorlar + ışıltılar, ama arkada çok hafif saat tıkırtısı gibi bir nabız var.',
+   step(i, t, s) { const bar = Math.floor(i / 16) % 4, c = Am[(bar + 1) % 4];
+     if (i % 32 === 0) pad(c.map(n => n - 12), t, s * 32, { cut: 1000, vol: 0.04, wave: 'triangle' });
+     if (i % 4 === 0) noise(t, 0.03, { vol: i % 16 === 0 ? 0.02 : 0.009, type: 'bandpass', f: 3500, q: 4 });
+     if (i % 8 === 4 && chance(0.4)) bell(pick(c) + 24, t, 0.014); } },
+
+ { g: 'BOSS', id: 'boss-tension', name: 'F · Gerilim ostinatosu', bpm: 128, use: 'boss savaşları',
+   desc: 'Hızlı tekrar eden bas figürü + derin davul (taiko hissi) + yükselen gerilim. Kısa sürdüğü için daha yoğun olabilir.',
+   step(i, t, s) { const bar = Math.floor(i / 16) % 4, c = DARK[bar];
+     bass(c[0] - 12 + [0, 0, 12, 0, 7, 0, 12, 1][i % 8], t, s * 0.9, { vol: 0.075, wave: 'sawtooth', cut: 700 + 300 * Math.sin(i / 20) });
+     if (i % 8 === 0) tom(t, 70, 0.3); if (i % 16 === 6 || i % 16 === 10) tom(t, 100, 0.16); if (i % 4 === 2) hat(t, 0.014);
+     if (i % 32 === 0) pad(c.map(n => n + 12), t, s * 32, { cut: 1400, vol: 0.022, a: 0.4 }); if (i % 64 === 48) swell(t, s * 16, 0.03); } },
+ { g: 'BOSS', id: 'boss-dark', name: 'G · Karanlık nabız (final için)', bpm: 90, use: 'L20 final boss, kara delik',
+   desc: 'Yavaş, ağır kalp atışı + aşağı kayan karanlık pad. Daha az hızlı, daha çok "kader" hissi.',
+   step(i, t, s) { const bar = Math.floor(i / 16) % 4, c = DARK[bar];
+     if (i % 16 === 0 || i % 16 === 3) kick(t, i % 16 ? 0.18 : 0.3);
+     if (i % 32 === 0) { pad(c.map(n => n - 12), t, s * 32, { cut: 600, vol: 0.04 }); drone(c[0] - 12, t, s * 32, { vol: 0.03, cut: 300 }); }
+     if (i % 16 === 8 && chance(0.6)) piano(c[1] + 12, t, 0.05); if (i % 64 === 56) swell(t, s * 8, 0.025); } },
+
+ { g: 'HİKÂYE / SONLAR', id: 'story-sad', name: 'H · Hüzünlü tema (Son B: Silence)', bpm: 58, use: 'Son B, anma paneli, ölü ilan edildi',
+   desc: 'Yalnız piyano melodisi + çok uzak pad. Melodi sabit (tema gibi), her döngüde aynı: akılda kalır.',
+   step(i, t, s) { const mel = [76, 0, 74, 72, 0, 69, 0, 0, 72, 0, 71, 67, 0, 69, 0, 0], k = Math.floor(i / 4) % 16, bar = Math.floor(i / 16) % 4, c = Am[bar];
+     if (i % 4 === 0 && mel[k]) piano(mel[k], t, 0.08); if (i % 16 === 0) { pad(c.map(n => n - 12), t, s * 16, { cut: 600, vol: 0.03 }); piano(c[0] - 12, t, 0.05); } } },
+ { g: 'HİKÂYE / SONLAR', id: 'story-hope', name: 'I · Umut teması (Son A: Reunion, Open Space açılışı)', bpm: 76, use: 'Son A, THE END, Open Space açılması',
+   desc: 'Aynı melodi majörde, yükselen yaylı benzeri pad + çanlar. Kavuşma / yeni başlangıç.',
+   step(i, t, s) { const C = [[48, 55, 64, 67], [53, 57, 64, 69], [57, 60, 64, 71], [55, 59, 62, 67]], mel = [76, 0, 79, 81, 0, 79, 0, 76, 74, 0, 76, 72, 0, 74, 0, 0], k = Math.floor(i / 4) % 16, c = C[Math.floor(i / 16) % 4];
+     if (i % 4 === 0 && mel[k]) piano(mel[k], t, 0.07); if (i % 16 === 0) { pad(c, t, s * 16, { cut: 1500, vol: 0.03, a: 1.5 }); bass(c[0] - 12, t, s * 14, { vol: 0.07 }); }
+     if (i % 8 === 6 && chance(0.4)) bell(pick(c) + 24, t, 0.014); } },
+];
+
+// ---------- çalma ----------
+function tick() {
+  if (!cur || !ac) return;
+  const s = 60 / cur.bpm / 4;
+  while (nextT < ac.currentTime + 0.2) { cur.step(step, nextT, s); step++; nextT += s; }
+  if (combat) while (combatT < ac.currentTime + 0.2) { shot(combatT); if (Math.random() < 0.12) boom(combatT + 0.05); combatT += 0.26; }
+}
+function start(st) {
+  setup(); ac.resume();
+  music.gain.cancelScheduledValues(ac.currentTime); music.gain.setTargetAtTime(0.0001, ac.currentTime, 0.15);
+  const old = music; old.gain.setTargetAtTime(0.0001, ac.currentTime, 0.2); setTimeout(() => old.disconnect(), 1500);
+  music = ac.createGain(); music.gain.value = vol; music.connect(master);
+  const verb = ac.createConvolver(); verb.buffer = verbIn.__ir || (verbIn.__ir = makeIr()); verbIn = ac.createGain(); verbIn.gain.value = 0.5; verbIn.connect(verb); verb.connect(music); verbIn.__ir = verb.buffer;
+  cur = st; step = 0; nextT = ac.currentTime + 0.1; combatT = nextT;
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.id === st.id));
+  document.getElementById('now').textContent = '▶ ' + st.name + ' · ' + st.bpm + ' BPM';
+}
+function makeIr() { const L = ac.sampleRate * 3.2, ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); } return ir; }
+function stop() { if (!ac) return; cur = null; music.gain.setTargetAtTime(0.0001, ac.currentTime, 0.3); document.querySelectorAll('.card').forEach(c => c.classList.remove('on')); document.getElementById('now').textContent = 'Durdu'; }
+// oyundaki (sade) efektlerin kopyası
+function sfx(type, f, f2, dur, v, t) { const g = ac.createGain(); g.connect(master); const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); o.start(t); o.stop(t + dur + 0.02); }
+function sfxNoise(dur, v, f, t) { const s = ac.createBufferSource(); s.buffer = noiseBuf(); const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(150, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur); }
+function shot(t) { sfxNoise(0.045, 0.02 * 0.63, 1600, t); sfx('triangle', 220, 110, 0.05, 0.014 * 0.63, t); }
+function boom(t) { sfx('sine', 170, 42, 0.25, 0.24 * 0.63, t); sfxNoise(0.07, 0.12 * 0.63, 700, t); }
+let vol = 0.55;
+document.getElementById('list').innerHTML = STYLES.map((s, k) => (k === 0 || STYLES[k - 1].g !== s.g ? `<h2>${s.g}</h2>` : '') +
+  `<div class="card" data-id="${s.id}"><b>${s.name}</b><span>${s.desc}</span><br><i>Öneri: ${s.use}</i></div>`).join('');
+document.querySelectorAll('.card').forEach(c => c.onclick = () => start(STYLES.find(s => s.id === c.dataset.id)));
+document.getElementById('stop').onclick = stop;
+document.getElementById('fx').onclick = () => { setup(); ac.resume(); const t = ac.currentTime + 0.05; for (let k = 0; k < 6; k++) shot(t + k * 0.26); boom(t + 0.6); boom(t + 1.2); };
+document.getElementById('combat').onclick = e => { setup(); ac.resume(); combat = !combat; combatT = ac.currentTime + 0.05; e.target.textContent = 'Savaş taklidi: ' + (combat ? 'açık' : 'kapalı'); };
+const setVol = d => { vol = Math.max(0.1, Math.min(1.2, vol + d)); if (music) music.gain.setTargetAtTime(vol, ac.currentTime, 0.1); };
+document.getElementById('vup').onclick = () => setVol(0.15); document.getElementById('vdn').onclick = () => setVol(-0.15);
+setInterval(tick, 50);
+</script>
+</body></html>
