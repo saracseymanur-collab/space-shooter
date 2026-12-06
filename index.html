@@ -941,7 +941,7 @@ document.addEventListener('keydown', e => {
     else if (e.code === 'Enter' || e.code === 'Space') {
       if (state === 'os') startMission(osNext);
       else if (state === 'osstage') osBackFrom();
-      else if (state === 'osintro') { if (osIntroPg < 3) osIntroPg++; else { osIntroSeen = true; osSave(); state = 'os'; } }
+      else if (state === 'osintro') { if (osIntroPg < OS_INTRO_N) osIntroPg++; else { osIntroSeen = true; osSave(); state = 'os'; } }
       else if (state === 'osdaily' && osDailyBtn) startDaily();
     }
     return;
@@ -6881,6 +6881,13 @@ function drawIntro() {
   ctx.textAlign = 'center'; // drawSpaced hizalamayı sola bırakır
   drawWrapped(text, W / 2, (top + bot) / 2, STORY_W, isTheEnd ? 44 : STORY_LINE_H);
   ctx.shadowBlur = 0;
+  if (isTheEnd) { // 2026-12-06 kullanıcı: hikâye bitince oyuncu Open Space'i hemen fark etsin
+    const oc = SECTOR_COLORS[4] || '#ffcf5a';
+    ctx.fillStyle = oc; ctx.shadowColor = oc; ctx.shadowBlur = 12;
+    drawSpaced('OPEN SPACE UNLOCKED', W / 2, (top + bot) / 2 + 50, 13, 700, UI_FONT, 3, W - 40);
+    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(220,235,255,0.6)';
+    drawSpaced('NEW MISSIONS AND SHIPS AWAIT', W / 2, (top + bot) / 2 + 76, 10, 600, MONO_FONT, 2, W - 40);
+  }
   ctx.globalAlpha = 1;
 
   // Skip — sağ üst, haritadaki BACK ile aynı stil (metin + ok çizgisi)
@@ -10709,14 +10716,16 @@ function osButton(r, label, col, pulse) {
 const OS_DIFF_INFO = ['Slower and calmer. Enjoy the ride.', 'The pace you know from the story.', 'Faster and denser. For true aces.'];
 const OS_INTRO = [
   ['OPEN SPACE', 'The war is over, but space is not safe yet. Fly endless missions and rise in rank.'],
-  ['STARDUST', 'Glowing stardust drifts through the lanes. Fly through it to collect it, then spend it in the hangar on new ships.'],
+  ['STARDUST', 'Glowing stardust drifts through the lanes. Fly through it to collect it, then spend it in the hangar.'],
+  ['HANGAR', 'Rise through the ranks to unlock new ship classes, each with its own edge: longer power-ups, faster fire, double shot, an extra life.\nSpend stardust on rare colors. Some are only for the best pilots.'], // 2026-12-06 kullanıcı: yeni gemiler / özellikler girişte anlatılsın
   ['DAILY SIGNAL', 'A new signal arrives every day. Each one you decode helps rebuild Astra.'],
   ['CHOOSE YOUR PACE', '']
 ];
+const OS_INTRO_N = OS_INTRO.length - 1; // tanıtım kartı sayısı (son sayfa zorluk seçimi)
 let osIntroPg = 0, osDailyBtn2 = null, osSetBtn = null, osSetRows = [], osHelpBtn = null, osStageRet = 'os';
 function osOpen() { osMode = true; if (osIntroSeen) state = 'os'; else { osIntroPg = 0; osDiff = 1; state = 'osintro'; } }
 function osIntroSwipe(dx) { // tanıtım kartlarında kaydırma: sola → sonraki, sağa → önceki
-  if (dx < 0 && osIntroPg < 3) { Sound.sfx.click(); osIntroPg++; }
+  if (dx < 0 && osIntroPg < OS_INTRO_N) { Sound.sfx.click(); osIntroPg++; }
   else if (dx > 0 && osIntroPg > 0) { Sound.sfx.click(); osIntroPg--; }
 }
 function osBackFrom() { // geri: alt ekrandan ana ekrana, ana ekrandan menüye
@@ -10772,7 +10781,7 @@ function drawOpenSpace() {
 }
 // --- İlk giriş: 3 tanıtım kartı + tek seferlik zorluk seçimi ---
 // 2026-12-05 (kullanıcı): tanıtım kartlarına gerçekçi (prolog tarzı) tam ekran görseller; yoksa kart görseli + kodla çizim
-const OS_INTRO_IMGS = ['ASSETS/story/os-intro-1-v1.jpg', 'ASSETS/story/os-intro-2-v1.jpg', 'ASSETS/story/os-intro-3-v2.jpg'].map(src => { if (!src) return null; const im = new Image(); im.src = src; return im; });
+const OS_INTRO_IMGS = ['ASSETS/story/os-intro-1-v1.jpg', 'ASSETS/story/os-intro-2-v1.jpg', null /* HANGAR: kullanıcı üretecek */, 'ASSETS/story/os-intro-3-v2.jpg'].map(src => { if (!src) return null; const im = new Image(); im.src = src; return im; });
 function drawOsIntro() {
   const zc = SECTOR_COLORS[4], pg = osIntroPg, [title, body] = OS_INTRO[pg];
   const pim = OS_INTRO_IMGS[pg], hasImg = !!(pim && pim.complete && pim.naturalWidth);
@@ -10785,17 +10794,24 @@ function drawOsIntro() {
     for (let k = 0; k < 4; k++) { const x = W / 2 + (k - 1.5) * 70; ctx.beginPath(); ctx.moveTo(x, vy - 120); ctx.lineTo(x, vy + 110); ctx.stroke(); }
     for (let k = 0; k < 5; k++) { const y = vy - 120 + ((f * 1.6 + k * 46) % 230); drawDustIcon(W / 2, y, 8, Math.min(1, (vy + 110 - y) / 40, (y - vy + 120) / 30)); }
     if (spaceshipImg && spaceshipImg.complete) ctx.drawImage(spaceshipImg, W / 2 - SHIP_W * 0.6, vy + 70, SHIP_W * 1.2, SHIP_H * 1.2);
-  } else if (pg === 2) { // sinyal halkaları
+  } else if (pg === 2) { // HANGAR (görsel gelene kadar): üç gemi yan yana, ortadaki büyük ve ışık altında
+    const lg = ctx.createRadialGradient(W / 2, vy - 30, 10, W / 2, vy, 190); lg.addColorStop(0, 'rgba(190,215,255,0.22)'); lg.addColorStop(1, 'rgba(190,215,255,0)');
+    ctx.fillStyle = lg; ctx.fillRect(0, vy - 200, W, 400);
+    [['eclipse', -112, 0.95], ['crimson', 112, 0.95], ['orig', 0, 1.35]].forEach(([id, dx, sc]) => {
+      const im = osSkinSprite(id), w = SHIP_W * sc, bob = Math.sin(f * 0.03 + dx) * 3;
+      if (im && (im.width || im.naturalWidth)) { ctx.globalAlpha = sc > 1 ? 1 : 0.75; ctx.drawImage(im, W / 2 + dx - w / 2, vy - w / 2 + bob + (sc > 1 ? 0 : 20), w, w); ctx.globalAlpha = 1; }
+    });
+  } else if (pg === 3) { // sinyal halkaları
     for (let k = 0; k < 4; k++) { const t = ((f * 0.012) + k / 4) % 1; ctx.strokeStyle = `rgba(63,211,255,${(1 - t) * 0.7})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, vy, 14 + t * 110, 0, Math.PI * 2); ctx.stroke(); }
     ctx.fillStyle = '#3fd3ff'; ctx.shadowColor = '#3fd3ff'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(W / 2, vy, 9, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
   }
-  const col = pg === 1 ? '#ffe08a' : pg === 2 ? '#3fd3ff' : zc;
-  if (pg < 3) {
+  const col = pg === 1 ? '#ffe08a' : pg === 2 ? '#c8d6ee' : pg === 3 ? '#3fd3ff' : zc;
+  if (pg < OS_INTRO_N) {
     ctx.fillStyle = '#fff'; ctx.shadowColor = col; ctx.shadowBlur = 16;
     drawSpaced(title, W / 2, H * 0.56, 24, 700, UI_FONT, 3, W - 40); ctx.shadowBlur = 0;
     ctx.font = `600 17px ${TEXT_FONT}`; ctx.fillStyle = '#e8f3ff';
-    wrapText(body, W - 70).forEach((r, k) => ctx.fillText(r.text, W / 2, H * 0.63 + k * 26));
-    for (let k = 0; k < 3; k++) { ctx.fillStyle = k === pg ? col : 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.arc(W / 2 + (k - 1) * 16, H - 110, 4, 0, Math.PI * 2); ctx.fill(); }
+    let ly = H * 0.63; body.split('\n').forEach((para, pi) => { if (pi) ly += 26 * PARA_GAP; wrapText(para, W - 70).forEach(r => { ctx.fillText(r.text, W / 2, ly); ly += 26; }); });
+    for (let k = 0; k < OS_INTRO_N; k++) { ctx.fillStyle = k === pg ? col : 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.arc(W / 2 + (k - (OS_INTRO_N - 1) / 2) * 16, H - 110, 4, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 0.5 + 0.4 * Math.sin(f * 0.08); ctx.fillStyle = '#fff';
     drawSpaced('TAP TO CONTINUE', W / 2, H - 70, 11, 600, MONO_FONT, 3);
     ctx.globalAlpha = 1;
@@ -10943,7 +10959,7 @@ function osTap(mx, my) { // Open Space ekranlarında dokunma
   if (state === 'osstage') { Sound.sfx.click(); osBackFrom(); return; }
   if (state === 'osintro') {
     if (osIntroSeen && mx < 100 && my < 56) { Sound.sfx.click(); osBackFrom(); return; }
-    if (osIntroPg < 3) { Sound.sfx.click(); osIntroPg++; return; }
+    if (osIntroPg < OS_INTRO_N) { Sound.sfx.click(); osIntroPg++; return; }
     const i = osSetRows.findIndex(r => inBtn(r, mx, my));
     if (i >= 0) { Sound.sfx.click(); osDiff = i; osIntroSeen = true; osSave(); state = 'os'; }
     return;
