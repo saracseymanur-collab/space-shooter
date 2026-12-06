@@ -10805,7 +10805,7 @@ function drawOpenSpace() {
 }
 // --- İlk giriş: 3 tanıtım kartı + tek seferlik zorluk seçimi ---
 // 2026-12-05 (kullanıcı): tanıtım kartlarına gerçekçi (prolog tarzı) tam ekran görseller; yoksa kart görseli + kodla çizim
-const OS_INTRO_IMGS = ['ASSETS/story/os-intro-1-v1.jpg', 'ASSETS/story/os-intro-2-v1.jpg', null /* HANGAR: kullanıcı üretecek */, 'ASSETS/story/os-intro-3-v2.jpg'].map(src => { if (!src) return null; const im = new Image(); im.src = src; return im; });
+const OS_INTRO_IMGS = ['ASSETS/story/os-intro-1-v1.jpg', 'ASSETS/story/os-intro-2-v1.jpg', 'ASSETS/story/os-intro-hangar-v1.jpg' /* HANGAR: Platinum Interceptor karşıdan (2026-12-06) */, 'ASSETS/story/os-intro-3-v2.jpg'].map(src => { if (!src) return null; const im = new Image(); im.src = src; return im; });
 function drawOsIntro() {
   const zc = SECTOR_COLORS[4], pg = osIntroPg, [title, body] = OS_INTRO[pg];
   const pim = OS_INTRO_IMGS[pg], hasImg = !!(pim && pim.complete && pim.naturalWidth);
