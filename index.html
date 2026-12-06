@@ -544,11 +544,12 @@ function drawOsUnlock() { // THE END paneliyle aynı düzen (kullanıcı 2026-12
   ctx.globalAlpha = a; ctx.fillStyle = oc; ctx.shadowColor = oc; ctx.shadowBlur = 12;
   drawSpaced('BEYOND', W / 2, top - STORY_TITLE_GAP + 4, 14, 700, UI_FONT, 5);
   ctx.font = `700 30px ${UI_FONT}`; ctx.shadowBlur = 24; ctx.fillStyle = oc;
-  ctx.fillText('OPEN SPACE', W / 2, mid - 16);
-  ctx.font = `700 22px ${UI_FONT}`; ctx.shadowBlur = 16; ctx.fillText('UNLOCKED', W / 2, mid + 20);
+  ctx.fillText('OPEN SPACE', W / 2, mid - 34);
+  ctx.fillText('UNLOCKED', W / 2, mid + 4); // kullanıcı 2026-12-06: OPEN SPACE ile aynı boy
   ctx.shadowBlur = 0; ctx.globalAlpha = a * Math.min(1, Math.max(0, (osUnlockT - 50) / 40));
   ctx.fillStyle = 'rgba(220,235,255,0.75)';
-  drawSpaced('NEW MISSIONS AND SHIPS AWAIT', W / 2, bot + 36, 10, 600, MONO_FONT, 2, W - 40);
+  drawSpaced('NEW MISSIONS AND SHIPS AWAIT', W / 2, mid + 46, // çerçeve içinde: altta TAP TO CONTINUE var
+    10, 600, MONO_FONT, 2, W - 40);
   ctx.restore();
 }
 function osUnlockNext() { if (osUnlockT > 40) { Sound.sfx.click(); state = 'menu'; } }
