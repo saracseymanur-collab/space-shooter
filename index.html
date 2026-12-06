@@ -550,7 +550,7 @@ function drawOsUnlock() { // THE END paneliyle aynı düzen (kullanıcı 2026-12
   ctx.fillStyle = 'rgba(220,235,255,0.75)';
   drawSpaced('NEW MISSIONS AND SHIPS AWAIT', W / 2, mid + 46, // çerçeve içinde: altta TAP TO CONTINUE var
     10, 600, MONO_FONT, 2, W - 40);
-  if (osUnlockT > 90) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(frameCount * 0.06); ctx.fillStyle = 'rgba(255,255,255,0.75)'; drawSpaced('TAP TO CONTINUE', W / 2, H - 60, 12, 600, MONO_FONT, 3); }
+  if (osUnlockT > 90) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(frameCount * 0.06); ctx.fillStyle = 'rgba(255,255,255,0.75)'; drawSpaced('TAP TO CONTINUE', W / 2, bot + 36, 11, 600, MONO_FONT, 3); } // kullanıcı: sonlardaki sayfa noktalarının yerinde
   ctx.restore();
 }
 function osUnlockNext() { if (osUnlockT > 40) { Sound.sfx.click(); state = 'menu'; } }
