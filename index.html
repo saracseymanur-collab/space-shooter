@@ -520,11 +520,30 @@ function cinePrev() {
   introPanelIdx--; introAlpha = 0; introPhase = 'fadein';
 }
 function endCinematic() {
-  if (isEndingPanels(cinePanels)) menuIdx = MENU_CARDS.length - 1;
+  const ending = isEndingPanels(cinePanels);
+  if (ending) menuIdx = MENU_CARDS.length - 1; // sonra menüde doğrudan Open Space kartı
   cinePanels = INTRO_PANELS;
   introPanelIdx = 0; introAlpha = 0; introPhase = 'fadein';
-  state = 'menu';
+  if (ending) { osUnlockT = 0; state = 'osunlock'; } else state = 'menu'; // 2026-12-06 kullanıcı: THE END'in dramatikliği bozulmasın, ayrı ekran
 }
+// Hikâye bitince ayrı ekran: OPEN SPACE UNLOCKED, dokununca menüde Open Space kartı
+let osUnlockT = 0;
+function drawOsUnlock() {
+  osUnlockT++;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); drawStars();
+  const oc = SECTOR_COLORS[4] || '#ffcf5a', a = Math.min(1, osUnlockT / 50);
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = a;
+  ctx.fillStyle = '#fff'; ctx.shadowColor = oc; ctx.shadowBlur = 20;
+  drawSpaced('OPEN SPACE', W / 2, H * 0.44, 30, 700, UI_FONT, 4, W - 40);
+  ctx.fillStyle = oc; ctx.shadowBlur = 12;
+  drawSpaced('UNLOCKED', W / 2, H * 0.44 + 42, 15, 700, UI_FONT, 6, W - 40);
+  ctx.shadowBlur = 0; ctx.globalAlpha = a * Math.min(1, Math.max(0, (osUnlockT - 50) / 40));
+  ctx.fillStyle = 'rgba(220,235,255,0.75)';
+  drawSpaced('NEW MISSIONS AND SHIPS AWAIT', W / 2, H * 0.44 + 92, 11, 600, MONO_FONT, 2, W - 40);
+  if (osUnlockT > 100) { ctx.globalAlpha = 0.5 + 0.4 * Math.sin(frameCount * 0.08); ctx.fillStyle = '#fff'; drawSpaced('TAP TO CONTINUE', W / 2, H - 70, 11, 600, MONO_FONT, 3); }
+  ctx.restore();
+}
+function osUnlockNext() { if (osUnlockT > 40) { Sound.sfx.click(); state = 'menu'; } }
 
 // --- Zone Transition ---
 const ZONE_TRANSITION_MESSAGES = [
@@ -916,6 +935,7 @@ let keyHandled = {};
 document.addEventListener('keydown', e => {
   if (!keys[e.code]) keyHandled[e.code] = false;
   keys[e.code] = true;
+  if (state === 'osunlock') { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') osUnlockNext(); return; }
   if (state === 'intro') {
     if (e.code === 'Escape') { endCinematic(); return; }
     if (e.code === 'ArrowLeft') { cinePrev(); return; }
@@ -1125,6 +1145,7 @@ canvas.addEventListener('click', e => {
   const mx = (e.clientX - rect.left) * (W / rect.width);
   const my = (e.clientY - rect.top)  * (H / rect.height);
 
+  if (state === 'osunlock') { osUnlockNext(); return; }
   if (state === 'intro') {
     // Skip button: top right
     if (mx > W - 100 && my < 56) { endCinematic(); return; }
@@ -6881,13 +6902,6 @@ function drawIntro() {
   ctx.textAlign = 'center'; // drawSpaced hizalamayı sola bırakır
   drawWrapped(text, W / 2, (top + bot) / 2, STORY_W, isTheEnd ? 44 : STORY_LINE_H);
   ctx.shadowBlur = 0;
-  if (isTheEnd) { // 2026-12-06 kullanıcı: hikâye bitince oyuncu Open Space'i hemen fark etsin
-    const oc = SECTOR_COLORS[4] || '#ffcf5a';
-    ctx.fillStyle = oc; ctx.shadowColor = oc; ctx.shadowBlur = 12;
-    drawSpaced('OPEN SPACE UNLOCKED', W / 2, (top + bot) / 2 + 50, 13, 700, UI_FONT, 3, W - 40);
-    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(220,235,255,0.6)';
-    drawSpaced('NEW MISSIONS AND SHIPS AWAIT', W / 2, (top + bot) / 2 + 76, 10, 600, MONO_FONT, 2, W - 40);
-  }
   ctx.globalAlpha = 1;
 
   // Skip — sağ üst, haritadaki BACK ile aynı stil (metin + ok çizgisi)
@@ -11187,6 +11201,7 @@ function render() {
   else if (stormShake > 0 && state === 'play') { const k = stormShake * 0.7; ctx.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); } // şimşek sarsıntısı (kırmızı parlama yok)
 
   if (state === 'intro') { drawIntro(); return; }
+  if (state === 'osunlock') { drawOsUnlock(); return; }
   if (state === 'zonetransition') { drawZoneTransition(); return; }
   if (state === 'menu') { drawMenu(); return; }
   if (state === 'map') { drawMap(); return; }
