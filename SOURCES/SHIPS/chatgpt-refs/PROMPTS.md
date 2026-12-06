@@ -3,7 +3,7 @@
 Sohbet: ChatGPT'de "Create Solar Fighter Skin" (3 referans + kurallar ilk mesajda).
 Her satırı aynı sohbete tek mesaj olarak yapıştır. İndirirken dosya adını sağdaki gibi ver (bulmak kolay olsun).
 
-## Sohbette üretilmiş olanlar (indirilecek)
+## Sohbette üretilmiş olanlar (2026-12-06: hepsi indirildi, `hangar/*-v1-original.png`, tablo v5)
 - FIGHTER Solar → zaten indirildi (`hangar/fighter-solar-v1-original.png`)
 - FIGHTER Racer → `fighter-racer`
 - GUNSHIP Shadow (ileri bakan gövde, doğru) → `gunship-shadow`
